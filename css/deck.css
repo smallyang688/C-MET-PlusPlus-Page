@@ -34,7 +34,7 @@ h1,h2,h3,p,blockquote,figure {margin:0}
 }
 .brand {font:500 16px var(--mono);letter-spacing:.16em;text-decoration:none}
 .brand span {letter-spacing:-.04em}
-.tools,.tools a,.tools button,.pill,.arrows,.arrows button,.close,#restart,#again,#reveal {display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.tools,.tools a,.tools button,.pill,.arrows,.arrows button,.close,#restart {display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
 .tools {gap:13px;font-size:13px}
 .tools a {margin-right:11px;gap:2px}
 .tools a .ic {width:14px;height:14px}
@@ -99,7 +99,7 @@ kbd {display:inline-grid;place-items:center;font:500 13px var(--mono);width:28px
 #options button.wrong kbd {background:var(--orange);color:var(--paper);border-color:var(--orange)}
 .quiz-status {font-size:12px;color:var(--sub);min-height:24px}
 #restart {color:var(--blue);white-space:nowrap}
-#restart .ic,#again .ic {width:14px;height:14px}
+#restart .ic {width:14px;height:14px}
 /* Reading column, marginal notes and full-width figures */
 .layout {display:grid;grid-template-columns:218px minmax(0,1fr);gap:16px;max-width:calc(var(--wide) + 298px);padding:0 32px;margin:clamp(68px,8vh,104px) auto 0}
 .contents {position:sticky;top:calc(var(--header) + 30px);align-self:start;padding-left:22px}
@@ -123,7 +123,7 @@ figcaption b {color:var(--ink);margin-right:.8em;white-space:nowrap;font-weight:
 .endnotes p {margin-top:12px}
 .endnotes a {color:var(--ink)}
 /* Video examples */
-.specimen,.finale {display:grid;grid-template-columns:1.35fr 1fr;gap:6%;align-items:center}
+.specimen {display:grid;grid-template-columns:1.35fr 1fr;gap:6%;align-items:center}
 .listen-copy {padding:0 0 0 3%;min-width:0}
 .small-label {color:var(--sub);font-size:13px}
 blockquote {font:600 clamp(21px,1.77vw,29px)/1.68 var(--serif);margin:10px 0 20px}
@@ -147,14 +147,6 @@ video {display:block;width:100%;cursor:pointer}
 .routes>div {flex:1}
 .routes span {display:block;color:var(--sub);font-size:13px}
 .routes div+div {border-left:1px solid var(--rule)}
-#ab-tag {background:#1a1a1acc;border-radius:5px;position:absolute;left:15px;top:15px;font:500 17px var(--mono);padding:4px 11px;color:white;pointer-events:none}
-.film-progress {position:absolute;left:0;bottom:0;height:4px;background:var(--blue)}
-.ab-buttons {display:flex;gap:14px;margin:25px 0}
-.ab-buttons button {font-size:15px;white-space:nowrap}
-#reveal,#again {font-size:14px;color:var(--blue)}
-#answer {font-size:15px;line-height:1.85}
-#answer b {margin-right:18px;font-family:var(--mono);color:var(--blue)}
-#answer strong {display:block;margin:12px 0}
 /* Classroom: same figures and state, one scene at a time */
 .controls {display:none}
 .presenting .controls {display:flex;position:fixed;inset:auto 0 0;font:14px var(--sans);border-top:1px solid var(--rule)}
@@ -264,7 +256,7 @@ dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
  .copy aside,figcaption,.endnotes p {font-size:13px}
  article .scene+section {margin-top:56px}
  figure {margin:28px 0}
- .specimen,.finale {grid-template-columns:1fr;gap:20px}
+ .specimen {grid-template-columns:1fr;gap:20px}
  .listen-copy {padding:0}
  blockquote {font-size:19px}
  .film,.presenting .film {width:min(100%,340px);margin:auto}
@@ -275,12 +267,11 @@ dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
  .presenting .byline {display:none}
  .presenting h2 {font-size:24px;margin-bottom:14px}
  .presenting figcaption {line-height:1.55;margin-top:12px}
- .presenting :is(.specimen,.finale) {gap:12px}
+ .presenting .specimen {gap:12px}
  .presenting .specimen p {margin:12px 0}
  .presenting .specimen #peaks {height:47px}
  .presenting .specimen blockquote {margin:4px 0 10px}
- .presenting :is(.specimen,.finale) .film {max-width:clamp(220px,35svh,330px)}
- .presenting .ab-buttons {margin:15px 0}
+ .presenting .specimen .film {max-width:clamp(220px,35svh,330px)}
  dialog {padding:18px}
 }
 @media(max-width:430px){

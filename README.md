@@ -6,9 +6,9 @@ Follow a 1.5-second speech sample from a voice to a face. The opening quiz takes
 
 ## Presenting in class
 
-The main sequence takes about 9 minutes 25 seconds, leaving 35 seconds for audience interaction. Test the opening chime on the classroom speakers first.
+The main sequence takes about 8 minutes 55 seconds, leaving just over a minute for audience interaction. Test the opening chime on the classroom speakers first.
 
-Use **P** to switch between the article and presentation, **F** for full screen, **← / →** to navigate, **0–8** to jump to a section, **M** for the outline and **Esc** to close a dialog. **Space** controls the current figure or recording.
+Use **P** to switch between the article and presentation, **F** for full screen, **← / →** to navigate, **0–7** to jump to a section, **M** for the outline and **Esc** to close a dialog. **Space** controls the current figure or recording.
 
 | Start | Section | Action |
 | --- | --- | --- |
@@ -19,8 +19,7 @@ Use **P** to switch between the article and presentation, **F** for full screen,
 | 04:20 | 4 · Speech rhythm | Watch frame 27 through overlap, constraints and gating. After 32 seconds, press Space to compare the timing curves. |
 | 05:25 | 5 · Direction | Press Space for motion controls, then Space for the training animation. After 26 seconds press Space to return to the same emotion and see C-MET++. |
 | 06:40 | 6 · Evaluation | Press Space to compare emotions, then again for the full table. |
-| 07:45 | 7 · Beyond human faces | Use Space for Doubao’s nine-second comparison. Once it ends, Space plays the three muted mascot clips together. Press → to continue to the final question. |
-| 08:40 | 8 · Full marks | Press Space to play A, then B. Let each finish. Press Space a third time to reveal the settings. |
+| 07:45 | 7 · Beyond human faces | Use Space for Doubao’s nine-second comparison. Once it ends, Space plays the three muted mascot clips together. Close on the mascot comparison. |
 
 ## Recordings and data
 

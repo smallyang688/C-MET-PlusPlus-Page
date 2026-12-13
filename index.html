@@ -7,13 +7,13 @@
 <title>Can a face borrow a tone of voice? · C-MET++</title>
 <meta name="description" content="An interactive study of how C-MET++ transfers emotion from a single speech sample to a talking face while preserving the speaker’s own dialogue and lip movements.">
 <link rel="icon" href="assets/mark.svg?v=4">
-<link rel="stylesheet" href="css/deck.css?v=8">
+<link rel="stylesheet" href="css/deck.css?v=23">
 <link rel="stylesheet" href="css/experiments.css?v=8">
 <link rel="stylesheet" href="css/pipeline.css?v=17">
 <link rel="stylesheet" href="css/signals.css?v=19">
 <link rel="stylesheet" href="css/geometry.css?v=10">
 <link rel="stylesheet" href="css/results.css?v=8">
-<link rel="stylesheet" href="css/methods.css?v=20">
+<link rel="stylesheet" href="css/methods.css?v=23">
 <link rel="stylesheet" href="css/mascots.css?v=22">
 </head>
 <body>
@@ -342,22 +342,6 @@
 </div>
 </section>
 
-<section class="scene" id="fig-slerp-bar" data-name="Full marks" data-time="08:40">
-<h2>When does she mean it?</h2>
-<p>One last listening test. Watch Doubao say the same line twice. Which version sounds more sincere?</p>
-<figure>
-<div class="viz finale">
-<div class="listen-copy">
-<blockquote>“This group did such a thorough job. I’m tempted to give them full marks!”</blockquote>
-<div class="ab-buttons"><button class="pill" data-clip="0"><svg class="ic"><use href="#i-play"/></svg>Play A</button><button class="pill" data-clip="1"><svg class="ic"><use href="#i-play"/></svg>Play B</button></div>
-<button id="reveal" aria-expanded="false">Reveal the expressions <svg class="ic"><use href="#i-next"/></svg></button>
-<div id="answer" hidden><p><b>A</b>60% charisma + 40% happiness</p><p class="mx-slerp">SLERP moves 40% of the way along the arc from charisma to happiness in speech space.</p><p><b>B</b>Sarcasm</p><strong>Same recording. Only the expression changed.</strong><button id="again"><svg class="ic"><use href="#i-replay"/></svg>Try again</button></div>
-</div>
-<div class="film"><video id="final-clip" playsinline preload="metadata" poster="assets/avatars/doubao.png" src="assets/video/slerp_doubao_charisma_happy.mp4"></video><div id="ab-tag">A / B</div><div class="film-progress"></div></div>
-</div>
-<figcaption><b>Fig. 8</b>Play both clips before revealing the settings. A formal test would blind viewers to the labels and randomize playback order.</figcaption>
-</figure>
-</section>
 <footer class="endnotes">
 <h3>Resources and credits</h3>
 <p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=22">More experiments and character gallery ↗</a></p>
@@ -472,6 +456,6 @@
 <script src="js/methods.js?v=21"></script>
 <script src="js/mascot-data.js?v=22"></script>
 <script src="js/mascots.js?v=22"></script>
-<script src="js/deck.js?v=22"></script>
+<script src="js/deck.js?v=23"></script>
 </body>
 </html>

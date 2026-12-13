@@ -2,7 +2,6 @@
 .mx-switch {display:none}
 .mx {container-type:inline-size;--sea:#098579;--coral:#c85440;--gold:#bd770b}
 html[data-theme=dark] .mx {--sea:#4cd0bf;--coral:#ff8c75;--gold:#ffc155}
-.mx-slerp {color:var(--sub);font-size:13px;line-height:1.5;margin:5px 0 8px}
 .mx-player {font:400 15px/1.48 var(--sans)}
 .mx-body {display:grid;grid-template-columns:65% 1fr;align-items:center;gap:3.4%;margin:22px 0}
 .mx-stage {position:relative;aspect-ratio:1.63;width:100%;min-width:0}

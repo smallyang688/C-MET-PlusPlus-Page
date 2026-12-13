@@ -2,6 +2,7 @@
   'use strict';
   const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
   const scenes=all('.scene'),panel=$('#panel'),exam=$('#exam-audio'),sample=$('#sample'),hear=$('#hear');
+  const lastIndex=scenes.length-1;
   const previous=$('#prev'),next=$('#next'),body=document.body;
   const setIcon=(target,icon)=>target.querySelector('use').setAttribute('href','#i-'+icon);
   const title=(button,label)=>button.querySelector('span').textContent=label;
@@ -14,7 +15,7 @@
     return box.top<=innerHeight/2&&box.bottom>=innerHeight/2;
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let index=-1,presenting=false,noticeTimer,ab=-1;
+  let index=-1,presenting=false,noticeTimer;
   function notify(message){
     const t=$('#toast');t.textContent=message;t.style.display='block';clearTimeout(noticeTimer);
     noticeTimer=setTimeout(()=>t.style.display='none',3000);
@@ -52,7 +53,7 @@
   const hints=[
     'Space to listen  ·  A–D to answer','Space to listen, then play the baseline',
     'Space for next step  ·  Drag to inspect','Space to toggle ESP  ·  Select a point to track it','Space to play or pause  ·  Drag to scrub',
-    'Space to compare systems  ·  Select a dot to track it','Space to switch views','Space to compare both videos','Space to play A, then B, then reveal'
+    'Space to compare systems  ·  Select a dot to track it','Space to switch views','Space to compare both videos'
   ];
   const steps=scenes.map((s,i)=>{
     const link=document.createElement('a');
@@ -71,9 +72,9 @@
     $('.step-title').textContent='0'+index+' '+scenes[index].dataset.name;
     $('#prompt').textContent=hints[index];
     previous.disabled=index===0;
-    next.title=index===8?'Back to the start':'Next section · →';
+    next.title=index===lastIndex?'Back to the start':'Next section · →';
     next.setAttribute('aria-label',next.title);
-    setIcon(next,index===8?'replay':'next');
+    setIcon(next,index===lastIndex?'replay':'next');
     document.dispatchEvent(new CustomEvent('scenechange',{detail:{index,fit}}));
   }
   function go(n,update=true,fit=false,cast=false){
@@ -95,7 +96,6 @@
       if(target.contains(anchor))target=anchor;
     }
     if(n===0&&index!==0)$('#restart').click();
-    if(n===8&&index!==8)resetFinal();
     if(n===1&&index!==1){
       if(sample.currentTime)sample.currentTime=0;
       if(old.currentTime)old.currentTime=0;
@@ -116,7 +116,7 @@
     if(presenting)return;
     let n=0;
     scenes.forEach((s,i)=>{if(s.getBoundingClientRect().top<=innerHeight*.37)n=i});
-    if(scrollY+innerHeight>=document.documentElement.scrollHeight-1)n=8;
+    if(scrollY+innerHeight>=document.documentElement.scrollHeight-1)n=lastIndex;
     activate(n);
   }
   addEventListener('scroll',()=>{if(!presenting&&!scrollFrame)scrollFrame=requestAnimationFrame(readPosition)},{passive:true});
@@ -148,7 +148,7 @@
   $('.step-title').onclick=()=>$('#overview').click();
   $('#overview').onclick=()=>{
     modal('Presentation outline',scenes.map((s,i)=>'<button class="jump '+(i===index?'current':'')+'" data-jump="'+i+'">0'+i+' '+s.dataset.name+'<span>'+s.dataset.time+'</span></button>').join('')+
-    '<p>← → Navigate &nbsp; · &nbsp; 0–8 Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=22" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
+    '<p>← → Navigate &nbsp; · &nbsp; 0–'+lastIndex+' Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=22" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
     all('[data-jump]').forEach(b=>b.onclick=()=>go(+b.dataset.jump));
   };
   $('.pm-inputs')?.addEventListener('click',()=>{
@@ -258,36 +258,6 @@
   });
   scrub.oninput=()=>{if(pair.duration)pair.currentTime=pair.duration*(+scrub.value)/1000};
 
-  const clips=['charisma_happy','sarcastic'],choice=all('[data-clip]'),video=$('#final-clip'),reveal=$('#reveal');
-  const clipUrl=n=>'assets/video/slerp_doubao_'+clips[n]+'.mp4';
-  function resetFinal(){
-    ab=-1;video.pause();video.poster='assets/avatars/doubao.png';
-    video.src=clipUrl(0);$('#ab-tag').textContent='A / B';
-    reveal.hidden=false;reveal.setAttribute('aria-expanded','false');$('#answer').hidden=true;
-    choice.forEach(btn=>{btn.setAttribute('aria-pressed','false');setIcon(btn,'play')});
-    $('.film-progress').style.width='0%';
-  }
-  function listen(n){
-    if(ab===n){toggle(video);return}
-    video.pause();ab=n;
-    video.poster=clipUrl(n).replace('.mp4','_poster.jpg');
-    if(!video.src.endsWith(clipUrl(n)))video.src=clipUrl(n);
-    video.currentTime=0;
-    $('#ab-tag').textContent=n?'B':'A';
-    choice.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)));play(video);
-  }
-  choice.forEach((el,i)=>el.onclick=()=>listen(i));
-  video.onclick=()=>listen(Math.max(ab,0));
-  function finalUI(){
-    choice.forEach((el,i)=>setIcon(el,i!==ab?'play':video.ended?'replay':video.paused?'play':'pause'));
-    $('.film-progress').style.width=(video.duration?video.currentTime/video.duration*100:0)+'%';
-  }
-  ['timeupdate','play','pause','ended'].forEach(ev=>video.addEventListener(ev,finalUI));
-  reveal.onclick=()=>{
-    reveal.hidden=true;reveal.setAttribute('aria-expanded','true');$('#answer').hidden=false;
-  };
-
-$('#again').onclick=resetFinal;
   function action(){
     if(window.methodAction?.(index))return;
     switch(index){
@@ -303,7 +273,6 @@ $('#again').onclick=resetFinal;
         else if(presenting&&pair.ended)gallery.open();
         else toggle(pair);
         break;
-      case 8: if(ab===-1)listen(0);else if(!video.ended)toggle(video);else if(ab===0)listen(1);else if(!reveal.hidden)reveal.click();else listen(0);break;
     }
   }
   document.addEventListener('keydown',e=>{
@@ -322,9 +291,9 @@ $('#again').onclick=resetFinal;
     if(['ArrowRight','PageDown','ArrowLeft','PageUp'].includes(e.key)){
       e.preventDefault();go(index+(['ArrowLeft','PageUp'].includes(e.key)?-1:1));return;
     }
-    if(/^[0-8]$/.test(key))go(+key);
+    if(/^[0-9]$/.test(key)&&+key<=lastIndex)go(+key);
     else if(key==='home'){e.preventDefault();go(0)}
-    else if(key==='end'){e.preventDefault();go(8)}
+    else if(key==='end'){e.preventDefault();go(lastIndex)}
     else if(key==='p'||(presenting&&key==='escape'&&!document.fullscreenElement))$('#present').click();
     else if(key==='m')$('#overview').click();
     else if(key==='f')$('#fullscreen').click();
