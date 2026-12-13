@@ -2,47 +2,10 @@
   const esp = document.getElementById('esp-viz');
   const rhythm = document.getElementById('prosody-viz');
   if (!esp || !rhythm || !window.KEYNOTE_DATA) return;
-  const {umap: {points, metrics}, prosody: P, full1546: {methods}} = window.KEYNOTE_DATA;
+  const {prosody: P, full1546: {methods}} = window.KEYNOTE_DATA;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const classes = {
-    ANG: ['Anger', '--anger'], DIS: ['Disgust', '--disgust'], FEA: ['Fear', '--violet'],
-    HAP: ['Happiness', '--happy'], SAD: ['Sadness', '--blue']
-  };
-  const before = metrics.emotion_silhouette_raw, after = metrics.emotion_silhouette_esp;
-  // Development set, not the held-out test aggregate. See runs/{cmet_1shot,trackA_1shot}/summary.json.
-  const rawCount = 109, newCount = 113, total = 300;
+  window.mountSpeechMap(esp);
   const plot = (label, attrs) => `<div class="sig-plot"><canvas aria-label="${label}" ${attrs}></canvas><div class="sig-tip" hidden></div></div>`;
-  esp.innerHTML = `<div class="sig-stage">
-    <div class="sig-graph">
-      <div class="sig-head">
-        <div class="sig-legend" role="group" aria-label="Select an emotion to highlight it. Select it again to clear.">
-          ${Object.entries(classes).map(([key,[name,color]])=>`<button type="button" class="sig-key" data-key="${key}" style="--color:var(${color})" aria-pressed="false">${name}</button>`).join('')}
-        </div>
-        <button type="button" class="sig-switch" id="esp-toggle" role="switch" aria-checked="false" aria-label="Enable Emotion Subspace Purification">
-          ESP<i aria-hidden="true"></i>
-        </button>
-      </div>
-      ${plot('UMAP projection of one-shot speech vectors for five emotions','role="img"')}
-      <div class="sig-foot"><span id="sig-sample"></span><span>Select a dot to track a clip</span></div>
-    </div>
-    <div class="sig-rail">
-      <div>
-        <div class="sig-title">Audio silhouette score ↑</div>
-        <div class="sig-note">Cosine distance in feature space</div>
-        <output id="esp-score" for="esp-toggle"></output>
-        <div class="sig-meter" style="--raw:${before*100}%" aria-hidden="true"><i></i></div>
-        <div class="sig-scale" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
-      </div>
-      <div>
-        <div class="sig-title">Correct video labels</div>
-        <div class="sig-note">Dev set · 1-shot · ${total} pairs</div>
-        <output id="esp-video" for="esp-toggle"></output>
-        <div class="sig-counts" aria-hidden="true">${Array.from({length:total},(_,i)=>`<i${i<rawCount?' class="sig-correct"':''}></i>`).join('')}</div>
-        <div class="sig-note" id="esp-outcome"></div>
-      </div>
-    </div>
-  </div>`;
-
   function correlation(label, value) {
     const left = value < 0;
     return `<div class="sig-between"><span>${label}</span><span class="sig-number" style="color:var(${left?'--orange':'--blue'})">${left?'−':'+'}${Math.abs(value).toFixed(2)}</span></div>
@@ -87,7 +50,6 @@
 
   const clamp = t=>Math.max(0,Math.min(t,1));
   const lerp = (a,b,t)=>a+(b-a)*t;
-  const ease = t=>t*t*(3-2*t);
   function normalize(a) {
     const min=Math.min(...a), range=Math.max(...a)-min;
     return a.map(x=>(x-min)/(range||1));
@@ -122,129 +84,18 @@
     c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
     c.strokeStyle=outline;c.lineWidth=stroke;c.stroke();
   }
-  const cloud=surface(esp), wave=surface(rhythm);
-  let ink,sub,grid,bar,paper,blue,orange,mono,sans,colors;
+  const wave=surface(rhythm);
+  let ink,sub,grid,bar,paper,blue,orange,mono,sans;
   function palette() {
-    const props = getComputedStyle(esp.querySelector('.sig-stage'));
+    const props = getComputedStyle(rhythm.querySelector('.sig-stage'));
     const read = name=>props.getPropertyValue(name).trim();
     // Resolve color-mix() against the page background, including in dark mode.
     ink=read('--ink'); sub=read('--sub'); paper=read('--paper');
     blue=read('--blue'); orange=read('--orange'); mono=read('--mono'); sans=read('--sans');
     grid=read('--sig-grid'); bar=read('--sig-bar');
-    colors=Object.fromEntries(Object.entries(classes).map(([k,[,v]])=>[k,read(v)]));
   }
 
-  const onBtn=esp.querySelector('#esp-toggle'), keys=Array.from(esp.querySelectorAll('.sig-key'));
-  const cells=esp.querySelectorAll('.sig-counts i');
-  const x1=normalize(points.map(p=>p.raw_x)), y1=normalize(points.map(p=>p.raw_y));
-  const x2=normalize(points.map(p=>p.esp_x)), y2=normalize(points.map(p=>p.esp_y));
-  const dots=points.map((d,i)=>({d,i,x:0,y:0}));
-  let espOn=false, mix=0, cloudFrame=0, fixed='', hover='', focusDot=null, pinned=null;
   let scene=0;
-  function drawCloud() {
-    const {ctx:c,w,h}=cloud; if(!w||!h)return;
-    c.clearRect(0,0,w,h);
-    const small=w<450, radius=Math.min(5.8,Math.max(3.4,w/126));
-    const left=small?22:26, bottom=h-21, pad=radius*2.7;
-    c.font=`${small?10:12}px ${mono}`; c.fillStyle=sub; c.textAlign='left';
-    c.fillText('UMAP 1 →',left+3,h-3);
-    c.save();c.translate(left-8,bottom-3);c.rotate(-Math.PI/2);c.fillText('UMAP 2 →',0,0);c.restore();
-    line(c,left,.5,left,bottom,grid);
-    line(c,left,bottom,w,bottom,grid);
-    const selected=hover||fixed;
-    for(const p of dots){
-      const {i,d}=p;
-      p.x=lerp(left+pad,w-pad,lerp(x1[i],x2[i],mix));
-      p.y=lerp(bottom-pad,pad,lerp(y1[i],y2[i],mix));
-      c.globalAlpha=selected&&selected!==d.emotion ? .075 : pinned ? .55 : .9;
-      dot(c,p.x,p.y,radius,colors[d.emotion],paper);
-    }
-    c.globalAlpha=1;
-    for(const p of new Set([pinned,focusDot])) {
-      if(!p)continue;
-      const {x,y,d}=p;
-      dot(c,x,y,radius+1.8,colors[d.emotion],paper,1.3);
-      c.beginPath(); c.arc(x,y,radius+3.5,0,Math.PI*2); c.strokeStyle=ink; c.lineWidth=1; c.stroke();
-      if(p===pinned){
-        c.beginPath();c.arc(x,y,radius+7,0,Math.PI*2);c.stroke();
-      }
-    }
-  }
-  function highlight(key) {
-    hover=key;
-    const active=key||fixed;
-    keys.forEach(b=>{
-      b.setAttribute('aria-pressed',String(b.dataset.key===fixed));
-      b.classList.toggle('sig-faded',!!active&&active!==b.dataset.key);
-    });
-    esp.querySelector('#sig-sample').textContent=pinned
-      ? classes[pinned.d.emotion][0]+' · '+pinned.d.clip_id : active
-      ? classes[active][0]+' · '+points.filter(p=>p.emotion===active).length+' clips'
-      : points.length+' clips · Pick an emotion';
-    drawCloud();
-  }
-  keys.forEach(btn=>{
-    btn.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')highlight(btn.dataset.key)});
-    btn.addEventListener('pointerleave',()=>highlight(''));
-    btn.addEventListener('click',()=>{pinned=null;fixed=fixed===btn.dataset.key?'':btn.dataset.key;highlight('')});
-  });
-  function nearestSample(e) {
-    const [x,y]=cloud.position(e);
-    let nearest=169,sample=null;
-    for(const p of dots){
-      if(fixed&&fixed!==p.d.emotion)continue;
-      const d=(x-p.x)**2+(y-p.y)**2;
-      if(d<nearest){nearest=d;sample=p}
-    }
-    return sample;
-  }
-  cloud.canvas.addEventListener('click',e=>{
-    const p=nearestSample(e);
-    pinned=p===pinned?null:p;
-    focusDot=null;cloud.tip.hidden=true;
-    highlight('');
-  });
-  cloud.canvas.addEventListener('pointermove',e=>{
-    if(mix!==Number(espOn))return;
-    focusDot=nearestSample(e);
-    if(focusDot){
-      const {x,y,d}=focusDot;
-      cloud.show(x,y,`<b style="color:${colors[d.emotion]}">${classes[d.emotion][0]}</b> · Speaker ${d.speaker}<br><span class="sig-mono">${d.clip_id}</span>`);
-    }else cloud.tip.hidden=true;
-    drawCloud();
-  });
-  cloud.canvas.addEventListener('pointerleave',()=>{focusDot=null;cloud.tip.hidden=true;drawCloud()});
-  function showCounts() {
-    const fmt=x=>(Math.round(x*1000)/1000).toFixed(3);
-    esp.querySelector('#esp-score').innerHTML=espOn
-      ? `<small>${fmt(before)} →</small><span class="sig-current">${fmt(after)}</span>` : fmt(before);
-    esp.querySelector('#esp-video').innerHTML=espOn
-      ? `<small>${rawCount} →</small><span class="sig-current">${newCount}</span>` : `${rawCount} <small>/ ${total}</small>`;
-    esp.querySelector('#esp-outcome').innerHTML=espOn
-      ? `<b>${newCount-rawCount} more correct</b> with ESP` : 'One square per pair';
-    for(let i=rawCount;i<newCount;i++){
-      cells[i].style.animationDelay=(i-rawCount)*80+'ms';
-      cells[i].classList.toggle('sig-extra',espOn);
-    }
-  }
-  function setMeter() {
-    esp.querySelector('.sig-meter i').style.setProperty('--ratio',String(espOn?after:before));
-  }
-  onBtn.addEventListener('click',()=>{
-    cancelAnimationFrame(cloudFrame);
-    espOn=!espOn;
-    onBtn.setAttribute('aria-checked',String(espOn));
-    focusDot=null;cloud.tip.hidden=true;setMeter();
-    const from=mix, start=performance.now();
-    function transition(now) {
-      const t=reduce.matches?1:clamp((now-start)/1080);
-      mix=lerp(from,Number(espOn),ease(t));drawCloud();
-      if(t<1)cloudFrame=requestAnimationFrame(transition);
-      else showCounts();
-    }
-    transition(start);
-  });
-
   const playBtn=rhythm.querySelector('#rhythm-toggle'), timeOut=rhythm.querySelector('#rhythm-time');
   const audio=normalize(P.audio_prosody), base=normalize(P.vanilla_exp_delta_mag), ours=normalize(P.cmetpp_exp_delta_mag);
   const n=P.num_frames, duration=n/P.fps;
@@ -339,20 +190,18 @@
     }
   });
   function resize() {
-    cloud.fit();drawCloud();wave.fit();drawWave();
+    wave.fit();drawWave();
   }
-  palette();highlight('');showCounts();setMeter();setPlaying(false);resize();
+  palette();setPlaying(false);resize();
   const watcher=new ResizeObserver(resize);
-  watcher.observe(cloud.canvas);watcher.observe(wave.canvas);
+  watcher.observe(wave.canvas);
   document.fonts?.ready.then(resize);
-  document.addEventListener('themechange',()=>{palette();drawCloud();drawWave()});
+  document.addEventListener('themechange',()=>{palette();drawWave()});
   document.addEventListener('scenechange',e=>{
     if(e.detail.index===scene)return;
     const prev=scene;scene=e.detail.index;
     if(scene!==4 && running)setPlaying(false);
     if(prev===4){dragging=false;cursor=null;wave.tip.hidden=true}
-    if(prev===3){cloud.tip.hidden=true;focusDot=null;drawCloud()}
-    if(scene===3){cloud.fit();drawCloud()}
     if(scene===4){
       wave.fit();drawWave();
       if(!reduce.matches)setPlaying(true);

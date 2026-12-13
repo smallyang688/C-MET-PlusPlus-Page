@@ -123,6 +123,8 @@
      Figure 2: Member A — Animated 2D ESP Subspace Purification + Real UMAP
      ===================================================================== */
   V.register("fig-esp", (body, state) => {
+    state.releaseMap?.();
+    state.releaseMap = null;
     state.tab = state.tab || "umap";
     state.purified = state.purified !== undefined ? state.purified : true;
 
@@ -130,7 +132,7 @@
     const seg = V.el("div", { class: "seg" }, row);
     [
       { id: "concept", label: "2D schematic" },
-      { id: "umap",    label: "CREMA-D · UMAP (341 clips)" },
+      { id: "umap",    label: "CREMA-D · 3D UMAP" },
     ].forEach((t) => {
       const b = V.el("button", { type: "button", class: state.tab === t.id ? "active" : "" }, seg, t.label);
       b.addEventListener("click", () => { state.tab = t.id; V.mountAll(); });
@@ -190,75 +192,9 @@
         });
       });
     } else {
-      const D = window.KEYNOTE_DATA && window.KEYNOTE_DATA.umap;
-      if (!D || !D.points) { V.el("p", {}, body, "Loading UMAP data..."); return; }
-      const pts = D.points;
-      const svg = V.canvas(body, 860, 340, "Real CREMA-D 1-shot UMAP before and after ESP");
-
-      // Compute bounds for raw and esp separately so both fill the plot cleanly
-      const bounds = (xs, ys) => ({
-        x0: Math.min(...xs) - 0.8, x1: Math.max(...xs) + 0.8,
-        y0: Math.min(...ys) - 0.8, y1: Math.max(...ys) + 0.8,
-      });
-      const bRaw = bounds(pts.map((p) => p.raw_x), pts.map((p) => p.raw_y));
-      const bEsp = bounds(pts.map((p) => p.esp_x), pts.map((p) => p.esp_y));
-      const mapPt = (x, y, b) => [
-        46 + ((x - b.x0) / (b.x1 - b.x0)) * 540,
-        296 - ((y - b.y0) / (b.y1 - b.y0)) * 256,
-      ];
-
-      // Plot frame
-      V.svg("rect", { x: 36, y: 26, width: 564, height: 284, rx: 8, fill: c.bg, stroke: c.rule }, svg);
-      const circles = pts.map((p) => {
-        const [x, y] = state.purified ? mapPt(p.esp_x, p.esp_y, bEsp) : mapPt(p.raw_x, p.raw_y, bRaw);
-        const ci = V.svg("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 3.7, fill: emoCols[p.emotion] || c.ours, opacity: 0.82 }, svg);
-        ci.addEventListener("mousemove", (ev) => V.tip.show(ev, `<b>${p.emotion}</b> · Speaker ${p.speaker}<br><span class="mono">${p.clip_id}</span>`));
-        ci.addEventListener("mouseleave", V.tip.hide);
-        return ci;
-      });
-
-      // Right-hand live metric readout card
-      V.svg("rect", { x: 618, y: 26, width: 226, height: 284, rx: 8, fill: c.bg, stroke: c.rule }, svg);
-      V.text(svg, 634, 52, "ONE-SHOT FEATURES", { fill: c.a, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600 });
-      const silTxt = V.text(svg, 634, 90, state.purified ? `+${D.metrics.emotion_silhouette_esp.toFixed(3)}` : `+${D.metrics.emotion_silhouette_raw.toFixed(3)}`, {
-        fill: state.purified ? c.good : c.bad, "font-family": "var(--font-mono)", "font-size": 28, "font-weight": 600,
-      });
-      V.text(svg, 634, 110, "Emotion silhouette ↑", { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11.5 });
-
-      const spkTxt = V.text(svg, 634, 152, state.purified ? `${D.metrics.speaker_silhouette_esp.toFixed(3)}` : `${D.metrics.speaker_silhouette_raw.toFixed(3)}`, {
-        fill: c.fg, "font-family": "var(--font-mono)", "font-size": 20, "font-weight": 600,
-      });
-      V.text(svg, 634, 170, "Speaker silhouette ↓", { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11.5 });
-
-      V.text(svg, 634, 206, "Zero-shot Chinese prompts", { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11.5 });
-      V.text(svg, 634, 226, "Cos 0.887 · Top-1 80.5%", { fill: c.ours, "font-family": "var(--font-mono)", "font-size": 12.5, "font-weight": 600 });
-
-      // Legend
-      ["ANG", "DIS", "FEA", "HAP", "SAD"].forEach((e, i) => {
-        const lx = 634 + (i % 3) * 68, ly = 260 + Math.floor(i / 3) * 22;
-        V.svg("circle", { cx: lx + 4, cy: ly - 4, r: 4, fill: emoCols[e] }, svg);
-        V.text(svg, lx + 14, ly, e, { fill: c.fg1, "font-family": "var(--font-mono)", "font-size": 11 });
-      });
-
-      toggleBtn.addEventListener("click", () => {
-        const next = !state.purified;
-        state.purified = next;
-        toggleBtn.classList.toggle("active", next);
-        toggleBtn.textContent = next ? "ESP on · Show raw" : "ESP off · Apply filter";
-        silTxt.textContent = next ? `+${D.metrics.emotion_silhouette_esp.toFixed(3)}` : `+${D.metrics.emotion_silhouette_raw.toFixed(3)}`;
-        silTxt.setAttribute("fill", next ? c.good : c.bad);
-        spkTxt.textContent = next ? `${D.metrics.speaker_silhouette_esp.toFixed(3)}` : `${D.metrics.speaker_silhouette_raw.toFixed(3)}`;
-        V.tween(0, 1, 750, (t) => {
-          pts.forEach((p, i) => {
-            const [rx, ry] = mapPt(p.raw_x, p.raw_y, bRaw);
-            const [ex, ey] = mapPt(p.esp_x, p.esp_y, bEsp);
-            const x = next ? V.lerp(rx, ex, t) : V.lerp(ex, rx, t);
-            const y = next ? V.lerp(ry, ey, t) : V.lerp(ey, ry, t);
-            circles[i].setAttribute("cx", x.toFixed(1));
-            circles[i].setAttribute("cy", y.toFixed(1));
-          });
-        });
-      });
+      toggleBtn.remove();
+      const map = V.el("div", { id: "esp-viz" }, body);
+      state.releaseMap = window.mountSpeechMap(map, state);
     }
   });
 
