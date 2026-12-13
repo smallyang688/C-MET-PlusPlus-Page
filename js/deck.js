@@ -27,9 +27,7 @@
     noticeTimer=setTimeout(()=>t.style.display='none',3000);
   }
   function pauseAll(except){
-    // The three mascot demos form one player with at most one audible track.
-    const group=except?.closest('.cast-grid');
-    all('audio,video').forEach(el=>{if(el!==except&&!group?.contains(el)&&!el.paused)el.pause()});
+    all('audio,video').forEach(el=>{if(el!==except&&!el.paused)el.pause()});
   }
   function play(media){
     pauseAll(media);
@@ -77,8 +75,8 @@
       if(i===n)steps[i].setAttribute('aria-current','location');
       else steps[i].removeAttribute('aria-current');
     });
-    $('.step-title').textContent='0'+index+' '+scenes[index].dataset.name;
-    $('#prompt').textContent=hints[index];
+    $('.step-title').textContent=String(index).padStart(2,'0')+' '+scenes[index].dataset.name;
+    $('#prompt').textContent=hints[index]||scenes[index].dataset.hint||'';
     if(index===0)openingUI();
     previous.disabled=index===0;
     next.title=index===lastIndex?'Back to the start':'Next section · →';
@@ -86,11 +84,11 @@
     setIcon(next,index===lastIndex?'replay':'next');
     document.dispatchEvent(new CustomEvent('scenechange',{detail:{index,fit}}));
   }
-  function go(n,update=true,fit=false,cast=false){
+  function go(n,update=true,fit=false){
     if(n<0||n>=scenes.length)return;
     if(panel.open)panel.close();
     pauseAll();
-    let target=n===castIndex&&cast?$('#fig-mascots'):scenes[n];
+    let target=scenes[n];
     if(update){
       const url=new URL(location.href);
       if(fit&&!presenting){
@@ -112,7 +110,6 @@
     }
     if(n===castIndex&&index!==castIndex)pair.currentTime=0;
     activate(n,true,fit);
-    if(n===castIndex)gallery.show(target.id==='fig-mascots');
     if(presenting||n===0)scrollTo(0,0);
     else target.scrollIntoView({block:'start'});
     if(presenting&&!reduced.matches)scenes[n].animate([{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
@@ -138,13 +135,12 @@
   $('.brand').onclick=e=>{e.preventDefault();go(0)};
   $('#present').onclick=()=>{
     const fit=presenting?index===2&&$('#pipeline-viz').dataset.fit==='true':readingFit();
-    const cast=index===castIndex&&(presenting?gallery.active():gallery.centered()||location.hash==='#fig-mascots');
     presenting=body.classList.toggle('presenting');
     const button=$('#present');
     button.setAttribute('aria-pressed',presenting);
     setIcon(button,presenting?'book':'play');
     title(button,presenting?'Read article':'Present');
-    go(index,true,fit,cast);
+    go(index,true,fit);
   };
   $('#theme').onclick=()=>{
     const html=document.documentElement,dark=html.dataset.theme!=='dark';
@@ -155,8 +151,8 @@
   };
   $('.step-title').onclick=()=>$('#overview').click();
   $('#overview').onclick=()=>{
-    modal('Presentation outline',scenes.map((s,i)=>'<button class="jump '+(i===index?'current':'')+'" data-jump="'+i+'">0'+i+' '+s.dataset.name+'<span>'+s.dataset.time+'</span></button>').join('')+
-    '<p>← → Navigate &nbsp; · &nbsp; 0–'+lastIndex+' Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=24" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
+    modal('Presentation outline',scenes.map((s,i)=>'<button class="jump '+(i===index?'current':'')+'" data-jump="'+i+'">'+String(i).padStart(2,'0')+' '+s.dataset.name+'<span>'+s.dataset.time+'</span></button>').join('')+
+    '<p>← → Navigate &nbsp; · &nbsp; 0–9 Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=31" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
     all('[data-jump]').forEach(b=>b.onclick=()=>go(+b.dataset.jump));
   };
   $('.pm-inputs')?.addEventListener('click',()=>{
@@ -247,7 +243,10 @@
   const overlay=pairPlayer.querySelector('.overlay'),scrub=pairPlayer.querySelector('.timeline input');
   const pairControl=pairPlayer.querySelector('.timeline .toggle'),pairTime=pairPlayer.querySelector('.timeline output');
   [pair,overlay,pairControl].forEach(el=>el.onclick=()=>toggle(pair));
-  const gallery=window.mountMascots({pair,modal,notify});
+  const chapter=window.mountLPChapter?.({
+    modal, notify, play, toggle, pauseAll,
+    goTo(id){ const n=scenes.indexOf(document.getElementById(id)); if(n>=0)go(n); }
+  });
   function pairUI(){
     overlay.hidden=!pair.paused;
     setIcon(overlay,pair.ended?'replay':'play');
@@ -256,9 +255,6 @@
     pairTime.textContent='0:0'+Math.round(pair.currentTime)+' / 0:09';
   }
   ['play','pause','timeupdate','ended'].forEach(ev=>pair.addEventListener(ev,pairUI));
-  pair.addEventListener('ended',()=>{
-    if(presenting&&index===castIndex&&!gallery.active())$('#prompt').textContent='Space to play all three mascots';
-  });
   scrub.oninput=()=>{if(pair.duration)pair.currentTime=pair.duration*(+scrub.value)/1000};
 
   function action(){
@@ -270,17 +266,15 @@
       case 3: $('#esp-toggle').click();break;
       case 4: $('#rhythm-toggle').click();break;
       case evalIndex: {const a=all('#result-modes button');a[(a.findIndex(b=>b.getAttribute('aria-pressed')==='true')+1)%3].click();break}
-      case castIndex:
-        if(presenting?gallery.active():gallery.centered())gallery.toggle();
-        else if(presenting&&pair.ended)gallery.open();
-        else toggle(pair);
-        break;
+      case castIndex: toggle(pair);break;
+      default: chapter?.action(scenes[index].id);break;
     }
   }
   document.addEventListener('keydown',e=>{
     if(e.altKey||e.metaKey||e.ctrlKey||e.defaultPrevented||e.repeat)return;
     const key=e.key.toLowerCase();
     if(panel.open)return;
+    if(e.key==='Escape'&&chapter?.closeZoom()){e.preventDefault();return}
     if(e.target.matches('textarea,select,input:not([type=range]),[contenteditable=true]'))return;
     const range=e.target.matches('input[type=range]');
     if(range&&(!presenting||e.target.matches(':focus-visible'))&&['ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(e.key))return;

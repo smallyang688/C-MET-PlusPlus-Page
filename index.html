@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/signals.css?v=19">
 <link rel="stylesheet" href="css/results.css?v=8">
 <link rel="stylesheet" href="css/methods.css?v=26">
-<link rel="stylesheet" href="css/mascots.css?v=22">
+<link rel="stylesheet" href="css/lp-study.css?v=31">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -214,8 +214,7 @@
 <p>With ten references each, C-MET++ reached 54.01% overall. Yet accuracy for fear fell from 34.65% to 19.76%. And none of our five classes can tell us whether “You’re so right!” sounds teasing. Let’s go back to Doubao.</p>
 </section>
 
-<section class="scene" id="fig-doubao-payoff" data-name="Beyond human faces" data-time="06:30">
-<div class="cast-nav seg" role="group" aria-label="Character examples"><button aria-pressed="true">Doubao</button><button aria-pressed="false">Mascots</button></div>
+<section class="scene" id="fig-doubao-payoff" data-name="Back to Doubao" data-time="06:30">
 <h2 id="doubao-heading">Remember Doubao’s chin?</h2>
 <p>Doubao’s face has very different proportions from a human face. We first animate a human stand-in, then use LivePortrait to transfer the motion to Doubao. Play the clips together and compare her eyes, eyebrows and the corners of her mouth.</p>
 <figure id="doubao-comparison">
@@ -230,33 +229,197 @@
 <figcaption><b>Fig. 6</b>Both clips use the same soundtrack. They use different renderers, so the comparison reflects the complete systems. Both videos are pre-rendered.</figcaption>
 </figure>
 
-<div id="fig-mascots">
-<h2>What can a human face lend an egg?</h2>
-<p class="cast-intro">Doubao has a human-like face. Naidan has no nose, neck or ears. LivePortrait could find neither Naidan’s face nor Naiwa’s. What could we carry over if the facial landmarks disappeared?</p>
-<figure>
-  <div class="cast-viz">
-    <div class="cast-key"><span class="cast-speech">65% speech rhythm</span><span class="cast-edit">35% C-MET++ edit strength</span><span class="cast-total">Combined motion signal</span></div>
-    <div class="cast-grid"></div>
-    <div class="cast-controls">
-      <button class="cast-play pill solid" type="button"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Play all</span></button>
-      <input type="range" min="0" max="262" step="1" value="0" aria-label="Seek through the three clips">
-      <output>0:00 / 0:10</output>
-    </div>
-  </div>
-  <figcaption><b>Fig. 6a</b>We reuse the strength of the human facial edit over time. Hand-built rules give each character its smile, frown or tears. Each clip has its own dialogue and emotion preset.</figcaption>
-</figure>
-<div class="cast-notes">
-<p><strong>What comes from C-MET++?</strong> The fine-tuned connector and motion controls predict a ten-dimensional change on a human face. For each frame, we keep just its length. We normalize this curve within the clip and combine it with the rhythm of the character’s dialogue. The two shaded areas show their contributions to the motion signal.</p>
-<p><strong>Who decides that the egg should cry?</strong> We do. A preset selects sadness, and a hand-built rig places the tears, eyes and mouth. The shared signal controls details such as body bounce and mouth curvature. Speech also controls mouth opening. The model has not learned the anatomy of an unfamiliar character.</p>
-<p>These three demos use mean MEAD emotion shifts. They do not test one-shot ESP or zero-shot transfer. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/render_canonical_driving.py">Human motion</a> · <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/mascot_rig_engine.py">Character rules</a> · <a href="appendix.html?v=24#fig-topology">All six comparisons</a></p>
-</div>
-</div>
 </section>
+
+<section class="scene lp" id="fig-mascots" data-name="The missing motion" data-time="07:00" data-hint="Space to probe another point">
+  <h2>What can a human face lend an egg?</h2>
+  <p>LivePortrait missed Naidan and Naiwa. Even when we supplied a crop, a motion that opened a human mouth barely moved Nailong’s. We nudged all 21 motion points to see where the signal went.</p>
+  <figure class="lp-probe">
+    <div class="lp-probe-head">
+      <div><span class="lp-kicker">LivePortrait</span> <strong>Motion response</strong></div>
+      <div class="lp-scale"><span>Still</span><i></i><span>Moved</span></div>
+    </div>
+    <div class="lp-probe-grid" id="lp-probes"></div>
+    <div class="lp-probe-ctrl">
+      <label for="lp-point">Point <output id="lp-pick">19</output></label>
+      <div class="lp-locus"><div aria-hidden="true" id="lp-ticks"></div><input id="lp-point" type="range" min="0" max="20" value="19" aria-label="LivePortrait motion point, numbered from zero"></div>
+      <button class="lp-link" id="lp-best">Return to 19</button>
+    </div>
+    <figcaption><b>Fig. 7</b>Slide through the points. Each heat map compares two renders at ±0.035 along the vertical axis. The number is the mean absolute RGB change inside the mouth region, on a 0–255 scale.</figcaption>
+  </figure>
+</section>
+
+<section class="scene lp" id="fig-clean" data-name="The hypothesis" data-time="07:35" data-hint="Space to open the weight map">
+  <h2>Two eyes, a mouth, a shared geometry?</h2>
+  <p>Perhaps the expression manifolds lie close together, even when two faces look nothing alike. If a model already has a direction for smiling, could we find it and change where it acts?</p>
+  <figure class="lp-inspiration">
+    <div class="lp-page-grid">
+      <a href="https://already-clean.goodfire.com/" target="_blank" rel="noopener" class="lp-plate" aria-label="Read Neural Networks Are Already Clean by Nick Cammarata at Goodfire">
+        <img src="assets/edits/goodfire-title.png" alt="Neural Networks Are Already Clean" class="lp-paper-head" loading="lazy">
+        <img src="assets/edits/goodfire-city.jpg" alt="A city beside the same street grid folded into a knot" class="lp-city" loading="lazy">
+        <span>Nick Cammarata &nbsp;·&nbsp; Goodfire <svg class="ic"><use href="#i-ext"/></svg></span>
+      </a>
+      <div class="lp-approaches">
+        <div><svg viewBox="0 0 84 54" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 11h31v32H5zM12 4h31v7m0 0v8M50 11h29v32H50z"/><path d="M36 27h14m-4-4 4 4-4 4M11 33q9-11 19 0m25-5q9 14 19 0"/></g><path d="M15 21h3m6 0h3m31 0h3m6 0h3" stroke-width="3" stroke="currentColor" stroke-linecap="round"/></svg><div><h3>Supervised fine-tuning</h3><p>Paired examples are scarce. Fitting a few faces risks overfitting and forgetting.</p></div></div>
+        <div><svg viewBox="0 0 84 54" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 28C31 28 28 7 54 7M7 28H54M7 28c24 0 21 19 47 19M65 16c0-9 13-8 13 0s-7 6-7 14"/><circle cx="7" cy="28" r="4"/><circle cx="54" cy="7" r="3"/><circle cx="54" cy="28" r="3"/><circle cx="54" cy="47" r="3"/></g><circle cx="71" cy="37" r="2" fill="currentColor"/></svg><div><h3>Reinforcement learning</h3><p>Video rollouts are costly. What reward captures a convincing half-smile?</p></div></div>
+        <div><svg viewBox="0 0 84 54" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 7h68M7 17h68M7 27h68M7 37h68M7 47h68M11 4v46M23 4v46M35 4v46M47 4v46M59 4v46M71 4v46" opacity=".4"/><path d="M7 17h68M7 37h68" stroke-width="3"/></g><circle cx="35" cy="17" r="4" fill="currentColor"/><circle cx="59" cy="37" r="4" fill="currentColor"/></svg><div><h3>LLM-guided weight editing</h3><p>Trace a motion, choose a weight, then reverse the change to test its effect.</p></div></div>
+      </div>
+    </div>
+    <figcaption><b>Fig. 8</b>Goodfire’s illustration and <a href="https://rikiyat.github.io/blog/weight-space-programming/" target="_blank" rel="noopener">Sparks of Weight-Space Programming</a> inspired our experiment. We combined algebraic edits with calibration and supervised training on synthetic faces.</figcaption>
+  </figure>
+</section>
+
+<section class="scene lp" id="fig-weight-edit" data-name="Inside the weights" data-time="08:05" data-hint="Drag to rotate · Space to inspect the next module">
+  <h2>Where does the expression go?</h2>
+  <p>We used a language model to inspect LivePortrait’s weights, design probes and implement the edits. Follow a frame from detection to the final pixels.</p>
+  <figure class="lp-atlas">
+    <div class="lp-dusk">
+      <div class="lp-atlas-head">
+        <div><strong>LivePortrait</strong> <span class="lp-separator">/</span> Weight map</div>
+        <div class="lp-atlas-sub">Experiment label · GPT 6.3 Astra Persistent</div>
+      </div>
+      <div class="lp-space" id="lp-network" role="group" aria-label="Rotatable schematic of five network modules using measured weights">
+        <canvas tabindex="0" aria-label="Drag to rotate. Use the labeled module buttons to inspect the network."></canvas>
+        <div id="lp-node-labels"></div>
+      </div>
+      <div class="lp-atlas-key"><span class="lp-dot cold">Retained</span><span class="lp-dot hot">Edited</span><span id="lp-focus-count"></span><button class="lp-reset" aria-label="Reset weight map view" data-home="lp-network">Reset view <span>↺</span></button></div>
+      <div class="lp-inspector">
+        <div class="lp-blocknav" aria-label="Inspect modules" role="group">
+          <button data-mod="D"><i>D</i> Detect</button>
+          <button data-mod="F"><i>F</i> Appearance</button>
+          <button data-mod="M"><i>M</i> Read</button>
+          <button data-mod="W" aria-pressed="true"><i>W</i> Warp</button>
+          <button data-mod="G"><i>G</i> Decode</button>
+        </div>
+        <div class="lp-readout">
+          <canvas width="458" height="178" id="lp-matrix" aria-label="Measured tensor profile of the selected layer"></canvas>
+          <div aria-live="polite" aria-atomic="true"><div class="lp-tensor" id="lp-tensor"></div><strong id="lp-numbers"></strong><p id="lp-explain"></p></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Fig. 9</b>Drag to rotate. Each layer draws on measured weight norms. Connections show the signal path schematically. <button class="lp-link" data-note="weights">Inspect the edits</button></figcaption>
+  </figure>
+</section>
+
+<section class="scene lp" id="fig-kernel" data-name="Reverse the edit" data-time="09:05" data-hint="Space to replay the weight sweep">
+  <h2>What if we undo one edit?</h2>
+  <p>We restored a single convolution, <code>W.third</code>, then added its rank-28 update back in 40 steps. The images, pose and all other weights stay fixed.</p>
+  <figure class="lp-sweep">
+    <div class="lp-sweep-head">
+      <div class="lp-eqn"><i>K</i>(λ) = <i>K</i><sub>original</sub> + <output id="lp-lambda">1.00</output> Δ<i>K</i></div>
+      <div class="seg" id="lp-jaw-temper" role="group" aria-label="Jaw input"><button aria-pressed="true">Open jaw</button><button aria-pressed="false">Closed jaw</button></div>
+    </div>
+    <div class="lp-sample-row" id="lp-kernels"></div>
+    <div class="lp-sweep-slider">
+      <button class="lp-play" id="lp-roll" aria-label="Play weight sweep"><svg class="ic"><use href="#i-play"/></svg></button>
+      <div><input class="lp-range" type="range" min="0" max="40" step="1" value="40" id="lp-blend" aria-label="Weight edit strength"><div class="lp-sweep-ticks"><span>Original kernel</span><span>Full update</span></div></div>
+    </div>
+    <figcaption><b>Fig. 10</b>Each image is a new forward pass. The curves measure how much more of the mouth region turns dark with the jaw open, in percentage points. <button class="lp-link" data-note="sweep">How we measured it</button></figcaption>
+  </figure>
+</section>
+
+<section class="scene lp" id="fig-manifold" data-name="Expression space" data-time="09:35" data-hint="Drag to rotate · Move the sliders · Space to trace a path">
+  <h2>Can one gesture travel across faces?</h2>
+  <p>Change two controls and watch four faces respond. Each sheet traces the visible changes around one face’s eyes and mouth.</p>
+  <figure class="lp-manifold">
+    <div class="lp-dusk">
+      <div class="lp-atlas-head"><div><strong>Expression space</strong> <span class="lp-separator">/</span> 676 renders</div><div class="lp-atlas-sub">Joint PCA &nbsp;·&nbsp; 3 axes &nbsp;·&nbsp; <span id="lp-variance"></span></div></div>
+      <div class="lp-surface-row">
+        <div class="lp-space" id="lp-surface">
+          <canvas tabindex="0" aria-label="Four expression surfaces projected onto three principal components. Drag to rotate, or select a sample."></canvas>
+          <button class="lp-reset" data-home="lp-surface">Reset view <span>↺</span></button>
+          <span class="lp-touch-note">Drag to rotate</span>
+        </div>
+        <div class="lp-snapshots" id="lp-faces" role="group" aria-label="Select a face to isolate its measured surface"></div>
+      </div>
+      <div class="lp-surface-controls">
+        <button class="lp-play" id="lp-path" aria-label="Animate the gesture controls"><svg class="ic"><use href="#i-play"/></svg></button>
+        <label for="lp-gap">Jaw opening <output id="lp-gap-now"></output><input id="lp-gap" class="lp-range" type="range" min="0" max="12" value="9" step="1"></label>
+        <label for="lp-lid">Eye squeeze <output id="lp-lid-now"></output><input id="lp-lid" class="lp-range" type="range" min="0" max="12" value="5" step="1"></label>
+      </div>
+    </div>
+    <figcaption><b>Fig. 11</b>Select a portrait to isolate its sheet. One projection fits all four sets of normalized responses. Similar paths here are evidence about these controls. The distance between full face manifolds remains open. <button class="lp-link" data-note="pca">Projection method</button></figcaption>
+  </figure>
+</section>
+
+<section class="scene lp" id="fig-transfer" data-name="Video comparison" data-time="10:10" data-hint="Space to play · Choose a different portrait">
+  <h2>One line, three ways to deliver it.</h2>
+  <p>Listen to the same recording. Watch the stand-in’s mouth, then compare what reaches the character in each system.</p>
+  <figure class="lp-theatre">
+    <div class="lp-casting">
+      <div class="lp-selection"><button type="button" aria-label="Previous character" id="lp-back"><svg class="ic"><use href="#i-prev"/></svg></button><strong id="lp-name">Nailong</strong><button type="button" aria-label="Next character" id="lp-forward"><svg class="ic"><use href="#i-next"/></svg></button></div>
+      <div class="seg" id="lp-take" role="group" aria-label="Choose the recording"><button aria-pressed="true">One-shot</button><button aria-pressed="false">Character line</button></div>
+      <span class="lp-small" id="lp-take-single" hidden>One-shot</span>
+    </div>
+    <div class="lp-player" id="lp-comparison">
+      <div class="lp-film">
+        <video preload="none" playsinline width="1280" height="320" poster="assets/edits/compare/nailong.webp" aria-label="Human driving clip, C-MET, C-MET++ with original LivePortrait, and C-MET++ with edited LivePortrait"></video>
+        <canvas class="lp-mobile-film" width="640" height="640" aria-hidden="true"></canvas>
+        <div class="lp-film-labels"><div>Human driver<small>C-MET++</small></div><div>C-MET<small>Direct EDTalk</small></div><div>Original LP<small>C-MET++</small></div><div>Edited LP<small>C-MET++</small></div></div>
+      </div>
+      <div class="lp-transport">
+        <button class="lp-play" aria-label="Play comparison"><svg class="ic"><use href="#i-play"/></svg></button>
+        <div class="lp-wave"><canvas aria-hidden="true" width="1080" height="58"></canvas><input type="range" min="0" max="1000" value="0" aria-label="Comparison playback position"></div>
+        <output></output>
+        <button class="lp-zoom" aria-label="Expand comparison"><svg class="ic"><use href="#i-expand"/></svg></button>
+      </div>
+    </div>
+    <div class="lp-ticker"><span>Selected examples</span><span id="lp-count"></span></div>
+    <div id="lp-cast" role="group" aria-label="Choose a comparison"></div>
+    <figcaption><b>Fig. 12</b><span id="lp-take-note"></span> Both LivePortrait runs get the same automatic crop and pose. Direct C-MET uses its original connector and EDTalk. <button class="lp-link" data-note="compare">Comparison setup</button></figcaption>
+  </figure>
+</section>
+
+<section class="scene lp" id="fig-directions" data-name="Three moods" data-time="10:45" data-hint="Space to play all three moods">
+  <h2>Keep the words. Change the feeling.</h2>
+  <p>We held the voice recording and pose sequence fixed. C-MET++ produced three performances. Watch how the eyes and mouth corners change down each column.</p>
+  <figure class="lp-directions">
+    <div class="lp-player" id="lp-triple">
+      <div class="lp-trip-grid">
+        <div class="lp-trip-labels"><span>Driver</span><span>Naidan</span><span>Axolotl</span><span>Robot</span><span>Rain frog</span></div>
+        <div class="lp-trip-notes"><span>Happy</span><span>Angry</span><span>Sad</span></div>
+        <div class="lp-trip-film">
+          <video preload="none" playsinline width="1320" height="792" poster="assets/edits/directions.webp" aria-label="Three human performances and their transfers to an egg, an axolotl, a robot and a frog in a raincoat"></video>
+          <div aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="lp-transport">
+        <button class="lp-play" aria-label="Play the three moods"><svg class="ic"><use href="#i-play"/></svg></button>
+        <div class="lp-wave"><canvas aria-hidden="true" width="1080" height="58"></canvas><input type="range" min="0" max="1000" value="0" aria-label="Three moods playback position"></div>
+        <output></output>
+        <button class="lp-zoom" aria-label="Expand three moods"><svg class="ic"><use href="#i-expand"/></svg></button>
+      </div>
+    </div>
+    <figcaption><b>Fig. 13</b>The rows use three MEAD emotion directions with one soundtrack. LivePortrait receives the human frames and the source portrait. It never sees the emotion label.</figcaption>
+  </figure>
+</section>
+
+
+<section class="scene lp" id="fig-cast" data-name="The full cast" data-time="11:15" data-hint="Space to play the cast · Select a face to compare">
+  <h2>One performance, <span id="lp-howmany">24</span> faces.</h2>
+  <p>One set of weights, one human driver. Choose any face to compare all three renderers.</p>
+  <figure class="lp-encore">
+    <div class="lp-player" id="lp-ensemble">
+      <div class="lp-wall-film"><video preload="none" playsinline poster="assets/edits/wall.webp" aria-label="Selected edited LivePortrait transfers playing in synchrony"></video><div id="lp-wall" role="group" aria-label="Choose a portrait for the three-way comparison"></div></div>
+      <div class="lp-transport">
+        <button class="lp-play" aria-label="Play all faces"><svg class="ic"><use href="#i-play"/></svg></button>
+        <div class="lp-wave"><canvas aria-hidden="true" width="1080" height="58"></canvas><input type="range" min="0" max="1000" value="0" aria-label="Ensemble playback position"></div>
+        <output></output>
+        <button class="lp-zoom" aria-label="Expand ensemble"><svg class="ic"><use href="#i-expand"/></svg></button>
+      </div>
+    </div>
+    <figcaption><b>Fig. 14</b>One set of weights for 24 selected transfers. No character-specific rig or per-portrait tuning. <button class="lp-link" data-note="retest">Check four drives per face</button></figcaption>
+  </figure>
+  <div class="lp-last">Where could an LLM help us <em>edit next?</em><span>Weight editing can work alongside supervised and reinforcement learning. Here, tracing one weak response helped us decide which parts of the model to train and which to preserve.</span></div>
+</section>
+
 
 <footer class="endnotes">
 <h3>Resources and credits</h3>
 <p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=24">More experiments and character gallery ↗</a></p>
 <p>Built on <a href="https://github.com/ChanHyeok-Choi/C-MET">C-MET</a>. The interactive article draws inspiration from <a href="https://wang-yinxi.github.io/genai/">How Many Bits Does Each Layer Need?</a></p>
+<p>Weight editing draws on <a href="https://github.com/KwaiVGI/LivePortrait">LivePortrait</a>. The title and city illustration in Fig. 8 are screenshots from <a href="https://already-clean.goodfire.com/">Nick Cammarata’s Goodfire essay</a>. Network views use <a href="assets/edits/three-LICENSE.txt">Three.js</a>. <a href="assets/edits/weights.json">Weight audit</a> · <a href="assets/edits/manifold.json">Projection coordinates</a></p>
+<p>The original three mascots come from the course project. Additional examples use custom 3D renders, original AI-generated meme and game-style portraits, and two <a href="https://github.com/microsoft/fluentui-emoji">Microsoft Fluent emoji</a> (<a href="assets/edits/emoji-LICENSE.txt">MIT license</a>).</p>
 <p>This class project uses synthetic speech, scripted dialogue and edited video. The lines were written for this demonstration and do not represent the speakers’ actual statements or views.</p>
 </footer>
 </article>
@@ -361,8 +524,8 @@
 <script src="js/experiments.js?v=26"></script>
 <script src="js/method-data.js?v=20"></script>
 <script src="js/methods.js?v=26"></script>
-<script src="js/mascot-data.js?v=22"></script>
-<script src="js/mascots.js?v=26"></script>
-<script src="js/deck.js?v=26"></script>
+<script src="js/lp-study.js?v=31"></script>
+<script src="js/lp-chapter.js?v=31"></script>
+<script src="js/deck.js?v=31"></script>
 </body>
 </html>

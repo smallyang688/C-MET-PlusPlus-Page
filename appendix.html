@@ -163,11 +163,11 @@
   <figcaption><b>Figure 9</b><strong>Doubao’s face and voice, Justin Sun’s tone.</strong> Compare direct one-shot EDTalk rendering with ESP, prosody gating, the fine-tuned connector, and a human stand-in driving LivePortrait. Both the editing method and renderer change in this comparison.</figcaption>
 </figure>
 
-<p><strong>Nailong, Naiwa, and Naidan</strong> lack the facial landmarks human reenactment models expect. LivePortrait either missed their faces or produced little movement. On Nailong, single-image fine-tuning (PTI) improved CLIP-I by only 0.005, and extra eyes and a human nose remained. For these three examples, our <strong>rule-based facial action unit (AU) renderer</strong> combines dialogue rhythm (65%) with the normalized length of each ten-dimensional C-MET++ edit (35%). We supplied the emotion preset and facial anchors for each character. Learning those mappings remains an open problem. <a href="index.html?v=24#fig-mascots">See the motion curves.</a></p>
+<p><strong>Earlier prototype.</strong> Figure 10 records our original comparison. We used character-specific anchors and emotion presets for Nailong, Naiwa and Naidan. The new experiment uses shared LivePortrait weights and automatic localization. <a href="index.html?v=31#fig-mascots">Explore the edits</a> or <a href="index.html?v=31#fig-transfer">compare the new videos</a>.</p>
 
 <figure class="fig wide" id="fig-topology">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 10</b><strong>Six character tests.</strong> Select a portrait to compare image similarity (CLIP-I, higher is better) and rendering quality. Examples include a fictional skit about internships during a US PhD, an interview, a 3D avatar, and three rule-based character demos.</figcaption>
+  <figcaption><b>Figure 10</b><strong>Six character tests from the first prototype.</strong> Select a portrait to compare image similarity (CLIP-I, higher is better) and rendering quality. Examples include a fictional skit about internships during a US PhD, an interview, a 3D avatar, and three rule-based character demos.</figcaption>
 </figure>
 
 <!-- =======================================================================

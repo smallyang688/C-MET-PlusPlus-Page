@@ -1,0 +1,969 @@
+/* The public study uses static, audited outputs. All interactions work from file:// as well. */
+(() => {
+  'use strict';
+  const $ = (q, r = document) => r.querySelector(q);
+  const all = (q, r = document) => Array.from(r.querySelectorAll(q));
+  const D = window.LP_STUDY,
+    A = 'assets/edits/';
+  const names = { drive: 'Human', human: 'Human', nailong: 'Nailong', naidan: 'Naidan', naiwa: 'Naiwa' };
+  const colors = ['#f5f6ff', '#ffbc5d', '#65e4d7', '#c19aff'];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const small = matchMedia('(max-width: 740px)');
+  const set = (el, yes) => el.setAttribute('aria-pressed', String(yes));
+  const icon = (el, key) => $('use', el).setAttribute('href', '#i-' + key);
+  const pad = (n) => String(n).padStart(2, '0');
+  const pct = (a, b) => (100 * a) / Math.max(1, b);
+  const highlight = (el) => el.style.setProperty('--p', pct(+el.value, +el.max) + '%');
+  const sprite = (node, index, n, m) => {
+    node.style.backgroundPosition = pct(index % n, n - 1) + '% ' + pct(Math.floor(index / n), m - 1) + '%';
+  };
+  const bitmap = (el, file) => {
+    el.style.backgroundImage = 'url("' + A + file + '")';
+  };
+  function near(el, task, margin = '450px') {
+    if (!('IntersectionObserver' in window)) return task();
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          obs.disconnect();
+          task();
+        }
+      },
+      { rootMargin: margin }
+    );
+    obs.observe(el);
+  }
+  function watch(el, onHide) {
+    if (!('IntersectionObserver' in window)) return;
+    const obs = new IntersectionObserver((entries) => {
+      if (!entries[0].isIntersecting) onHide();
+    });
+    obs.observe(el);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) onHide();
+    });
+  }
+  function timed(button, ms, paint, labels) {
+    let raf = 0,
+      phase = 0;
+    function stop() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      icon(button, 'play');
+      button.setAttribute('aria-label', labels[0]);
+    }
+    function toggle() {
+      if (raf) {
+        stop();
+        return;
+      }
+      const start = performance.now();
+      icon(button, 'pause');
+      button.setAttribute('aria-label', labels[1]);
+      function step(t) {
+        const p = Math.min(1, Math.max(0, (t - start) / ms));
+        if (phase !== p) {
+          phase = p;
+          paint(p);
+        }
+        if (p < 1) raf = requestAnimationFrame(step);
+        else stop();
+      }
+      raf = requestAnimationFrame(step);
+    }
+    button.onclick = toggle;
+    watch(button.closest('.scene'), stop);
+    return stop;
+  }
+
+  function probe() {
+    const input = $('#lp-point'),
+      output = $('#lp-pick');
+    const grid = $('#lp-probes');
+    const panels = Object.entries(D.probe).map(([key, record]) => {
+      const frame = document.createElement('section');
+      frame.innerHTML =
+        '<img alt="' +
+        names[key] +
+        ' aligned crop" loading="lazy" width="360" height="360" src="' +
+        A +
+        'probe/' +
+        key +
+        '.webp"><div class="lp-heat" role="img"></div><div><span>' +
+        names[key] +
+        '</span><output></output></div>';
+      grid.append(frame);
+      const heat = $('.lp-heat', frame),
+        num = $('output', frame);
+      near(grid, () => bitmap(heat, 'probe/' + key + '-change.webp'));
+      return (j) => {
+        sprite(heat, j, 7, 3);
+        num.textContent = record.mouth[j].toFixed(2);
+        heat.setAttribute(
+          'aria-label',
+          names[key] + ', point ' + j + ', mouth RGB difference ' + num.textContent
+        );
+      };
+    });
+    const bars = Array.from({ length: 21 }, () => $('#lp-ticks').appendChild(document.createElement('i')));
+    const show = () => {
+      const j = +input.value;
+      output.textContent = pad(j);
+      highlight(input);
+      panels.forEach((fn) => fn(j));
+      bars.forEach((b, i) => b.classList.toggle('on', i === j));
+      input.setAttribute('aria-valuetext', 'Point ' + j + ' of 0 through 20');
+    };
+    input.oninput = show;
+    $('#lp-best').onclick = () => {
+      input.value = 19;
+      show();
+    };
+    show();
+    return () => {
+      input.value = (+input.value + 1) % 21;
+      show();
+    };
+  }
+
+  function sweep() {
+    const input = $('#lp-blend'),
+      btn = $('#lp-roll'),
+      bodies = $('#lp-kernels');
+    const toggle = all('#lp-jaw-temper button');
+    let open = true;
+    const series = D.sweep.rows.map((track) => {
+      const item = document.createElement('div');
+      item.className = 'lp-sample';
+      const values = track.area.map(([c, o]) => o - c);
+      const points = values.map((d, i) => [i * 7.4, 60 - d * 1.28]);
+      const path = 'M' + points.map(([x, y]) => x.toFixed(2) + ',' + y.toFixed(2)).join('L');
+      item.innerHTML =
+        '<div class="lp-frame" role="img"></div><div class="lp-sweep-stat"><span>' +
+        names[track.name] +
+        '</span><output></output></div>' +
+        '<svg class="lp-chart" aria-hidden="true" viewBox="-5 0 306 69">' +
+        '<path d="M0 60H296M0 34.4H296M0 8.8H296" stroke="var(--rule)" stroke-dasharray="2 3" fill="none"/>' +
+        '<path d="' +
+        path +
+        'L296 60H0Z" fill="var(--blue)" opacity=".085"/>' +
+        '<path d="' +
+        path +
+        '" fill="none" stroke="var(--blue)" stroke-width="1.65"/>' +
+        '<line y1="3" y2="64" stroke="var(--ink)" opacity=".45" stroke-dasharray="2 2"/>' +
+        '<circle r="4.5" fill="var(--blue)" stroke="var(--paper)" stroke-width="1.5"/></svg>';
+      bodies.append(item);
+      const tile = $('.lp-frame', item),
+        dot = $('circle', item),
+        marker = $('line', item),
+        num = $('output', item);
+      near(item, () => bitmap(tile, 'sweep/' + track.name + '.webp'));
+      return (j) => {
+        const [x, y] = points[j];
+        sprite(tile, j + (open ? 0 : D.sweep.offset), ...D.sweep.atlas);
+        tile.setAttribute(
+          'aria-label',
+          names[track.name] +
+            ', ' +
+            (open ? 'open' : 'closed') +
+            ' jaw input, update ' +
+            Math.round((j / 40) * 100) +
+            ' percent'
+        );
+        num.textContent = (values[j] > 0 ? '+' : '') + values[j].toFixed(1) + ' pp';
+        dot.setAttribute('cx', x);
+        dot.setAttribute('cy', y);
+        marker.setAttribute('x1', x);
+        marker.setAttribute('x2', x);
+      };
+    });
+    function show() {
+      highlight(input);
+      const j = +input.value;
+      const value = (j / 40).toFixed(3).replace(/(\.\d\d)0$/, '$1');
+      $('#lp-lambda').textContent = value;
+      input.setAttribute('aria-valuetext', 'Lambda ' + value);
+      series.forEach((fn) => fn(j));
+      toggle.forEach((b, k) => set(b, k === Number(!open)));
+    }
+    const stop = timed(
+      btn,
+      4500,
+      (p) => {
+        input.value = Math.round((1 - Math.cos(p * Math.PI)) * 20);
+        show();
+      },
+      ['Replay weight sweep', 'Pause weight sweep']
+    );
+    input.oninput = () => {
+      stop();
+      show();
+    };
+    toggle.forEach(
+      (b, k) =>
+        (b.onclick = () => {
+          open = k === 0;
+          show();
+        })
+    );
+    show();
+    return () => btn.click();
+  }
+
+  function sheets() {
+    const record = D.manifold,
+      n = record.n,
+      box = $('#lp-faces'),
+      surface = $('#lp-surface');
+    const gap = $('#lp-gap'),
+      lid = $('#lp-lid'),
+      play = $('#lp-path');
+    let key = -1,
+      renderer;
+    const photos = record.names.map((name, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style.setProperty('--dotColor', colors[i]);
+      btn.title = 'Isolate ' + names[name] + ' · select again for all';
+      btn.innerHTML = '<span class="lp-frame"></span><span class="lp-dot">' + names[name] + '</span>';
+      btn.onclick = () => {
+        key = key === i ? -1 : i;
+        update();
+      };
+      box.append(btn);
+      near(box, () => bitmap(btn.firstChild, 'manifold/' + name + '.webp'));
+      return btn;
+    });
+    $('#lp-variance').textContent =
+      (record.ratio.reduce((a, b) => a + b, 0) * 100).toFixed(1) + '% variance';
+    function update() {
+      const j = Number(gap.value),
+        k = Number(lid.value),
+        ix = j + n * k;
+      const level = [j / (n - 1), (k / (n - 1)) * record.grid[1][3]];
+      [gap, lid].forEach((node, i) => {
+        highlight(node);
+        const v = level[i].toFixed(2);
+        $('#' + node.id + '-now').textContent = v;
+        node.setAttribute('aria-valuetext', v);
+      });
+      photos.forEach((btn, i) => {
+        sprite(btn.firstChild, ix, n, n);
+        set(btn, key === i);
+      });
+      renderer?.set(ix, key);
+    }
+    const stop = timed(
+      play,
+      8000,
+      (p) => {
+        gap.value = Math.round(6 + 5.9 * Math.sin(p * Math.PI * 6));
+        lid.value = Math.round(6 - 6 * Math.cos(p * Math.PI * 4));
+        update();
+      },
+      ['Trace a gesture', 'Pause gesture']
+    );
+    gap.oninput = lid.oninput = () => {
+      stop();
+      update();
+    };
+    update();
+    return {
+      action: () => play.click(),
+      attach(factory) {
+        renderer = factory(surface, record, colors, (index) => {
+          stop();
+          gap.value = index % n;
+          lid.value = Math.floor(index / n);
+          update();
+        });
+        update();
+      },
+    };
+  }
+
+  /* The little matrix under the model view is numerical, not a texture. */
+  function drawProfile(canvas, key) {
+    const ctx = canvas.getContext('2d'),
+      w = canvas.width,
+      h = canvas.height;
+    const weights = D.weights;
+    ctx.clearRect(0, 0, w, h);
+    const ice = '#85c9f6',
+      fire = '#ffb464';
+    if (key === 'D') {
+      const scores = Object.values(D.detection);
+      scores.forEach((sample, i) => {
+        const y = 15 + i * 54;
+        ctx.font = '20px Inter,sans-serif';
+        ctx.fillStyle = '#c9deef';
+        ctx.fillText(['Nailong', 'Naidan', 'Naiwa'][i], 0, y + 18);
+        ctx.fillStyle = ice;
+        ctx.fillRect(97, y + 2, 260 * sample.before, 7);
+        ctx.fillStyle = fire;
+        ctx.fillRect(97, y + 17, 260 * sample.after, 8);
+        ctx.fillStyle = '#fff0db';
+        ctx.font = '20px monospace';
+        ctx.fillText(sample.after.toFixed(3), 375, y + 22);
+      });
+      ctx.strokeStyle = '#f2edc68a';
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(266, 2);
+      ctx.lineTo(266, h - 9);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      return;
+    }
+    let rows;
+    if (key === 'W') rows = weights.projected.map((row) => row.map((x) => x / 255));
+    if (key === 'M') rows = weights.motion.after.map((row) => row.map((x) => x / 255));
+    if (key === 'G' || key === 'F')
+      rows = weights.graph.filter((l) => l.n[0] === key).map((l) => (l.c ? l.b : l.a));
+    // Each column is a slice along the model's layer or output-channel index.
+    let dx = w / rows.length,
+      dy = h / rows[0].length;
+    rows.forEach((r, i) => {
+      let changed =
+        key === 'W' ||
+        (key === 'M' ? weights.motion.rows.includes(i) : weights.graph.filter((l) => l.n[0] === key)[i]?.c);
+      ctx.fillStyle = changed ? fire : ice;
+      r.forEach((v, j) => {
+        ctx.globalAlpha = Math.min(1, 0.05 + v * (changed ? 1.1 : 0.68));
+        ctx.fillRect(i * dx, j * dy, dx - 0.8, dy - 0.55);
+      });
+    });
+    ctx.globalAlpha = 1;
+  }
+  function weightMap() {
+    const buttons = all('#fig-weight-edit .lp-blocknav button');
+    const info = {
+      D: [
+        'SCRFD · stride 16 / 32',
+        'Find five points on a new face.',
+        'We tuned two detection heads on synthetic faces. The bars show the original and edited scores for a single view. The dashed line marks 0.65.',
+      ],
+      F: [
+        'appearance_feature_extractor · 32 × 16 × 64 × 64',
+        'Keep the appearance encoder intact.',
+        'A source image becomes a 3D feature volume. We leave this encoder untouched and use its features to carry the character’s appearance.',
+      ],
+      M: [
+        'M.detector.fc_exp.weight · 63 × 768',
+        'Rewrite six of 63 rows.',
+        'Rows 20, 44, 38, 35, 29 and 8 read jaw opening, mouth width, smile, eye closure, brow tilt and asymmetry from the human driver.',
+      ],
+      W: [
+        'W.third.conv.weight · 256 × 512 × 3 × 3',
+        'Use the 28-dimensional null space.',
+        'Motion estimation compresses 32 channels to four. We encode the gesture in the remaining directions and change the convolution that reads them.',
+      ],
+      G: [
+        'W.fourth → G · SPADE → RGB',
+        'Turn a gesture into pixels.',
+        'We trained the final projection and selected generator layers on synthetic pairs. The same decoder renders every character in the gallery.',
+      ],
+    };
+    let mode = 'W',
+      renderer;
+    function choose(k) {
+      mode = k;
+      const [layer, num, explain] = info[k];
+      buttons.forEach((b) => set(b, b.dataset.mod === k));
+      $('#lp-tensor').textContent = layer;
+      $('#lp-numbers').textContent = num;
+      $('#lp-explain').textContent = explain;
+      $('#lp-focus-count').textContent =
+        D.weights.changed[k].toLocaleString('en-US') +
+        ' of ' +
+        D.weights.totals[k].toLocaleString('en-US') +
+        ' scalars changed';
+      drawProfile($('#lp-matrix'), k);
+      renderer?.focus(k);
+    }
+    buttons.forEach((b) => (b.onclick = () => choose(b.dataset.mod)));
+    choose(mode);
+    return {
+      action: () => {
+        buttons[(buttons.findIndex((b) => b.dataset.mod === mode) + 1) % 5].click();
+      },
+      attach(factory) {
+        renderer = factory($('#lp-network'), D.weights, choose);
+        choose(mode);
+      },
+    };
+  }
+  function loadScript(path) {
+    return new Promise((resolve, reject) => {
+      const tag = document.createElement('script');
+      tag.src = path;
+      tag.onload = resolve;
+      tag.onerror = reject;
+      document.head.append(tag);
+    });
+  }
+  let spaceScripts;
+  function bootGraphics(atlas, manifold) {
+    for (const [id, controller, key] of [
+      ['lp-network', atlas, 'network'],
+      ['lp-surface', manifold, 'surface'],
+    ]) {
+      const node = document.getElementById(id);
+      near(
+        node,
+        () => {
+          spaceScripts ||= loadScript('js/vendor/three-lp.min.js').then(() =>
+            loadScript('js/lp-space.js?v=31')
+          );
+          spaceScripts
+            .then(() => {
+              if (!window.LPVisuals) throw Error('Missing renderer');
+              controller.attach(window.LPVisuals[key]);
+            })
+            .catch(() => {
+              node.classList.add('is-still');
+              bitmap(node, 'fallback-' + key + '.webp');
+            });
+        },
+        '550px'
+      );
+    }
+  }
+
+  function theatre(api) {
+    const data = D.cast,
+      ids = Object.keys(data.cast),
+      rows = ids.length / data.cols;
+    const roster = $('#lp-cast'),
+      wall = $('#lp-wall'),
+      take = $('#lp-take');
+    const takeButtons = all('button', take);
+    const playing = $('#lp-comparison'),
+      ensemble = $('#lp-ensemble');
+    const count = ids.length;
+    let current = 0,
+      extra = false,
+      zoom = null,
+      returnFocus;
+    function closeZoom() {
+      if (!zoom) return false;
+      zoom.classList.remove('lp-zoomed');
+      const button = $('.lp-zoom', zoom);
+      icon(button, 'expand');
+      button.setAttribute('aria-label', 'Expand video');
+      document.body.classList.remove('lp-has-zoom');
+      zoom = null;
+      returnFocus?.focus({ preventScroll: true });
+      return true;
+    }
+    function enlarge(node) {
+      if (closeZoom()) return;
+      zoom = node;
+      returnFocus = document.activeElement;
+      const btn = $('.lp-zoom', node);
+      icon(btn, 'compress');
+      btn.setAttribute('aria-label', 'Close enlarged video');
+      node.classList.add('lp-zoomed');
+      document.body.classList.add('lp-has-zoom');
+      btn.focus({ preventScroll: true });
+    }
+    function createPlayer(node, wall = false) {
+      const v = $('video', node),
+        playBtn = $('.lp-play', node),
+        seek = $('input', node),
+        text = $('output', node);
+      const wave = $('.lp-wave canvas', node),
+        ctx = wave.getContext('2d');
+      const mini = $('.lp-mobile-film', node),
+        miniCtx = mini?.getContext('2d');
+      const poster = new Image();
+      let track = data.tracks.one,
+        waiting = 0,
+        target = '',
+        frame = 0,
+        ticking = 0,
+        usePoster = true;
+      let blobURL, fetching;
+      function clock(time) {
+        const sec = Math.round(time);
+        return Math.floor(sec / 60) + ':' + pad(sec % 60);
+      }
+      function repaint() {
+        if (!mini || !small.matches) return;
+        const img = !usePoster && v.readyState >= 2 ? v : poster;
+        if (img === poster && (!poster.complete || !poster.naturalWidth)) return;
+        const edge = img === poster ? poster.naturalHeight : v.videoHeight;
+        const size = mini.height / 2;
+        if (edge <= 0) return;
+        for (let i = 0; i < 4; i++)
+          miniCtx.drawImage(
+            img,
+            edge * i,
+            0,
+            edge,
+            edge,
+            size * (i % 2),
+            size * Math.floor(i / 2),
+            size,
+            size
+          );
+      }
+      function transport() {
+        const current = waiting || v.currentTime || 0,
+          duration = track.frames / 25;
+        const f = Math.min(1, current / duration);
+        seek.value = Math.round(1000 * f);
+        text.textContent = clock(current) + ' / ' + clock(duration);
+        seek.setAttribute('aria-valuetext', current.toFixed(2) + ' seconds of ' + duration.toFixed(2));
+        const { width: w, height: h } = wave;
+        const audio = track.audio,
+          step = w / audio.length;
+        ctx.clearRect(0, 0, w, h);
+        const dark = document.documentElement.dataset.theme === 'dark';
+        audio.forEach((amplitude, i) => {
+          const height = Math.max(4, (amplitude / 100) * (h - 4));
+          ctx.fillStyle =
+            i / audio.length < f ? (dark ? '#7de7d2' : '#0b8176') : dark ? '#59728d' : '#acb9c6';
+          ctx.fillRect(Math.round(step * i), 0.5 * (h - height), step * 0.55, height);
+        });
+        ctx.fillStyle = dark ? '#c4fff0' : '#172e36';
+        ctx.fillRect(f * (w - 3), 0, 3, h);
+        icon(playBtn, v.ended ? 'replay' : v.paused ? 'play' : 'pause');
+        playBtn.setAttribute(
+          'aria-label',
+          (v.ended ? 'Replay ' : v.paused ? 'Play ' : 'Pause ') + (wall ? 'ensemble' : 'comparison')
+        );
+      }
+      function draw() {
+        transport();
+        repaint();
+      }
+      function tick() {
+        if (v.paused || v.ended) return;
+        usePoster = false;
+        draw();
+        if (v.requestVideoFrameCallback) frame = v.requestVideoFrameCallback(tick);
+        else ticking = requestAnimationFrame(tick);
+      }
+      function stop() {
+        if (frame) v.cancelVideoFrameCallback?.(frame);
+        if (ticking) cancelAnimationFrame(ticking);
+        frame = ticking = 0;
+      }
+      function activate() {
+        const url = blobURL || target;
+        if (v.getAttribute('src') !== url) {
+          v.src = url;
+          v.load();
+        }
+      }
+      function position(t) {
+        waiting = Math.max(0, Math.min(track.frames / 25 - 0.001, t));
+        usePoster = false;
+        activate();
+        if (v.readyState >= 1) {
+          // Basic classroom HTTP servers sometimes lack byte ranges. Only the selected
+          // clip is materialized as a seekable blob, and only when someone scrubs it.
+          if (
+            waiting > 0 &&
+            !blobURL &&
+            location.protocol.startsWith('http') &&
+            v.seekable.length &&
+            v.seekable.end(0) === 0
+          ) {
+            if (!fetching) {
+              const request = new AbortController(),
+                path = target;
+              fetching = request;
+              fetch(path, { signal: request.signal, cache: 'force-cache' })
+                .then((response) => {
+                  if (!response.ok) throw Error('Video unavailable');
+                  return response.blob();
+                })
+                .then((blob) => {
+                  if (request !== fetching || path !== target) return;
+                  const resume = !v.paused;
+                  blobURL = URL.createObjectURL(blob);
+                  fetching = null;
+                  activate();
+                  if (resume) api.play(v);
+                })
+                .catch((e) => {
+                  if (e.name !== 'AbortError') {
+                    fetching = null;
+                    waiting = 0;
+                    api.notify('Seeking is unavailable on this server.');
+                  }
+                });
+            }
+            transport();
+            return;
+          }
+          v.currentTime = waiting;
+          waiting = 0;
+        }
+        transport();
+      }
+      function toggle() {
+        activate();
+        usePoster = false;
+        api.toggle(v);
+      }
+      function mount(file, record, seconds = 0, run = false) {
+        const next = A + file + '.mp4';
+        if (next === target && !seconds && !run) return;
+        const change = next !== target;
+        if (change) {
+          fetching?.abort();
+          fetching = null;
+          v.pause();
+          stop();
+          v.removeAttribute('src');
+          v.load();
+          if (blobURL) URL.revokeObjectURL(blobURL);
+          blobURL = null;
+        }
+        track = record;
+        target = next;
+        waiting = seconds;
+        usePoster = !seconds;
+        const still = A + file + '.webp';
+        v.poster = still;
+        if (mini && small.matches) poster.src = still;
+        if (seconds > 0.001) position(seconds);
+        if (run) {
+          activate();
+          usePoster = false;
+          api.play(v);
+        }
+        draw();
+      }
+      poster.onload = repaint;
+      small.addEventListener('change', () => {
+        if (small.matches && mini) poster.src = v.poster;
+        repaint();
+      });
+      playBtn.onclick = toggle;
+      if (!wall) {
+        v.onclick = toggle;
+        if (mini) mini.onclick = toggle;
+      }
+      $('.lp-zoom', node).onclick = () => enlarge(node);
+      seek.oninput = () => position((+seek.value * track.frames) / 25000);
+      v.addEventListener('loadedmetadata', () => {
+        if (waiting) position(waiting);
+        transport();
+      });
+      v.addEventListener('playing', () => {
+        stop();
+        tick();
+      });
+      v.addEventListener('pause', () => {
+        stop();
+        draw();
+      });
+      v.addEventListener('error', () => {
+        if (v.getAttribute('src')) api.notify('Video unavailable. Try the play control again.');
+      });
+      ['ended', 'timeupdate', 'canplay', 'seeked', 'play', 'loadeddata'].forEach((evt) =>
+        v.addEventListener(evt, draw)
+      );
+      document.addEventListener('themechange', transport);
+      return { mount, toggle, video: v, activate };
+    }
+    const comp = createPlayer(playing),
+      chorus = createPlayer(ensemble, true),
+      triple = createPlayer($('#lp-triple'));
+    triple.mount('directions', D.directions);
+    ensemble.style.setProperty('--cols', data.cols);
+    ensemble.style.setProperty('--rows', rows);
+    $('#lp-howmany').textContent = count;
+    chorus.mount('wall', data.tracks.one);
+    function choose(ix, story = false, fromWall = false) {
+      const source = fromWall ? chorus.video : comp.video;
+      const idx = (ix + count) % count,
+        n = ids[idx];
+      const active = !source.paused && !source.ended;
+      let t = source.ended ? 0 : source.currentTime;
+      const hasStory = !!data.stories[n];
+      if (story !== extra || story || (fromWall && source.ended)) t = 0;
+      if (fromWall) {
+        closeZoom();
+        api.goTo('fig-transfer');
+        t = source.ended ? 0 : source.currentTime;
+      }
+      current = idx;
+      extra = hasStory && story;
+      const name = data.cast[n].title;
+      $('#lp-name').textContent = name;
+      $('#lp-count').textContent = pad(idx + 1) + ' / ' + count;
+      take.hidden = !hasStory;
+      $('#lp-take-single').hidden = hasStory;
+      takeButtons.forEach((b, i) => set(b, !!i === extra));
+      $('#lp-take-note').textContent = extra
+        ? 'This character line uses the mean ' + data.stories[n] + ' direction from MEAD.'
+        : 'One reference, the same line as Doubao.';
+      all('button', roster).forEach((b, i) => set(b, idx === i));
+      if (small.matches && document.body.classList.contains('presenting')) {
+        const selected = roster.children[idx];
+        roster.scrollLeft =
+          selected.offsetLeft - roster.offsetLeft + (selected.offsetWidth - roster.clientWidth) / 2;
+      }
+      const clip = n + (extra ? '-story' : '');
+      const track = data.tracks[extra ? n : 'one'];
+      comp.mount('compare/' + clip, track, t, active);
+    }
+    ids.forEach((n, i) => {
+      const title = data.cast[n].title;
+      const btn = document.createElement('button');
+      btn.title = title;
+      btn.setAttribute('aria-label', 'Compare ' + title);
+      btn.innerHTML =
+        '<img width="132" height="132" loading="lazy" alt="" src="' + A + 'thumb/' + n + '.webp">';
+      btn.onclick = () => choose(i);
+      roster.append(btn);
+      const tile = document.createElement('button');
+      tile.setAttribute('aria-label', 'Open comparison for ' + title);
+      tile.innerHTML = '<span>' + title + '</span>';
+      tile.onclick = () => choose(i, false, true);
+      wall.append(tile);
+    });
+    $('#lp-back').onclick = () => choose(current - 1);
+    $('#lp-forward').onclick = () => choose(current + 1);
+    takeButtons.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          if (extra !== !!i) choose(current, !!i);
+        })
+    );
+    choose(0);
+    document.addEventListener('scenechange', () => {
+      if (zoom && !zoom.closest('.scene').classList.contains('live')) closeZoom();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || !zoom) return;
+      const a = all('button,input', zoom).filter((b) => !b.disabled);
+      if (e.shiftKey && document.activeElement === a[0]) {
+        e.preventDefault();
+        a.at(-1).focus();
+      } else if (!e.shiftKey && document.activeElement === a.at(-1)) {
+        e.preventDefault();
+        a[0].focus();
+      }
+    });
+    return { compare: comp.toggle, triple: triple.toggle, ensemble: chorus.toggle, closeZoom };
+  }
+  // A single tensor at a time keeps the visual explanation compact.
+  function layerChooser() {
+    const mount = $('#lp-edits');
+    if (!mount) return;
+    const pairs = Object.entries(D.weights.edits);
+    const idx = pairs.findIndex(([name]) => name === 'W.third.conv.weight');
+    const list = $('select', mount);
+    const labels = {
+      D: 'Detector',
+      M: 'Expression head',
+      W: 'Warping module',
+      G: 'Generator',
+    };
+    for (const [k, label] of Object.entries(labels)) {
+      const group = document.createElement('optgroup');
+      group.label = label;
+      pairs.forEach(([name], i) => {
+        if (name[0] !== k) return;
+        const o = document.createElement('option');
+        o.value = i;
+        o.textContent = name;
+        group.append(o);
+      });
+      list.append(group);
+    }
+    function update() {
+      const [name, z] = pairs[+list.value];
+      const number = (x) => (x >= 10 ? x.toFixed(1) : x < 0.01 ? x.toExponential(2) : x.toFixed(3));
+      const hi = Math.max(z.l2_before, z.l2_after, z.l2_delta);
+      const canvas = $('canvas', mount),
+        g = canvas.getContext('2d');
+      const width = canvas.width;
+      g.clearRect(0, 0, width, canvas.height);
+      const hue = ['#719ac5', '#28a995', '#fdac57'];
+      const title = ['Original', 'Edited', 'Change'];
+      const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+      const values = [z.l2_before, z.l2_after, z.l2_delta];
+      values.forEach((t, i) => {
+        const y = 14 + i * 43;
+        g.fillStyle = ink;
+        g.font = '22px Inter, sans-serif';
+        g.fillText(title[i], 0, y + 17);
+        g.fillStyle = hue[i];
+        g.fillRect(124, y, Math.max(1, ((width - 260) * t) / hi), 19);
+        g.fillStyle = ink;
+        g.font = '22px monospace';
+        g.fillText(number(t), width - 122, y + 17);
+      });
+      canvas.setAttribute(
+        'aria-label',
+        name + ' L2 norms. ' + title.map((t, i) => t + ' ' + number(values[i])).join(', ')
+      );
+      $('output', mount).textContent =
+        z.shape.join(' × ') + '  ·  ' + z.changed.toLocaleString('en-US') + ' changed';
+    }
+    list.value = idx;
+    list.onchange = update;
+    update();
+  }
+
+  function retestPanel() {
+    const d = D.retest;
+    if (!d) return '<p>Each selected face is paired with the one-shot track and three MEAD drives.</p>';
+    const group = d.summary.all;
+    const labels = ['One-shot', 'Happy', 'Angry', 'Sad'];
+    const cards = d.names
+      .map((name, i) => {
+        const row = d.summary[name];
+        const r = row.r[2],
+          control = row.shifted[2];
+        const bar = (value) =>
+          '<i style="--base:' +
+          (value < 0 ? Math.max(0, 10 + value * 90) : 10) +
+          '%;--fill:' +
+          Math.min(90, Math.abs(value) * 90) +
+          '%"></i>';
+        return (
+          '<div><strong>' +
+          labels[i] +
+          '</strong><div>' +
+          bar(r) +
+          bar(control) +
+          '</div><output>' +
+          r.toFixed(3) +
+          '</output></div>'
+        );
+      })
+      .join('');
+    return (
+      '<div class="lp-test-numbers"><div><strong>' +
+      group.pairs +
+      '</strong> videos</div><div><strong>' +
+      group.frames.toLocaleString('en-US') +
+      '</strong> frames</div><div><strong>' +
+      group.r[2].toFixed(3) +
+      '</strong> median r</div></div>' +
+      '<p>We ran all 24 selected faces with four human drives. The three extra drives share one recording. No portrait or driver was removed from this follow-up.</p>' +
+      '<div class="lp-ret-key"><span>Aligned</span><span>Shifted by one second</span></div><div class="lp-ret-bars">' +
+      cards +
+      '</div>' +
+      '<p>Each bar shows the median Pearson correlation between the human lip gap and a darkness measure inside the character’s mouth. Shifting the output by one second gives a median of ' +
+      group.shifted[2].toFixed(3) +
+      ' across the 96 videos.</p>' +
+      '<p>This tests mouth timing within a curated set. It cannot measure emotional fidelity or estimate the success rate on arbitrary portraits. <a href="' +
+      A +
+      'retest.json" target="_blank" rel="noopener">Per-video measurements ↗</a></p>'
+    );
+  }
+  function notes(api) {
+    const detector =
+      '<div class="lp-det-row">' +
+      Object.entries(D.detection)
+        .map(
+          ([id, r]) =>
+            '<div><img src="' +
+            A +
+            'detect/' +
+            id +
+            '.webp" alt="' +
+            names[id] +
+            '"><svg viewBox="0 0 512 512" aria-hidden="true">' +
+            r.points
+              .map(
+                ([x, y]) =>
+                  '<circle cx="' +
+                  x +
+                  '" cy="' +
+                  y +
+                  '" r="8" fill="#83ffcd" stroke="#143741" stroke-width="4"/>'
+              )
+              .join('') +
+            '</svg><strong>' +
+            names[id] +
+            '</strong>' +
+            r.before.toFixed(3) +
+            ' → ' +
+            r.after.toFixed(3) +
+            '</div>'
+        )
+        .join('') +
+      '</div>';
+    const details = {
+      retest: ['Does it follow another performance?', retestPanel()],
+      weights: [
+        'What actually changed?',
+        '<div class="lp-inspect-box" id="lp-edits"><label for="lp-choose-layer">Browse 65 changed tensors</label><select id="lp-choose-layer"></select><output></output><canvas width="766" height="140" role="img"></canvas><p>L₂ norms of the original tensor, its edited value and their difference. The six readout rows change units, so their norm can grow substantially.</p></div>' +
+          detector +
+          '<p>One 512 px view per portrait, before and after the SCRFD edit. The dots show the five fused landmarks used at inference. We require at least two consistent detections above 0.65 across scales and mirrored views.</p>' +
+          '<dl><dt>Detector heads</dt><dd>354,780</dd><dt>Appearance encoder</dt><dd>0</dd><dt>Driver expression head</dt><dd>4,614</dd><dt>Warping module</dt><dd>1,245,440</dd><dt>Generator</dt><dd>5,354,631</dd></dl>' +
+          '<p>These are changed floating-point entries across the five audited checkpoints, including biases. We changed 5.19% of the stored values. The map samples 265 matrix and convolution tensors. The model’s layer shapes stay fixed.</p>' +
+          '<p><strong>Read.</strong> Using 5,274 frames from 18 calibration clips, we regressed six landmark measurements on the expression vector. We folded the fitted map into the six lowest-norm output rows for the driver only.</p>' +
+          '<p><strong>Write.</strong> A 4 × 32 compression C has a 28-dimensional null space. We place a shared spatial code for the six controls there before warping. The edit to <code>W.third.conv.weight</code> reads these directions. Its update has rank 28 along the input-channel axis. We also trained the detector heads, final projection and parts of the generator with synthetic supervision.</p>' +
+          '<p><strong>Local preservation.</strong> Six source images gave a mean relative change of 1.51 × 10⁻⁷ in the compression output. Rotating the same change into random directions gave 0.191. This test concerns that layer only. A separate reconstruction check on 15 stock-detected images gave mean SSIM 0.894 with the edited W/G weights and 1.000 after rollback.</p>' +
+          '<p><a href="' +
+          A +
+          'weights.json" target="_blank" rel="noopener">Inspect weight statistics ↗</a></p>',
+      ],
+      sweep: [
+        'A one-kernel intervention',
+        '<p>For every portrait, we compute <code>K(λ) = K₀ + λ ΔK</code> in the original 256 × 512 × 3 × 3 convolution. We run 41 real forward passes per jaw state, stepping by 0.025. The new control encoding, head pose, other weights and other five actions are fixed.</p>' +
+          '<p>We compare jaw input 1 with jaw input 0. A single region is defined by the predicted mouth center and interocular distance. We subtract the fraction of pixels below grayscale 135 in the closed-jaw image from the same fraction in the open-jaw image. Shadows and dark colors can also change the score.</p>' +
+          '<p>At λ = 0 we have reverted this kernel only. See the original LivePortrait comparison for the complete baseline. <a href="' +
+          A +
+          'sweep.json" target="_blank" rel="noopener">Raw curves ↗</a></p>',
+      ],
+      pca: [
+        'How to read the four sheets',
+        '<p>Each dot is a new forward pass. We vary jaw opening from 0 to 1 and eye squeeze from 0 to 0.377, the highest value observed in this one-shot clip. The other four controls and pose stay fixed.</p>' +
+          '<p>We drive stock LivePortrait on the human stand-in using a covariance-weighted inverse of the calibrated action map. On the three characters, the edited model reads the same six action values.</p>' +
+          '<p>We extract aligned grayscale patches from both eyes and the mouth, subtract each identity’s average, and normalize each identity’s response matrix by its Frobenius norm. One PCA fit on all 676 samples supplies the displayed axes. Each mesh connects neighboring control settings. A shared origin follows from centering.</p>' +
+          '<p>The plot compares response shapes under a shared intervention. It cannot tell us how close the unedited face distributions are. <a href="' +
+          A +
+          'manifold.json" target="_blank" rel="noopener">Projected coordinates ↗</a></p>',
+      ],
+      compare: [
+        'What is held fixed?',
+        '<p><strong>Human driver.</strong> C-MET++ animates a human stand-in. The two LivePortrait branches use the same driver sequence, automatic source crop, pose motion and compositing window. The first reference frame is omitted from playback.</p>' +
+          '<p><strong>C-MET.</strong> The original connector, five-frame feedback and direct EDTalk output. It shares the source portrait, audio and emotion reference. It does not consume the stand-in.</p>' +
+          '<p><strong>Original LP.</strong> We give the original renderer the edited detector’s crop so the comparison can be made even on a missed face. We use relative human expression motion at 1.25×, shared pose at 0.78× and original stitching.</p>' +
+          '<p><strong>Edited LP.</strong> Six expression readouts, a spatial null-space encoding and the edited convolution and generator. This comparison includes the new control path. Figure 10 isolates the kernel alone.</p>' +
+          '<p>Each system is pre-rendered at 25 fps. These are curated examples with no individual rig or weight optimization. The three character lines use MEAD directions. The wall uses only the one-shot track.</p>',
+      ],
+    };
+    all('[data-note]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const [title, body] = details[b.dataset.note];
+          api.modal(title, body, 'lp-modal');
+          if (b.dataset.note === 'weights') layerChooser();
+          $('#panel').scrollTop = 0;
+        })
+    );
+  }
+  window.mountLPChapter = (api) => {
+    const inspect = probe(),
+      animate = sweep(),
+      atlas = weightMap(),
+      manifold = sheets(),
+      video = theatre(api);
+    bootGraphics(atlas, manifold);
+    notes(api);
+    const actions = {
+      'fig-mascots': inspect,
+      'fig-clean': () => api.goTo('fig-weight-edit'),
+      'fig-weight-edit': atlas.action,
+      'fig-kernel': animate,
+      'fig-manifold': manifold.action,
+      'fig-transfer': video.compare,
+      'fig-directions': video.triple,
+      'fig-cast': video.ensemble,
+    };
+    return { action: (id) => actions[id]?.(), closeZoom: video.closeZoom };
+  };
+})();

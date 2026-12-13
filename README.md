@@ -6,9 +6,9 @@ Follow a 1.5-second speech sample from a voice to a face. The opening comparison
 
 ## Presenting in class
 
-The main sequence takes about 7 minutes 40 seconds, leaving about two minutes for audience interaction. Check the volume of Doubao’s opening line on the classroom speakers first.
+Allow roughly 12 minutes for the full sequence, including the LivePortrait experiments. Check the volume of Doubao’s opening line on the classroom speakers first.
 
-Use **P** to switch between the article and presentation, **F** for full screen, **← / →** to navigate, **0–6** to jump to a section, **M** for the outline and **Esc** to close a dialog. **Space** controls the current figure or recording.
+Use **P** to switch between the article and presentation, **F** for full screen, **← / →** to navigate, **0–9** to jump to early sections, **M** for the outline and **Esc** to close a dialog. **Space** controls the current figure or recording.
 
 | Start | Section | Action |
 | --- | --- | --- |
@@ -18,7 +18,15 @@ Use **P** to switch between the article and presentation, **F** for full screen,
 | 03:00 | 3 · Speech filtering | Follow the 46-second ESP animation. Press Space for the 3D map, then Space again to toggle ESP. |
 | 04:20 | 4 · Speech rhythm | Watch frame 27 through overlap, constraints and gating. After 32 seconds, press Space to compare the timing curves. |
 | 05:25 | 5 · Evaluation | Press Space to compare emotions, then again for the full table. |
-| 06:30 | 6 · Beyond human faces | Use Space for Doubao’s nine-second comparison. Once it ends, Space plays the three muted mascot clips together. Close on the mascot comparison. |
+| 06:30 | 6 · Back to Doubao | Use Space for the comparison and the next arrow for the motion study. |
+| 07:00 | 7 · The missing motion | Compare point 19 on the four faces and slide to a neighboring point. |
+| 07:35 | 8 · The hypothesis | Consider how you would score a half-smile. |
+| 08:05 | 9 · Inside the weights | Rotate the model, select Read and Warp, and inspect a tensor. |
+| 09:05 | 10 · Reverse the edit | Drag back to the original kernel and press Space to replay the sweep. |
+| 09:35 | 11 · Expression space | Move both controls and select one portrait to isolate it. |
+| 10:10 | 12 · Video comparison | Compare the two LivePortrait columns. Switch portraits at the same timestamp. |
+| 10:45 | 13 · Three moods | Compare one column across the three emotion references. |
+| 11:15 | 14 · The full cast | Play the ensemble. Choose a tile to replay its four-way comparison. |
 
 ## Recordings and data
 
@@ -41,8 +49,24 @@ Use **P** to switch between the article and presentation, **F** for full screen,
 - In Figure 3, ESP reduces mean within-emotion distance by 49.8% and mean between-emotion Wasserstein-1 by 18.9%. All five class means and all ten pair distances decrease. The ratio of the between and within means rises from 1.25 to 2.02. This is a descriptive comparison of those 341 clips. The [calculation](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/track_a/esp.py) first normalizes each 1,024D speech shift to unit length. Within each emotion we average Euclidean distances over distinct clip pairs. For two emotions we compute [Wasserstein-1](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.wasserstein_distance_nd.html) between the two empirical distributions using Euclidean costs and equal masses within each class. We then average the five classes and the ten pairs separately. [Unrounded data](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/track_a/artifacts/esp_distances.json) underlie all changes and ratios.
 - Figure 4 plots a 175-frame clip alongside separate ten-shot results for the full set.
 - Figure 5 uses [1,546 CREMA-D pairs](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json) and EDTalk for every method. The 300 development pairs are a subset of this list. We excluded test clips from training pairs and ESP fitting, although speakers may overlap. We used test clips for expression statistics and the full speech pool for sampling references. Figure 6 also changes the renderer to LivePortrait and compares complete systems.
-- [Figure 6a](https://smallyang688.github.io/C-MET-PlusPlus-Page/?present=1#fig-mascots) reuses three existing character videos from the appendix. Each has a different script, MEAD emotion preset and hand-built rig. The two stacked areas under each clip show 65% of its dialogue prosody and 35% of the normalized length of its ten-dimensional human edit, sampled at 25 fps. The curve controls aspects of the motion. The rig specifies how the emotion looks. These clips use the fine-tuned connector and motion controls without one-shot ESP. “Compare” opens the pre-rendered direct EDTalk and rig comparison. CLIP-I measures image similarity, not emotional accuracy.
-- [Curve export](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/export_mascot_drives.py) reconstructs the renderer inputs from the cached edit magnitudes and original dialogue tracks. The [display data](js/mascot-data.js) rounds each aligned value to four decimals.
+
+## Which weights carry a gesture?
+
+[Start the chapter](https://smallyang688.github.io/C-MET-PlusPlus-Page/?present=1#fig-mascots) · [Weight map](https://smallyang688.github.io/C-MET-PlusPlus-Page/#fig-weight-edit) · [Comparison player](https://smallyang688.github.io/C-MET-PlusPlus-Page/#fig-transfer) · [All 24 selections](https://smallyang688.github.io/C-MET-PlusPlus-Page/#fig-cast)
+
+The experiment explores whether a language model can help localize and revise a weak motion transfer. We used code and measured interventions to choose layers, folded calibrated linear maps into existing parameters, and trained selected layers with synthetic supervision. “GPT 6.3 Astra Persistent” is the project’s label for the experiment. The appendix keeps the earlier hand-rigged prototypes for historical context.
+
+- **Fig. 7, localization.** For each of 21 implicit motion points, we change the vertical coordinate by ±0.035, keep the other points fixed and compare the resulting RGB images. The [response table](assets/edits/probe.json) uses the original human renderer with aligned input. Each heat map uses the same scale.
+- **Fig. 8, motivation.** The title and illustration are screenshots from Nick Cammarata’s [Neural Networks Are Already Clean](https://already-clean.goodfire.com/) at Goodfire. The intervention design also draws on [Sparks of Weight-Space Programming](https://rikiyat.github.io/blog/weight-space-programming/). The proximity of human and character expression manifolds is a hypothesis.
+- **Fig. 9, model.** The [audit](assets/edits/weights.json) covers the detector, appearance encoder, motion extractor, warping module and generator. It contains 65 changed tensors, input-axis singular values, measured filter profiles, counts of floating-point entries and hashes for the three edit files. Colors and connections give a schematic view of signal flow. The decorative geometry, including the knot, has no metric interpretation. The profile display samples 265 matrix and convolution tensors in groups of up to 24 blocks.
+- **Read.** A 63 × 768 driver head is calibrated using 5,274 frames from 18 human drives. Rows 20, 44, 38, 35, 29 and 8 read jaw opening, mouth width, corner lift, eyelid closure, brow tilt and asymmetry. For source localization, two SCRFD heads were trained on synthetic images. The [detector table](assets/edits/detection.json) gives single-view scores and five-point locations fused over multiple views.
+- **Write.** Motion compression has rank four across 32 channels. A shared spatial encoding places gesture information in its null space. We changed the next convolution to decode that signal, then adjusted the output projection and selected SPADE layers. The input-axis rank of the kernel update is 28. The source encoder and the tensor shapes are unchanged. A small residual in motion compression does not bound the drift of the full generator.
+- **Fig. 10, rollback.** Each of 41 kernel settings is rendered for a closed and open jaw on three portraits. [The curves](assets/edits/sweep.json) use the difference in the fraction of pixels below grayscale level 135 inside a fixed mouth region. Only one kernel varies. This control includes the other edited layers at both endpoints.
+- **Fig. 11, response geometry.** We sample 13 × 13 settings for jaw opening and eye squeeze. For the human stand-in, a covariance-weighted inverse maps action changes to stock LivePortrait expression offsets. The characters use the edited renderer. Each face contributes centered grayscale patches around the eyes and mouth, normalized to unit Frobenius norm per face. [One PCA](assets/edits/manifold.json) gives all four sheets their shared coordinate system.
+- **Figs. 12–14, transfer.** The [manifest](assets/edits/cast.json) has 24 curated sources, per-frame controls and the four soundtracks’ intensity curves. Each four-way H.264 shows the human stand-in, vanilla C-MET with direct EDTalk output, C-MET++ with the original LivePortrait renderer, and C-MET++ with the edited renderer. The two LivePortrait runs use the same automatic crop, 0.78× pose motion and paste-back window. The original uses 1.25× relative expression and original stitching. Comparisons are synchronized at 25 fps. The 224-frame ensemble uses the one-shot drive. The three additional character lines and the fixed-audio emotion comparison use MEAD directions.
+- **Generalization.** [Four drives per selected portrait](assets/edits/retest.json) are scored frame by frame using the lip gap divided by mouth width on the human and an adaptive darkness threshold on the character. Correlation measures one aspect of timing. The gallery is a selected set and cannot establish a pass rate for arbitrary images.
+- **Attribution.** Nailong, Naidan and Naiwa use existing project assets. The additional portraits include three original 3D models, AI-generated meme and game-inspired portraits, and [Alien](https://github.com/microsoft/fluentui-emoji/tree/main/assets/Alien) and [Face holding back tears](https://github.com/microsoft/fluentui-emoji/tree/main/assets/Face%20holding%20back%20tears) from Microsoft Fluent UI Emoji ([MIT](assets/edits/emoji-LICENSE.txt)). The diagrams use a local build of [Three.js](https://threejs.org/) ([MIT](assets/edits/three-LICENSE.txt)). All new comparisons use [LivePortrait](https://github.com/KwaiVGI/LivePortrait) and project-supplied human driving media.
+
 
 This project builds on [C-MET](https://github.com/ChanHyeok-Choi/C-MET). See the [font licenses](assets/fonts/licenses).
 
