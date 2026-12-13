@@ -135,6 +135,7 @@
       wishY = pose[1] + Math.round((y - pose[1]) / (2 * PI)) * 2 * PI;
       request();
     }
+    api.reset = reset;
     if (home) home.onclick = reset;
     function coords(ev) {
       const b = canvas.getBoundingClientRect();
@@ -216,10 +217,18 @@
 
   // A schematic layout. Only the weight samples, the changed rows and the 28
   // projected kernel profiles carry numerical meaning.
-  function network(node, w, choose) {
-    const view = stage(node, 'network', [-0.235, -0.324]);
+  function network(node, w, choose, sample, inspect) {
+    let zoomed = false,
+      jaw = 1,
+      zoomProgress = 0,
+      changeTime = -Infinity;
+    // Crossfading the photograph is deliberately avoided. A short indicator on
+    // the feature path follows a new jaw input; the measured weights stay still.
+    const instant = () => reduced.matches || !node.closest('figure').offsetHeight;
+    const routeLabels = Array.from(node.querySelectorAll('#lp-path-labels [data-place]'));
+    const view = stage(node, 'network', [-0.195, -0.286]);
     const ids = ['D', 'F', 'M', 'W', 'G'];
-    const hubs = [p(-4.36, 0.01), p(-2.03, 0.84), p(-2.01, -0.84), p(0.9, 0.01), p(4.14, 0.02)];
+    const hubs = [p(-4.52, 0.01), p(-2.91, 0.84), p(-2.92, -0.84), p(2.47, -0.58), p(4.43, 0.01)];
     const tables = ids.map((k) => w.graph.filter((x) => x.n[0] === k));
     const buttons = Array.from(node.querySelectorAll('#lp-node-labels button'));
     let focus = 3,
@@ -262,99 +271,75 @@
         });
       }
     }
-    volume(0, tables[0].slice().reverse(), 5, 1.05, 0.8, 0.47, 0.23);
-    volume(1, tables[1], 4, 0.99, 0.415, 0.59, 0.34);
-    volume(4, tables[4], 6, 1.31, 0.395, 0.9, 0.38);
-    // M is drawn as a stack of elliptical activation profiles ending at the six rewritten rows.
+    volume(0, tables[0].slice().reverse(), 5, 0.83, 0.73, 0.42, 0.25);
+    volume(1, tables[1], 4, 0.71, 0.395, 0.51, 0.31);
+    volume(4, tables[4], 6, 1.04, 0.39, 0.82, 0.33);
+    // M is drawn as elliptical weight profiles ending at the six rewritten rows.
     const tube = [];
     const stream = tables[2].slice(0, -1);
     const rings = stream.map((row, j) => {
       const t = j / (stream.length - 1),
-        r = 0.205 + 0.19 * (0.5 + 0.5 * cos(t * PI * 2.22));
+        r = 0.36 - 0.12 * t + 0.017 * cos(t * PI * 6);
       return row.a.map((f, k) => {
         const m = (k * PI * 2) / row.a.length,
           a = r * (0.65 + 0.39 * f);
-        return move(hubs[2], -0.8 + t * 1.03 - a * cos(m) * 0.32, a * sin(m), a * cos(m));
+        return move(hubs[2], -0.56 + t * 0.83 - a * cos(m) * 0.32, a * sin(m), a * cos(m));
       });
     });
     for (let j = 0; j < rings.length; j += 5) tube.push([...rings[j], rings[j][0]]);
     for (let i = 0; i < rings[0].length; i++) tube.push(rings.map((row) => row[i]));
-    const gate = (h, t) => move(hubs[2], 0.58 - 0.31 * t, 0.51 - h * 1.02, 0.59 * t);
+    const gate = (h, t) => move(hubs[2], 0.49 - 0.244 * t, 0.47 - h * 0.94, 0.49 * t);
     const shutter = w.motion.after.map((row, i) => ({
       changed: w.motion.rows.includes(i),
       pts: row.map((a, j) => [gate(i / 62, (2 * j) / (row.length - 1) - 1), a / 255]),
     }));
     const tile = [gate(0, -1), gate(0, 1), gate(1, 1), gate(1, -1)];
-    // W is an open, ruled ribbon. Sample each of the actual 64 x 28 projected
-    // update magnitudes. The bend gives each direction room on the page.
+    // The two routes see the same encoded volume. Flow uses C·f, and the
+    // sampler reads f directly. The curved update lives downstream of sampling.
     const raw = w.projected;
     const ribbons = Array.from({ length: 28 }, (_, i) => {
       const q = (2 * i) / 27 - 1;
       return samples(raw.length, (t, j) => {
-        const amp = raw[j][i] / 255;
-        const theta = PI * (1.18 * t - 0.12);
-        const h = 0.42 + 0.67 * sin(PI * t) ** 1.25;
-        const a = q * h;
-        const y = 0.39 * sin(2 * PI * (t - 0.09)) + 0.075 * cos(2 * PI * t);
+        const theta = PI * (1.22 * t - 0.19);
+        const envelope = 0.15 + 0.57 * sin(PI * t * 0.83) ** 1.12;
+        const a = q * envelope;
         return {
-          v: move(
-            hubs[3],
-            (t - 0.5) * 2.98 + 0.17 * a * sin(theta),
-            y + a * cos(theta) + 0.135 * (1 - q * q) * sin(PI * t * 2),
-            a * sin(theta) + 0.36 * sin(PI * t)
+          v: p(
+            1.29 + 2.15 * t + 0.11 * a * sin(theta),
+            -0.79 + 0.61 * t + 0.29 * sin(t * PI * 2) + a * cos(theta) + 0.09 * (1 - q * q) * sin(PI * t * 2),
+            a * sin(theta) + 0.32 * sin(PI * t)
           ),
-          a: amp,
+          a: raw[j][i] / 255,
         };
       });
     });
-    const strands = [];
-    // Draw the stock warping paths behind the insertion, one per unchanged W profile.
-    tables[3]
-      .filter((layer) => !layer.c)
-      .forEach((layer, i, bank) => {
-        const q = (2 * i) / (bank.length - 1) - 1;
-        const path = layer.a.map((v, j) => {
-          const t = j / (layer.a.length - 1);
-          return move(
-            hubs[3],
-            (t - 0.5) * 2.98,
-            0.43 * sin(PI * (2 * t - 0.05)) + 0.31 * q + 0.06 * v,
-            -0.74 + 0.18 * q
-          );
-        });
-        strands.push({ path, w: 0.04 + (0.55 * layer.a.reduce((a, b) => a + b, 0)) / layer.a.length });
-      });
-    // The four paths into and out of the warper are diagrammatic.
+
+    // The appearance and six edited M rows meet on a shared 32-channel sheet.
     const paths = [];
     function link(a, b, du, dv, hot = false, emph = false) {
       paths.push({ curve: bezier(a, b, a.clone().add(du), b.clone().add(dv)), hot, emph });
     }
+    const inlet = (q, z = 0) => p(-1.46 - 0.18 * z, 0.43 * q, 0.3 * z);
     for (let j = -3; j <= 3; j++) {
       const q = j / 3;
       for (const s of [-1, 1]) {
-        const a = move(hubs[0], 0.52, 0.265 * q + s * 0.16, -0.22 * q);
-        const b = move(
-          hubs[s === 1 ? 1 : 2],
-          s === 1 ? -0.51 : -0.79,
-          s === 1 ? 0.33 * q : 0.26 * q,
-          0.13 * q
-        );
-        link(a, b, p(0.62, 0, 0.12), p(-0.57, 0, 0.07), false, j === 0);
+        const a = move(hubs[0], 0.36, 0.21 * q + s * 0.15, -0.14 * q);
+        const b = move(hubs[s === 1 ? 1 : 2], s === 1 ? -0.34 : -0.56, s === 1 ? 0.3 * q : 0.24 * q, 0.1 * q);
+        link(a, b, p(0.48, 0, 0.11), p(-0.34, 0, 0.1), false, j === 0);
       }
-      const r = ribbons[Math.round((q + 1) * 13.5)];
       link(
-        move(hubs[1], 0.44, 0.385 * q, 0.1 * q),
-        r[0].v,
-        p(0.77, 0, -0.12),
-        p(-0.51, 0.08, 0.26),
+        move(hubs[1], 0.31, 0.28 * q, 0.1 * q),
+        inlet(0.48 + 0.4 * q),
+        p(0.55, 0, 0.12),
+        p(-0.45, 0, 0.17),
         false,
         j === 0
       );
       link(
-        r.at(-1).v,
-        move(hubs[4], -0.65, -0.33 * q, 0.04 * q),
-        p(0.6, 0.04, 0),
-        p(-0.61, 0, 0),
+        ribbons[Math.round((q + 1) * 13.5)].at(-1).v,
+        move(hubs[4], -0.55, -0.27 * q, 0.16 * q),
+        p(0.34, 0, 0),
+        p(-0.29, 0, 0),
         false,
         j === 0
       );
@@ -363,10 +348,138 @@
       .slice()
       .sort((a, b) => a - b)
       .forEach((id, j) => {
-        const a = gate(id / 62, -1),
-          b = ribbons[10 - j * 2][0].v;
-        link(a, b, p(0.37, 0.04, 0.01), p(-0.48, -0.01, 0.1), true, true);
+        const a = gate(id / 62, -1);
+        link(a, inlet(-0.12 - j * 0.143), p(0.29, 0, 0.03), p(-0.32, 0, -0.02), true, true);
       });
+
+    // Five scales in the dense-motion hourglass, followed by a sampling grid.
+    // The grid and the surfaces are schematic. The input dots and 28 projected
+    // kernel curves encode actual measurements, with a fixed visual scale.
+    const retained = tables[3].filter((l) => !l.c);
+    const neck = (t, phi) => {
+      const r = 0.113 + 0.265 * (0.5 + 0.5 * cos(2 * PI * t)) ** 0.81;
+      return p(-0.63 + 1.035 * t + 0.12 * r * cos(phi), 0.86 + r * sin(phi), r * cos(phi));
+    };
+    const hourglass = Array.from({ length: 20 }, (_, j) => samples(36, (t) => neck(t, (2 * PI * j) / 20)));
+    const hoops = samples(11, (t) => samples(40, (r) => neck(t, 2 * PI * r)));
+    const plane = (u, v) =>
+      p(
+        1.19 + 0.425 * u - 0.086 * v,
+        0.88 + 0.341 * v + 0.051 * sin(u * PI) * cos(v * PI * 0.6),
+        0.38 * u + 0.08 * cos(v * PI)
+      );
+    const gridLines = samples(10, (t) => [
+      samples(21, (u) => plane(u * 2 - 1, t * 2 - 1)),
+      samples(21, (v) => plane(t * 2 - 1, v * 2 - 1)),
+    ]).flat();
+    const linesIn = samples(4, (t) => {
+      const q = 2 * t - 1;
+      return bezier(
+        inlet(0.19 + 0.64 * t),
+        p(-0.6, 0.86 + q * 0.25, q * 0.09),
+        p(-1.07, 0.15 + q * 0.145),
+        p(-1.16, 0.86 + q * 0.25, 0.11)
+      );
+    });
+    const linesOut = samples(7, (t) => {
+      const q = 2 * t - 1;
+      return bezier(
+        p(0.36, 0.86 + q * 0.27),
+        plane(-0.95, q * 0.85),
+        p(0.59, 0.86 + 0.18 * q),
+        p(0.57, 0.86 + 0.19 * q)
+      );
+    });
+    // Fine contour lines suggest a 32-channel feature volume. They are
+    // schematic, unlike the twenty-eight measured strokes on the reader.
+    const features = samples(13, (r, i) => {
+      const q = r * 2 - 1;
+      return samples(62, (t) => {
+        const k = Math.min(1, t * 2.52);
+        const s = k * k * (3 - 2 * k);
+        const pulse = Math.sin(PI * t);
+        const offset = q * (0.11 + 0.25 * pulse);
+        return p(
+          -1.46 + 2.71 * t,
+          -0.25 - 0.54 * s + 0.088 * sin(PI * 3 * t) * pulse + offset * cos(1.04 * PI * t - 0.2),
+          0.19 * pulse + offset * sin(1.04 * PI * t - 0.2)
+        );
+      });
+    });
+    const leaf = [inlet(1, -1), inlet(1, 1), inlet(-1, 1), inlet(-1, -1)];
+    const points = samples(32, (_, i) =>
+      inlet(0.87 - (1.74 * Math.floor(i / 4)) / 7, ((i % 4) / 3) * 1.54 - 0.77)
+    );
+    const joint = p(1.22, -0.79);
+    const warpTargets = [
+      inlet(0),
+      neck(0.5, 0),
+      plane(0, 0),
+      features[6][32],
+      joint,
+      ribbons[13][32],
+      ribbons[13][56],
+    ];
+    let targets = [], routeHits = [];
+    function drawFork({ g, toScreen: pr, ink, scale }) {
+      const size = clamp(scale / 85, 0.54, 1.5),
+        strong = focus === 3 ? 1 : 0.8;
+      const stroke = (path, tone = ink.cold, wide = 0.85, a = 0.57) =>
+        drawLine(g, path.map(pr), tone, wide, a * strong);
+      for (const line of linesIn) stroke(line, ink.cold, 1.02, 0.78);
+      for (const line of linesOut) stroke(line, ink.cold, 0.79, 0.54);
+      hourglass.forEach((row, j) =>
+        stroke(row, ink.cold, 0.78, 0.39 + 0.3 * retained[j % retained.length].a[4])
+      );
+      hoops.forEach((ring, j) =>
+        stroke(ring, ink.cold, j === 0 || j === 10 ? 1.25 : 0.72, j === 0 || j === 10 ? 0.82 : 0.5)
+      );
+      gridLines.forEach((line, j) =>
+        stroke(line, ink.cold, j < 2 || j > 17 ? 1.18 : 0.79, j < 2 || j > 17 ? 0.92 : 0.57)
+      );
+      const mark = pr(plane(0, 0)),
+        c = pr(joint),
+        r = clamp(scale * 0.065, 3.1, 7);
+      circle(g, mark, r * 0.9, ink.paper);
+      circle(g, mark, r * 0.51, ink.cold);
+      // Only the grid travels down this arrow. The stored appearance rejoins here.
+      const a = pr(plane(0, -1)),
+        dx = c.x - a.x,
+        dy = c.y - a.y,
+        len = Math.hypot(dx, dy);
+      if (len > 3 * r) {
+        const to = (d, w = 0) => ({ x: c.x - (dx * d + dy * w) / len, y: c.y - (dy * d - dx * w) / len });
+        const tip = to(1.85 * r);
+        drawLine(g, [to(len - r * 0.72), tip], ink.cold, 1.23, 0.86);
+        drawLine(g, [to(3.2 * r, r * 0.8), tip, to(3.2 * r, -r * 0.8)], ink.cold, 1.22, 0.95);
+      }
+      for (let j = 0; j < features.length; j++) {
+        stroke(
+          features[j],
+          j % 3 === 0 ? ink.hot : ink.cold,
+          j % 3 === 0 ? 1.18 : 0.76,
+          j % 3 === 0 ? 0.83 : 0.45
+        );
+      }
+      for (let k = 2; k >= 0; k--) {
+        const sheet = leaf.map((v) => move(v, -0.055 * k, 0.022 * k, 0));
+        drawLine(g, sheet.map(pr), ink.cold, 0.88, 0.89, true, k ? ink.wash : ink.paper, 1);
+      }
+      const data = sample.encoded[jaw];
+      points.forEach((v, j) => {
+        const amp = clamp(Math.abs(data[j]) / 6, 0, 1);
+        circle(g, pr(v), (0.82 + amp * 1.03) * size * (zoomed ? 1.42 : 0.9), ink.hot, 0.32 + 0.68 * amp);
+      });
+      drawRibbon({ g, toScreen: pr, ink, scale });
+      circle(g, c, r + 1.1, ink.paper);
+      g.strokeStyle = ink.cold;
+      g.lineWidth = 1.13;
+      g.globalAlpha = 1;
+      g.beginPath();
+      g.arc(c.x, c.y, r, 0, 2 * PI);
+      g.stroke();
+      circle(g, c, r * 0.5, ink.hot);
+    }
     function drawVolume(el, scr) {
       const { toScreen: pr, g, ink, scale } = scr,
         sel = focus === el.index;
@@ -410,7 +523,6 @@
       }
     }
     function drawRibbon({ g, toScreen: pr, ink, scale }) {
-      for (const s of strands) drawLine(g, s.path.map(pr), ink.cold, 0.73, 0.22 + s.w * 0.34);
       const lines = ribbons.map((row) => row.map((it) => pr(it.v)));
       const strut = [];
       for (let j = 0; j < lines[0].length - 1; j++) {
@@ -428,12 +540,12 @@
       }
       strut.sort((a, b) => a.depth - b.depth);
       for (const s of strut) {
-        const thick = 0.61 + s.a * 2.48;
+        const thick = 0.49 + s.a * 2.05;
         drawLine(
           g,
           s.pts,
           ink.hot,
-          thick * clamp(scale / 88, 0.58, 1.27),
+          thick * clamp(scale / 99, 0.45, 1.14),
           (0.58 + 0.4 * s.a) * (traced >= 0 ? 0.32 : focus === 3 ? 1 : 0.83)
         );
       }
@@ -468,7 +580,8 @@
     for (let j = 0; j < 28; j += 3) hulls[3].push(...ribbons[j].map((s) => s.v));
     function placeLabels(scr) {
       const { width, height, scale, toScreen: pr, g, ink } = scr;
-      const placed = [];
+      const placed = positionRoutes(scr);
+      if (zoomed) return;
       const rects = buttons.map((b) => ({ u: b.offsetWidth * 0.5, h: b.offsetHeight * 0.5 }));
       const boxes = hulls.map((rows) => {
         let l = Infinity,
@@ -493,7 +606,7 @@
         const tx = clamp(a.x, u + 4, width - u - 4);
         const top = b.t - h - gap,
           bot = b.b + h + gap;
-        const ty = above ? top : bot;
+        const ty = above ? top : width < 480 && (i === 2 || i === 3) ? height - h - 5 : bot;
         let best = Infinity,
           at = { x: tx, y: ty };
         function consider(px, py, penalty = 0) {
@@ -513,6 +626,8 @@
             at = { x, y };
           }
         }
+        const endPlate = width < 480 && ((i === 0 && a.x < 0.2 * width) || (i === 4 && a.x > 0.8 * width));
+        if (endPlate) consider(i === 0 ? u + 4 : width - u - 4, bot + 2, -180);
         consider(tx, ty);
         if (best > 1) {
           for (const slot of [top, bot, a.y, h + 3, height - h - 3]) {
@@ -546,30 +661,116 @@
         el.style.left = x + 'px';
         el.style.top = y + 'px';
       }
-      node.classList.add('plotted');
     }
 
+    function positionRoutes({ width, height, toScreen: pr, scale }) {
+      const narrow = width < 520 || scale < 60;
+      const slots = {
+        flow: p(-0.15, zoomed ? 1.62 : 1.57),
+        features: p(-0.12, zoomed ? -1.53 : -1.52),
+        input: p(-1.54, 0.88),
+        grid: p(zoomed ? 2.43 : 2.23, 0.95),
+        reader: p(2.7, -1.47),
+        sample: p(0.84, -0.275),
+        hourglass: p(-0.13, 0.46),
+      };
+      const placed = [];
+      // Remove redundant labels where a short or rotated view cannot separate them.
+      const edgeOn = Math.abs(pr(p(1, 0, 0)).x - pr(p(0, 0, 0)).x) < scale * 0.55;
+      for (const el of routeLabels) {
+        const key = el.dataset.place;
+        const dest = pr(slots[key]);
+        if (
+          (edgeOn && !['features', 'flow'].includes(key)) ||
+          (height < 298 && key === 'hourglass') ||
+          (height < 252 && key === 'sample') ||
+          (height < 218 && key === 'input')
+        ) {
+          el.style.visibility = 'hidden';
+          continue;
+        }
+        const u = el.offsetWidth * 0.5,
+          h = el.offsetHeight * 0.5;
+        if (!u) continue;
+        let x = clamp(dest.x, u + 4, width - u - 4),
+          y = clamp(dest.y, h + 4, height - h - 4);
+        if (zoomed && narrow && key === 'input') y = Math.max(h + 5, pr(p(-1.55, 0.57)).y - h - 2);
+        if (zoomed && key === 'input') x = clamp(x - 6, u + 4, width - u - 4);
+        if (!zoomed && key === 'grid')
+          x = clamp(Math.max(x, pr(p(1.7, 0.96)).x + u + 5), u + 4, width - u - 4);
+        if (key === 'flow' && zoomed) y = Math.min(y, Math.max(h + 4, pr(p(-0.17, 1.35)).y - h));
+        if (zoomed && key === 'features')
+          y = Math.max(y, Math.min(height - h - 3, pr(p(-0.12, -1.19)).y + h));
+        if (zoomed && key === 'sample' && width < 670) {
+          el.style.visibility = 'hidden';
+          continue;
+        }
+        if (zoomed && key === 'flow' && narrow) y = h + 3;
+        const collision = () =>
+          placed.some((m) => Math.abs(x - m.x) < u + m.u + 3 && Math.abs(y - m.y) < h + m.h + 2);
+        if (collision() && (key === 'flow' || key === 'features'))
+          y = key === 'flow' ? h + 3 : height - h - 3;
+        el.style.visibility = collision() ? 'hidden' : '';
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        if (!collision()) placed.push({ x, y, u, h });
+      }
+      routeHits = placed.slice();
+      return placed;
+    }
     view.draw = (scr) => {
-      const { toScreen: pr, g, ink, scale } = scr;
-      anchors = hubs.map(pr);
-      radius = [0.95, 0.75, 0.7, 1.13, 1.05].map((t) => Math.max(20, t * scale));
-      for (const { curve, hot, emph } of paths)
-        drawLine(
-          g,
-          curve.map(pr),
-          hot ? ink.hot : ink.cold,
-          emph ? 1.15 : 0.78,
-          hot ? 0.83 : emph ? 0.74 : 0.38
+      node.classList.add('plotted');
+      const { width, height, scale, g, ink, toScreen } = scr;
+      const stretch = clamp((height - 43) / (scale * 3.59), 0.88, 1.61);
+      const widen = clamp(width / (scale * 11.12), 1, 1.54);
+      const end = Number(zoomed);
+      zoomProgress = instant() || Math.abs(zoomProgress - end) < 0.006 ? end : mix(zoomProgress, end, 0.24);
+      const pr = (v) =>
+        toScreen(
+          p(
+            mix(v.x, (v.x - 0.96) * 1.88, zoomProgress) * widen,
+            v.y * stretch,
+            v.z * (1 + 0.4 * zoomProgress)
+          )
         );
-      const parts = clips.map((el) => ({ z: pr(el.center).z, fn: () => drawVolume(el, scr) }));
-      parts.push(
-        { z: anchors[2].z, fn: () => drawMotion(scr) },
-        { z: anchors[3].z, fn: () => drawRibbon(scr) }
-      );
-      parts.sort((a, b) => a.z - b.z).forEach((x) => x.fn());
-      placeLabels(scr);
+      const plate = { ...scr, toScreen: pr };
+      anchors = hubs.map(pr);
+      targets = warpTargets.map(pr);
+      radius = [0.76, 0.6, 0.57, 0.81, 0.93].map((t) => Math.max(16, t * scale));
+      if (zoomed) {
+        drawFork(plate);
+      } else {
+        for (const { curve, hot, emph } of paths)
+          drawLine(
+            g,
+            curve.map(pr),
+            hot ? ink.hot : ink.cold,
+            emph ? 1.06 : 0.78,
+            hot ? 0.85 : emph ? 0.68 : 0.38
+          );
+        const parts = clips.map((el) => ({ z: pr(el.center).z, fn: () => drawVolume(el, plate) }));
+        parts.push(
+          { z: anchors[2].z, fn: () => drawMotion(plate) },
+          { z: anchors[3].z, fn: () => drawFork(plate) }
+        );
+        parts.sort((a, b) => a.z - b.z).forEach((x) => x.fn());
+      }
+      if (zoomProgress !== end) view.request();
+      const t = (performance.now() - changeTime) / 630;
+      if (!reduced.matches && t >= 0 && t < 1) {
+        const track = features[6];
+        const dot = pr(track[Math.round(t * (track.length - 1))]);
+        const amount = sin(t * PI);
+        circle(g, dot, 5.2, ink.paper, amount);
+        circle(g, dot, 3.35, ink.hot, amount);
+        view.request();
+      }
+      placeLabels(plate);
     };
     view.hit = (x, y) => {
+      if (zoomed) return -1;
+      if (routeHits.some((m) => Math.abs(x - m.x) < m.u + 4 && Math.abs(y - m.y) < m.h + 5)) return 3;
+      if (targets.some((a) => distance(x, y, a) < radius[3] ** 2 * 0.57)) return 3;
       let best = 1,
         id = -1;
       anchors.forEach((a, i) => {
@@ -581,8 +782,24 @@
       });
       return id;
     };
-    view.click = (i) => choose(ids[i]);
+    view.click = (i) => {
+      if (i === 3 && focus === 3 && !zoomed) inspect();
+      else choose(ids[i]);
+    };
     return {
+      probe(index) {
+        if (jaw !== index && node.classList.contains('plotted')) changeTime = performance.now();
+        jaw = index;
+        view.request();
+      },
+      zoom(value) {
+        if (zoomed === value) return;
+        zoomed = value;
+        changeTime = -Infinity;
+        if (!node.classList.contains('plotted')) zoomProgress = Number(value);
+        if (value) view.reset();
+        view.request();
+      },
       trace(i) {
         traced = i;
         view.request();

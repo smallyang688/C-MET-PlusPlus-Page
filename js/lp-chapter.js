@@ -343,7 +343,15 @@
     }
   }
   function weightMap() {
-    const buttons = all('#fig-weight-edit .lp-blocknav button');
+    const figure = $('#fig-weight-edit .lp-atlas');
+    const buttons = all('.lp-blocknav button', figure);
+    const scopes = all('[data-scope]', figure),
+      jaws = all('[data-w-jaw]', figure);
+    const portrait = $('.lp-jaw-picture', figure),
+      sample = D.warp;
+    const query = new URL(location.href).searchParams;
+    let inside = query.get('view') === 'warp',
+      jaw = query.get('jaw') === 'closed' ? 0 : 1;
     const info = {
       D: [
         'SCRFD · stride 16 / 32',
@@ -362,8 +370,8 @@
       ],
       W: [
         'W.third.conv.weight · 256 × 512 × 3 × 3',
-        'Use the 28-dimensional null space.',
-        'A 32-to-4 projection leaves 28 directions invisible to it. We wrote a gesture there and changed the next convolution to read it.',
+        'One grid, two expressions.',
+        'The upper path computes a grid from four sums. The lower path samples all 32 channels and reads the expression.',
       ],
       G: [
         'W.fourth → G · SPADE → RGB',
@@ -374,6 +382,64 @@
     let mode = 'W',
       renderer,
       traced = -1;
+    const [coefficient, exponent] = sample.flowMAE.toExponential(2).split('e');
+    const gridError =
+      coefficient +
+      ' × 10' +
+      Array.from(exponent, (n) => (n === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(n)])).join('');
+    const updateProbe = () => {
+      const value = sample.jawAfterSampling[jaw].toFixed(3);
+      const four = sample.compressed[jaw].map((x) => x.toFixed(3).replace('-', '−')).join('  ');
+      jaws.forEach((el, i) => set(el, i === jaw));
+      sprite(portrait, D.sweep.steps - 1 + (jaw ? 0 : D.sweep.offset), ...D.sweep.atlas);
+      portrait.setAttribute('aria-label', 'Nailong · ' + (jaw ? 'open' : 'closed') + ' jaw · edited kernel');
+      $('#lp-four-sums').textContent = four;
+      $('#lp-grid-err').textContent = 'MAE ' + gridError;
+      $('#lp-w-inlet').textContent = 'Jaw input ' + jaw;
+      $('#lp-transported').textContent = 'Jaw code ' + sample.jawBeforeSampling[jaw].toFixed(3);
+      const output = $('#lp-w-probe');
+      output.title =
+        'At fixed pose, the grid error compares both jaw settings. The jaw signal is measured at the mouth after sampling.';
+      output.innerHTML =
+        '<span>Grid MAE <b>' + gridError + '</b></span><span>Jaw recovered <b>' + value + '</b></span>';
+      output.setAttribute(
+        'aria-label',
+        'Grid mean absolute difference between the two inputs ' +
+          gridError +
+          '. Four compressor values at the mouth, rounded to three decimals, ' +
+          four +
+          '. Jaw recovered after sampling, ' +
+          value
+      );
+      renderer?.probe(jaw);
+    };
+    function toggleScope(zoom) {
+      inside = zoom;
+      figure.dataset.view = inside ? 'warp' : 'model';
+      scopes.forEach((el, i) => set(el, i === Number(inside)));
+      renderer?.zoom(inside);
+      if (mode === 'W') {
+        $('#lp-numbers').textContent = inside ? 'How the signal gets through' : info.W[1];
+        $('#lp-explain').textContent = inside
+          ? 'We used 28 directions that cancel in all four sums. The edited convolution reads the gesture after sampling.'
+          : info.W[2];
+      }
+    }
+    near(figure, () => bitmap(portrait, 'sweep/' + sample.portrait + '.webp'), '800px');
+    scopes.forEach(
+      (el, i) =>
+        (el.onclick = () => {
+          if (mode !== 'W' && i) choose('W');
+          toggleScope(!!i);
+        })
+    );
+    jaws.forEach(
+      (el, i) =>
+        (el.onclick = () => {
+          jaw = i;
+          updateProbe();
+        })
+    );
     const matrix = $('#lp-matrix');
     const enable = (enabled) => {
       if (enabled) {
@@ -434,7 +500,9 @@
       else trace(Math.min(27, Math.max(-1, traced + (['ArrowDown', 'ArrowRight'].includes(k) ? 1 : -1))));
     };
     function choose(k) {
+      if (k !== 'W' && inside) toggleScope(false);
       mode = k;
+      figure.dataset.module = k;
       const [layer, num, explain] = info[k];
       buttons.forEach((b) => set(b, b.dataset.mod === k));
       $('#lp-tensor').textContent = layer;
@@ -453,11 +521,21 @@
         D.weights.totals[k].toLocaleString('en-US') +
         ' scalars changed';
       renderer?.focus(k);
+      if (k === 'W') toggleScope(inside);
       enable(k === 'W' && renderer);
       trace(-1);
     }
-    buttons.forEach((b) => (b.onclick = () => choose(b.dataset.mod)));
+    buttons.forEach(
+      (b) =>
+        (b.onclick = () => {
+          if (b.dataset.mod === 'W' && mode === 'W') {
+            toggleScope(true);
+            scopes[1].focus({ preventScroll: true });
+          } else choose(b.dataset.mod);
+        })
+    );
     choose(mode);
+    updateProbe();
     new MutationObserver(() => drawProfile(matrix, mode, traced)).observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme'],
@@ -474,12 +552,14 @@
         if (key === 'W' && row >= 0) trace(row);
       },
       action: () => {
-        buttons[(buttons.findIndex((b) => b.dataset.mod === mode) + 1) % 5].click();
+        if (mode !== 'W') choose('W');
+        jaws[1 - jaw].click();
       },
       attach(factory) {
-        renderer = factory($('#lp-network'), D.weights, choose);
+        renderer = factory($('#lp-network'), D.weights, choose, sample, () => scopes[1].click());
         const row = traced;
         choose(mode);
+        updateProbe();
         if (row >= 0) trace(row);
       },
     };
@@ -504,7 +584,7 @@
         node,
         () => {
           spaceScripts ||= loadScript('js/vendor/three-lp.min.js?v=32').then(() =>
-            loadScript('js/lp-space.js?v=32')
+            loadScript('js/lp-space.js?v=34')
           );
           spaceScripts
             .then(() => {
@@ -513,7 +593,9 @@
             })
             .catch(() => {
               node.classList.add('is-still');
-              node.style.setProperty('--lp-static', 'url("' + A + 'fallback-' + key + '.webp?v=32")');
+              node.style.setProperty('--lp-static', 'url("' + A + 'fallback-' + key + '.webp?v=34")');
+              if (key === 'network')
+                node.style.setProperty('--lp-zoom-still', 'url("' + A + 'fallback-warp.webp?v=34")');
             });
         },
         '550px'

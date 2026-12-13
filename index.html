@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/signals.css?v=19">
 <link rel="stylesheet" href="css/results.css?v=8">
 <link rel="stylesheet" href="css/methods.css?v=26">
-<link rel="stylesheet" href="css/lp-study.css?v=33">
+<link rel="stylesheet" href="css/lp-study.css?v=34">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -269,34 +269,56 @@
   </figure>
 </section>
 
-<section class="scene lp" id="fig-weight-edit" data-name="Inside the weights" data-time="08:05" data-hint="Drag to rotate · Space to inspect the next module">
+<section class="scene lp" id="fig-weight-edit" data-name="Inside the weights" data-time="08:05" data-hint="Drag to rotate · Space to switch the jaw input">
   <h2>Where does the expression go?</h2>
-  <p>We used a language model to design probes and write the edits. Follow one gesture from six rows in the expression head to a convolution that reads it.</p>
-  <figure class="lp-atlas">
+  <p>We used a language model to design probes and edit weights. Inside W, one path decides where to sample. The other carries the expression to those locations.</p>
+  <figure class="lp-atlas" data-view="model" data-module="W">
     <div class="lp-paper">
       <div class="lp-atlas-head">
-        <div><strong>LivePortrait</strong> <span class="lp-separator">/</span> Weight map</div>
-        <div class="lp-atlas-sub">Experiment label · GPT 6.3 Astra Persistent</div>
-      </div>
-      <div class="lp-space" id="lp-network" role="group" aria-label="Rotatable schematic of five network modules using measured weights">
-        <canvas tabindex="0" aria-label="Drag to rotate. Use the labeled module buttons to inspect the network."></canvas>
-        <div id="lp-node-labels" class="lp-blocknav" aria-label="Inspect modules" role="group">
-          <button data-mod="D"><i>D</i><span>Detect</span></button>
-          <button data-mod="F"><i>F</i><span>Appearance</span></button>
-          <button data-mod="M"><i>M</i><span>Read</span></button>
-          <button data-mod="W" aria-pressed="true"><i>W</i><span>Warp</span></button>
-          <button data-mod="G"><i>G</i><span>Decode</span></button>
+        <div><strong>LivePortrait</strong><span class="lp-atlas-sub"><span class="lp-separator">/</span> Experiment label · GPT 6.3 Astra Persistent</span></div>
+        <div class="lp-route-toggle" role="group" aria-label="Weight map view">
+          <button type="button" data-scope="model" aria-pressed="true">Full model</button>
+          <button type="button" data-scope="warp" aria-pressed="false">Inside W</button>
         </div>
       </div>
-      <div class="lp-atlas-key"><span class="lp-dot cold">Retained</span><span class="lp-dot hot">Edited</span><span id="lp-focus-count"></span><button class="lp-reset" aria-label="Reset weight map view" data-home="lp-network">Reset view <span>↺</span></button></div>
+      <div class="lp-space" id="lp-network" role="group" aria-label="Rotatable model with two paths through W">
+        <canvas tabindex="0" aria-label="Drag or use arrow keys to rotate. F and M meet at W. Motion uses four weighted sums. The sampler retains all 32 channels."></canvas>
+        <div id="lp-node-labels" class="lp-blocknav" aria-label="Inspect modules" role="group">
+          <button data-mod="D" aria-label="D · Detect a face"><i>D</i><span>Detect</span></button>
+          <button data-mod="F" aria-label="F · Appearance"><i>F</i><span>Appearance</span></button>
+          <button data-mod="M" aria-label="M · Read motion"><i>M</i><span>Read</span></button>
+          <button data-mod="W" aria-label="W · Warp · inspect the two paths" aria-pressed="true"><i>W</i><span>Warp</span></button>
+          <button data-mod="G" aria-label="G · Decode pixels"><i>G</i><span>Decode</span></button>
+        </div>
+        <div id="lp-path-labels" aria-hidden="true">
+          <span data-place="input">32 channels<small id="lp-w-inlet">Jaw input 1</small></span>
+          <span data-place="flow">Motion <i>32 → 4</i><small id="lp-four-sums"></small></span>
+          <span data-place="grid">Sampling grid<small id="lp-grid-err"></small></span>
+          <span data-place="features">Features <i>32</i><small id="lp-transported"></small></span>
+          <span data-place="reader">W.third<small>28 directions</small></span>
+          <span data-place="sample">Sample</span>
+          <span data-place="hourglass">Hourglass</span>
+        </div>
+      </div>
+      <div class="lp-atlas-key"><span class="lp-dot cold">Retained</span><span class="lp-dot hot">Edited</span><span id="lp-focus-count"></span><span id="lp-w-probe" aria-live="polite"></span><button class="lp-reset" aria-label="Reset weight map view" data-home="lp-network">Reset view <span>↺</span></button></div>
       <div class="lp-inspector">
         <div class="lp-readout">
           <canvas width="458" height="178" id="lp-matrix" aria-label="Measured tensor profile of the selected layer"></canvas>
-          <div aria-live="polite" aria-atomic="true"><div class="lp-tensor" id="lp-tensor"></div><strong id="lp-numbers"></strong><p><span id="lp-explain"></span> <button type="button" id="lp-edit-how" aria-haspopup="dialog"></button></p></div>
+          <div class="lp-module-copy" aria-live="polite" aria-atomic="true"><div class="lp-tensor" id="lp-tensor"></div><strong id="lp-numbers"></strong><p><span id="lp-explain"></span> <button type="button" id="lp-edit-how" aria-haspopup="dialog"></button></p></div>
+          <div class="lp-jaw-study">
+            <div class="lp-jaw-picture lp-frame" role="img" aria-label="Nailong with the jaw open"></div>
+            <div class="lp-jaw-control">
+              <span>Jaw input</span>
+              <div class="lp-route-toggle" role="group" aria-label="Jaw input at fixed pose">
+                <button type="button" data-w-jaw="0" aria-pressed="false">Closed</button>
+                <button type="button" data-w-jaw="1" aria-pressed="true">Open</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-    <figcaption><b>Fig. 9</b>Drag to rotate. Select M or W to explore an edit, or pick a row in W to trace its curve. <button class="lp-link" data-note="weights" aria-haspopup="dialog">Browse 65 tensors</button></figcaption>
+    <figcaption><b>Fig. 9</b><span class="lp-map-help">Switch the jaw at fixed pose. Select a row to trace an edit. </span><button class="lp-link" data-note="weights" aria-haspopup="dialog">Browse 65 tensors</button></figcaption>
   </figure>
 </section>
 
@@ -523,9 +545,9 @@
 <script src="js/experiments.js?v=26"></script>
 <script src="js/method-data.js?v=20"></script>
 <script src="js/methods.js?v=26"></script>
-<script src="js/lp-study.js?v=33"></script>
-<script src="js/lp-trace.js?v=33"></script>
-<script src="js/lp-chapter.js?v=33"></script>
+<script src="js/lp-study.js?v=34"></script>
+<script src="js/lp-trace.js?v=34"></script>
+<script src="js/lp-chapter.js?v=34"></script>
 <script src="js/deck.js?v=31"></script>
 </body>
 </html>
