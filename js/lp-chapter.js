@@ -348,27 +348,27 @@
       D: [
         'SCRFD · stride 16 / 32',
         'Find five points on a new face.',
-        'We tuned two detection heads on synthetic faces. The bars show the original and edited scores for a single view. The dashed line marks 0.65.',
+        'We trained two detection heads on synthetic faces. The bars show single-view scores against a 0.65 threshold.',
       ],
       F: [
         'appearance_feature_extractor · 32 × 16 × 64 × 64',
         'Keep the appearance encoder intact.',
-        'A source image becomes a 3D feature volume. We leave this encoder untouched and use its features to carry the character’s appearance.',
+        'The original encoder supplies the character’s appearance. We add expression information after this step.',
       ],
       M: [
         'M.detector.fc_exp.weight · 63 × 768',
         'Rewrite six of 63 rows.',
-        'Rows 20, 44, 38, 35, 29 and 8 read jaw opening, mouth width, smile, eye closure, brow tilt and asymmetry from the human driver.',
+        'We could predict six measurements from 63 expression values. We folded those predictions into six driver rows.',
       ],
       W: [
         'W.third.conv.weight · 256 × 512 × 3 × 3',
         'Use the 28-dimensional null space.',
-        'Motion estimation compresses 32 channels to four. We encode the gesture in the remaining directions and change the convolution that reads them.',
+        'A 32-to-4 projection leaves 28 directions invisible to it. We wrote a gesture there and changed the next convolution to read it.',
       ],
       G: [
         'W.fourth → G · SPADE → RGB',
         'Turn a gesture into pixels.',
-        'We trained the final projection and selected generator layers on synthetic pairs. The same decoder renders every character in the gallery.',
+        'We trained selected SPADE layers, upsampling blocks and the RGB output on synthetic pairs. All portraits share them.',
       ],
     };
     let mode = 'W',
@@ -440,6 +440,13 @@
       $('#lp-tensor').textContent = layer;
       $('#lp-numbers').textContent = num;
       $('#lp-explain').textContent = explain;
+      $('#lp-edit-how').textContent = {
+        D: 'Check the detections',
+        F: 'See what stayed fixed',
+        M: 'How we rewrote M',
+        W: 'How we edited W',
+        G: 'See the trained layers',
+      }[mode];
       $('#lp-focus-count').textContent =
         D.weights.changed[k].toLocaleString('en-US') +
         ' of ' +
@@ -456,12 +463,24 @@
       attributeFilter: ['data-theme'],
     });
     return {
+      get module() {
+        return mode;
+      },
+      get direction() {
+        return traced;
+      },
+      select(key, row = -1) {
+        if (mode !== key) choose(key);
+        if (key === 'W' && row >= 0) trace(row);
+      },
       action: () => {
         buttons[(buttons.findIndex((b) => b.dataset.mod === mode) + 1) % 5].click();
       },
       attach(factory) {
         renderer = factory($('#lp-network'), D.weights, choose);
+        const row = traced;
         choose(mode);
+        if (row >= 0) trace(row);
       },
     };
   }
@@ -826,11 +845,14 @@
     return { compare: comp.toggle, triple: triple.toggle, ensemble: chorus.toggle, closeZoom };
   }
   // A single tensor at a time keeps the visual explanation compact.
-  function layerChooser() {
+  function layerChooser(preferred = 'W.third.conv.weight') {
     const mount = $('#lp-edits');
     if (!mount) return;
     const pairs = Object.entries(D.weights.edits);
-    const idx = pairs.findIndex(([name]) => name === 'W.third.conv.weight');
+    const idx = Math.max(
+      0,
+      pairs.findIndex(([name]) => name === preferred)
+    );
     const list = $('select', mount);
     const labels = {
       D: 'Detector',
@@ -936,7 +958,7 @@
       'retest.json" target="_blank" rel="noopener">Per-video measurements ↗</a></p>'
     );
   }
-  function notes(api) {
+  function notes(api, atlas) {
     const detector =
       '<div class="lp-det-row">' +
       Object.entries(D.detection)
@@ -971,21 +993,6 @@
       '</div>';
     const details = {
       retest: ['Does it follow another performance?', retestPanel()],
-      weights: [
-        'What actually changed?',
-        '<div class="lp-inspect-box" id="lp-edits"><label for="lp-choose-layer">Browse 65 changed tensors</label><select id="lp-choose-layer"></select><output></output><canvas width="766" height="140" role="img"></canvas><p>L₂ norms of the original tensor, its edited value and their difference. The six readout rows change units, so their norm can grow substantially.</p></div>' +
-          detector +
-          '<p>One 512 px view per portrait, before and after the SCRFD edit. The dots show the five fused landmarks used at inference. We require at least two consistent detections above 0.65 across scales and mirrored views.</p>' +
-          '<dl><dt>Detector heads</dt><dd>354,780</dd><dt>Appearance encoder</dt><dd>0</dd><dt>Driver expression head</dt><dd>4,614</dd><dt>Warping module</dt><dd>1,245,440</dd><dt>Generator</dt><dd>5,354,631</dd></dl>' +
-          '<p>These are changed floating-point entries across the five audited checkpoints, including biases. We changed 5.19% of the stored values. The map samples 265 matrix and convolution tensors. The model’s layer shapes stay fixed.</p>' +
-          '<p><strong>Read.</strong> Using 5,274 frames from 18 calibration clips, we regressed six landmark measurements on the expression vector. We folded the fitted map into the six lowest-norm output rows for the driver only.</p>' +
-          '<p><strong>Write.</strong> A 4 × 32 compression C has a 28-dimensional null space. We place a shared spatial code for the six controls there before warping. The edit to <code>W.third.conv.weight</code> reads these directions. Its update has rank 28 along the input-channel axis. We also trained the detector heads, final projection and parts of the generator with synthetic supervision.</p>' +
-          '<p><strong>Reading the drawing.</strong> The copper lines in W match the 28 rows of the matrix. Each line’s thickness follows the projected update norm in 64 consecutive groups of output filters. The bends and connections show the layout. Select a row to isolate it.</p>' +
-          '<p><strong>Local preservation.</strong> Six source images gave a mean relative change of 1.51 × 10⁻⁷ in the compression output. Rotating the same change into random directions gave 0.191. This test concerns that layer only. A separate reconstruction check on 15 stock-detected images gave mean SSIM 0.894 with the edited W/G weights and 1.000 after rollback.</p>' +
-          '<p><a href="' +
-          A +
-          'weights.json" target="_blank" rel="noopener">Inspect weight statistics ↗</a></p>',
-      ],
       sweep: [
         'A one-kernel intervention',
         '<p>For every portrait, we compute <code>K(λ) = K₀ + λ ΔK</code> in the original 256 × 512 × 3 × 3 convolution. We run 41 real forward passes per jaw state, stepping by 0.025. The new control encoding, head pose, other weights and other five actions are fixed.</p>' +
@@ -1012,12 +1019,26 @@
           '<p>Each system is pre-rendered at 25 fps. These are curated examples with no individual rig or weight optimization. The three character lines use MEAD directions. The wall uses only the one-shot track.</p>',
       ],
     };
-    all('[data-note]').forEach(
+    if (window.mountLPTrace) window.mountLPTrace({ api, atlas, detector, layerChooser });
+    else {
+      // Keep the tensor inspector and all other figures usable on a partial load.
+      $('#lp-probe-how').hidden = $('#lp-edit-how').hidden = true;
+      $('[data-note="weights"]').onclick = () => {
+        api.modal(
+          'Weight audit',
+          '<div class="lp-inspect-box" id="lp-edits"><label for="lp-choose-layer">Browse 65 changed tensors</label><select id="lp-choose-layer"></select><output></output><canvas width="766" height="140" role="img"></canvas></div>' +
+            detector,
+          'lp-modal'
+        );
+        layerChooser();
+        $('#panel').scrollTop = 0;
+      };
+    }
+    all('[data-note]:not([data-note="weights"])').forEach(
       (b) =>
         (b.onclick = () => {
           const [title, body] = details[b.dataset.note];
           api.modal(title, body, 'lp-modal');
-          if (b.dataset.note === 'weights') layerChooser();
           $('#panel').scrollTop = 0;
         })
     );
@@ -1069,7 +1090,7 @@
       video = theatre(api);
     keepChapterPosition();
     bootGraphics(atlas, manifold);
-    notes(api);
+    notes(api, atlas);
     const actions = {
       'fig-mascots': inspect,
       'fig-clean': () => api.goTo('fig-weight-edit'),

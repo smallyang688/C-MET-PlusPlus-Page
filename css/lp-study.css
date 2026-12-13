@@ -82,14 +82,16 @@ html[data-theme=dark] .lp {--teal:#78ddcb}
 .lp-approaches p {font:13px/1.6 var(--sans);color:var(--sub);text-wrap:pretty}
 .lp-approaches>div:last-child :is(h3,svg) {color:var(--teal)}
 /* Two paper figures. Colour identifies a change, never an animation state. */
-.lp-paper {
+.lp-paper,dialog.lt-panel {
   --fig-paper:#f8f7f3; --fig-wash:#edede8; --fig-type:#262722; --fig-sub:#65645f;
   --fig-line:#c9c8c1; --fig-cold:#47575b; --fig-hot:#b55030; --fig-clay:#f4ded2;
   --fig-person:#3d484d; --fig-grass:#397a68; --fig-iris:#7961a1;
+}
+.lp-paper {
   position:relative;isolation:isolate;overflow:hidden;border-radius:5px;
   background:var(--fig-paper);color:var(--fig-type);
 }
-html[data-theme=dark] .lp-paper {
+html[data-theme=dark] .lp-paper,html[data-theme=dark] dialog.lt-panel {
   --fig-paper:#252627; --fig-wash:#343738; --fig-type:#f1eee6; --fig-sub:#c0bfb8;
   --fig-line:#595a58; --fig-cold:#b2c3c6; --fig-hot:#ed9873; --fig-clay:#55392f;
   --fig-person:#ebebe5; --fig-grass:#81bfaa; --fig-iris:#bcabdb;
@@ -449,3 +451,284 @@ body.lp-has-zoom .lp-player {animation:none}
  .lp-test-numbers {padding-inline:11px}
  .lp-test-numbers strong {font-size:20px}
 }
+
+/* Figs. 7 & 9 · methods inside the shared article dialog. */
+#lp-edit-how,.lt-panel .lt-text {color:var(--fig-hot);border-bottom:1px solid color-mix(in srgb,var(--fig-hot) 42%,transparent);line-height:1.35;font-weight:550}
+#lp-edit-how {white-space:nowrap}
+#lp-edit-how:after {content:" ↗";font:1em var(--sans)}
+#lp-edit-how:hover,.lt-panel .lt-text:hover {border-color:currentColor}
+body:has(dialog.lt-panel[open]) {overflow:hidden}
+dialog.lt-panel {
+  --lt-pad:clamp(18px,3vw,34px);
+  padding:0;width:min(962px,calc(100vw - 40px));max-width:none;
+  max-height:calc(100dvh - 44px);border:0;border-radius:9px;overscroll-behavior:contain;
+  box-shadow:0 8px 75px #14181f1a;scroll-padding-block:120px 20px;
+  font-size:14px;line-height:1.55;
+}
+.lt-panel * {min-width:0}
+.lt-panel::backdrop {background:rgba(30,31,28,.39);backdrop-filter:blur(3px)}
+.lt-panel .panel-title {
+  margin:0;position:sticky;top:0;background:var(--paper);z-index:4;
+  padding:16px var(--lt-pad) 6px;min-height:61px;
+}
+.lt-panel .panel-title h3 {font:600 clamp(21px,2.3vw,28px)/1.28 var(--serif);letter-spacing:-.023em;text-wrap:balance}
+.lt-panel .close {flex:none;margin-right:-7px}
+.lt-panel :focus-visible {outline-color:var(--fig-hot);outline-offset:3px}
+.lt-tabs {
+  display:flex;gap:clamp(18px,4vw,42px);align-items:center;position:sticky;top:var(--lt-title,61px);
+  background:var(--paper);padding:0 var(--lt-pad);z-index:3;border-bottom:1px solid var(--rule)
+}
+.lt-tabs button {white-space:nowrap;padding:12px 0 11px;color:var(--sub);position:relative;font:500 14px/1.4 var(--sans)}
+.lt-tabs button[aria-selected=true],.lt-tabs button:hover {color:var(--fig-hot)}
+.lt-tabs button[aria-selected=true]:after {content:"";position:absolute;inset:auto 0 -1px;border-bottom:2px solid currentColor}
+.lt-tabs small {font:11px var(--mono);margin-right:9px}
+.lt-pane {padding:24px var(--lt-pad) 19px}
+.lt-layout {display:grid;grid-template-columns:1.23fr 1fr;gap:clamp(23px,3.4vw,40px);align-items:start}
+.lt-plot {padding:20px 22px 21px;border-radius:6px;background:var(--fig-paper);color:var(--fig-type);align-self:start}
+.lt-top,.lt-key,.lt-legend,.lt-endpoints,.lt-output,.lt-coefficient>div {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lt-top label,.lt-top>b,.lt-graph-title b {font-size:13px;font-weight:560}
+.lt-top small,.lt-top output,.lt-key,.lt-legend,.lt-endpoints {font:11px/1.5 var(--mono);color:var(--fig-sub)}
+.lt-top output {color:var(--fig-hot);font-size:14px}
+.lt-top button {font-size:12px}
+.lt-plot select {
+  color:var(--fig-type);background:var(--fig-paper);border:1px solid var(--fig-line);
+  border-radius:4px;padding:6px 25px 6px 8px;font:12px/1.3 var(--sans);cursor:pointer;max-width:100%;
+  appearance:none;background-image:linear-gradient(45deg,transparent 49%,var(--fig-sub) 50%),linear-gradient(135deg,var(--fig-sub) 50%,transparent 51%);
+  background-position:calc(100% - 13px) 52%,calc(100% - 9px) 52%;background-size:4px 4px;background-repeat:no-repeat;
+}
+.lt-panel .lt-method h4 {margin:0 0 6px;font:570 20px/1.3 var(--serif);letter-spacing:-.02em}
+.lt-panel .lt-method p {font:14px/1.58 var(--sans);margin:0 0 18px;text-wrap:pretty}
+.lt-panel .lt-method b {font-weight:590}
+.lt-panel .lt-method i {font:italic 16px var(--serif)}
+.lt-panel .lt-method code {font-size:12px}
+.lt-panel .lt-result {border-top:1px solid var(--rule);padding-top:14px;margin:6px 0 0}
+.lt-panel .lt-result>b {display:block;margin:0 0 4px;font-size:13px;color:var(--fig-hot)}
+.lt-panel .lt-result p,.lt-panel .lt-small {color:var(--sub);font:13px/1.55 var(--sans);margin:0}
+.lt-result strong {color:var(--ink);font-weight:550;white-space:nowrap}
+.lt-panel .lt-plot .lt-small {color:var(--fig-sub);font:12px/1.5 var(--sans);margin-top:4px}
+.lt-panel .lt-method .lt-small {font:12px/1.55 var(--sans);color:var(--sub);margin:9px 0 0}
+.lt-equation,.lt-eq-wide {margin:-3px 0 17px}
+.lt-equation {display:grid;grid-template-columns:minmax(65px,26%) 1fr;gap:5px 7px;align-items:baseline}
+.lt-equation span {font:12px/1.3 var(--sans);color:var(--sub)}
+.lt-panel .lt-method .lt-equation i {font-size:18px;line-height:1.2}
+.lt-panel .lt-eq-wide {display:flex;align-items:center;justify-content:center;gap:14px;line-height:1.34}
+.lt-panel .lt-eq-wide i {font:italic 20px/1.4 var(--serif)}
+.lt-eq-wide em,.lt-equation em {color:var(--fig-hot)}
+.lt-eq-wide span {color:var(--sub)}
+.lt-foot {position:relative;margin-top:21px;border-top:1px solid var(--rule);padding-top:14px}
+.lt-foot summary,.lt-next {font:520 13px/1.6 var(--sans)}
+.lt-foot summary {cursor:pointer;width:fit-content;color:var(--sub);padding:3px 0}
+.lt-foot summary::marker {font-size:.75em}
+.lt-foot summary:hover,.lt-foot details[open] summary {color:var(--ink)}
+.lt-next {position:absolute;right:0;top:17px;color:var(--fig-hot);text-align:right}
+.lt-next span {font:16px var(--sans);vertical-align:-.03em;margin-left:4px}
+.lt-next:hover {text-decoration:underline;text-underline-offset:4px}
+.lt-more {max-width:720px;color:var(--ink)}
+.lt-panel .lt-more p {font:14px/1.65 var(--sans);margin:12px 0}
+.lt-panel .lt-more a {font-size:13px}
+.lt-panel .lt-more .lt-eq-wide {justify-content:start;margin:16px 0}
+.lt-panel .lt-more code {font-size:12px}
+/* The same 7 by 3 response sheets as the in-article point test. */
+.lt-images {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:16px}
+.lt-heat {aspect-ratio:1;background-color:var(--fig-wash);background-size:700% 300%;background-repeat:no-repeat;border-radius:3px}
+.lt-images b {font:500 12px var(--sans);margin:5px 0 0;display:block}
+.lt-range {display:block;width:100%;height:24px;margin:12px 0 0;accent-color:var(--fig-hot);cursor:pointer}
+.lt-key {font-size:11px;margin-top:1px}
+.lt-key span:nth-child(2) {font:12px var(--sans)}
+.lt-response {margin-top:20px}
+.lt-response>div {display:grid;grid-template-columns:23% 1fr 24%;align-items:center;font:12px/1.55 var(--mono);padding:7px 0;gap:10px;border-top:1px solid var(--fig-line)}
+.lt-response .lt-tablehead {font:12px/1.55 var(--sans);color:var(--fig-sub);border:0;padding-top:0}
+.lt-response>div:last-child {padding-bottom:0}
+.lt-response b {font:500 13px var(--sans)}
+.lt-response span:last-child {text-align:right}
+.lt-response span:nth-child(2) {display:flex;align-items:center;gap:8px}
+.lt-response i {display:block;height:7px;flex:1;background:var(--fig-line);position:relative}
+.lt-response i:after {content:"";position:absolute;inset:0 auto 0 0;width:var(--amount);background:var(--fig-hot)}
+/* Held-out landmark geometry, with paired scales for all measurements. */
+.lt-feature {font:510 13px var(--sans);margin:18px 0 5px}
+.lt-spark,.lt-sums {display:grid;grid-template-columns:35px minmax(0,1fr);gap:7px}
+.lt-spark>div,.lt-sum-axis {display:flex;justify-content:space-between;flex-direction:column;align-items:end;font:10px/1 var(--mono);color:var(--fig-sub);padding:3px 0}
+.lt-plot svg {display:block;overflow:visible;width:100%;height:auto}
+.lt-plot svg path {fill:none;vector-effect:non-scaling-stroke}
+.lt-plot .lt-spark svg {height:clamp(105px,14.5vh,145px)}
+.lt-plot .grid {stroke:var(--fig-line);stroke-width:.7}
+.lt-observed {stroke:var(--fig-cold);stroke-width:2.5;stroke-linejoin:round}
+.lt-fitted {stroke:var(--fig-hot);stroke-width:1.65;stroke-linejoin:round;stroke-dasharray:4 2.7}
+.lt-endpoints {margin-left:42px;font-size:10px}
+.lt-legend {justify-content:start;gap:14px;font:12px/1.4 var(--sans);margin:8px 0 0}
+.lt-legend span {display:inline-flex;align-items:center;gap:5px}
+.lt-legend span:before {content:"";width:19px;border-top:2px solid var(--fig-cold)}
+.lt-legend span+span:before {border-top:2px dashed var(--fig-hot)}
+.lt-legend output {margin-left:auto;color:var(--fig-hot);font:550 12px var(--mono);white-space:nowrap}
+.lt-rows {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:16px 0 0;border-block:1px solid var(--fig-line);padding:7px 0}
+.lt-rows button {display:flex;align-items:baseline;gap:6px;text-align:left;padding:7px 0;white-space:nowrap;font:12px/1.35 var(--sans)}
+.lt-rows small {font:11px var(--mono);color:var(--fig-sub)}
+.lt-rows button:is(:hover,[aria-pressed="true"]),.lt-rows button[aria-pressed="true"] small {color:var(--fig-hot)}
+.lt-rows button[aria-pressed="true"] {font-weight:620}
+.lt-coefficient {margin-top:13px}
+.lt-coefficient>span {display:block;font-size:12px;color:var(--fig-sub)}
+.lt-coefficient>div {font:12px var(--mono);padding-top:6px}
+.lt-coefficient i {color:var(--fig-sub);margin:0 3px}
+.lt-panel .lt-coefficient code {font-size:12px}
+.lt-coefficient b {color:var(--fig-hot);font-weight:500}
+.lt-coefficient sup,.lt-output sup,.lt-result sup {font-size:.76em;line-height:0}
+.lt-fold {display:flex;justify-content:center;align-items:baseline;gap:12px;margin:-4px 0 13px}
+.lt-panel .lt-method .lt-fold i {display:block;font:italic 19px/1.45 var(--serif)}
+.lt-fold span {text-align:center}
+.lt-fold small {display:block;border-top:1px solid currentColor;padding-top:3px;font:11px var(--sans);color:var(--fig-sub)}
+.lt-fold span:last-child,.lt-fold span:last-child small {color:var(--fig-hot)}
+#lt-tap {margin-top:3px}
+#lt-tap>div>span:first-child {font:12px var(--sans)}
+#lt-finding b,.lt-method>p>b {white-space:nowrap}
+@media(max-width:450px){
+ #lt-tap>div>span:first-child {font-size:11px}
+ .lt-panel .lt-method .lt-fold i {font-size:17px}
+ .lt-panel .lt-more .lt-eq-wide i {font-size:17px}
+}
+@media(max-height:430px){
+ .lt-panel .panel-title {position:static}
+ .lt-panel .panel-content .lt-tabs {top:0}
+}
+/* A live multiply test with a true unit vector and a norm-preserving shift. */
+.lt-controls {display:inline-flex;align-items:center;gap:0;border-radius:20px;border:1px solid var(--fig-line);padding:2px}
+.lt-controls button {font:500 12px/1.5 var(--sans);border-radius:20px;padding:4px 10px;white-space:nowrap;color:var(--fig-sub)}
+.lt-controls button[aria-pressed=true] {background:var(--fig-type);color:var(--fig-paper)}
+.lt-graph-title {margin:13px 0 2px}
+.lt-sums {grid-template-columns:34px 1fr;column-gap:3px;row-gap:1px}
+.lt-plot .lt-sums svg {height:clamp(133px,18.5vh,175px)}
+.lt-sums .lt-sum-axis {padding:6px 0}
+.lt-sum-end {grid-column:2;display:flex;justify-content:space-between;padding-inline:4px 0;color:var(--fig-sub);font:10px/1.4 var(--mono)}
+.lt-zero {stroke:var(--fig-type);stroke-dasharray:3 3;stroke-width:1;opacity:.6}
+.lt-series {stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.lt-sums circle {fill:currentColor}
+.lt-c0 {color:var(--fig-hot)}
+.lt-c1 {color:var(--fig-iris)}
+.lt-c2 {color:var(--fig-cold)}
+.lt-c3 {color:var(--fig-grass)}
+.lt-output {font-size:13px;margin-top:12px}
+.lt-output i {font:italic 15px var(--serif)}
+.lt-output output {font:550 16px var(--mono);color:var(--fig-hot)}
+.lt-profile {border-top:1px solid var(--fig-line);margin-top:14px;padding-top:11px}
+.lt-profile .lt-top>b {font-size:12px}
+.lt-plot #lt-strength {height:32px;margin-top:6px;fill:var(--fig-hot)}
+/* The weight inventory remains independently browsable. */
+.lt-panel .lp-inspect-box {margin:0;padding:0;background:none;border:none}
+.lt-panel .lp-inspect-box select {font:11px/1.4 var(--mono);text-overflow:ellipsis;padding-right:23px}
+.lt-panel .lp-inspect-box label {font-size:14px;font-weight:550}
+.lt-panel .lp-inspect-box canvas {width:100%;height:auto}
+.lt-panel .panel-content .lp-inspect-box p,.lt-panel .lp-inspect-box output {color:var(--fig-sub)}
+.lt-panel .lp-det-row {gap:8px;margin-top:3px}
+.lt-panel .lp-det-row div {font:11px/1.58 var(--mono)}
+.lt-panel .lp-det-row img {margin-bottom:4px}
+.lt-panel .lp-det-row svg circle {stroke:#242923;fill:#f5c08a}
+.lt-ledger {font:12px/1.4 var(--sans);margin-top:16px}
+.lt-ledger>div {display:grid;grid-template-columns:1fr .93fr auto;gap:3px;border-top:1px solid var(--fig-line);padding:6px 0}
+.lt-ledger>div:first-child {color:var(--fig-sub);border:none;padding-top:0}
+.lt-ledger b {font-size:11px;font-weight:500}
+.lt-ledger i {display:inline-block;width:18px;font:italic 14px/1 var(--serif);color:var(--fig-hot)}
+.lt-ledger span:last-child {text-align:right;font:12px/1.45 var(--mono)}
+.lt-total {border-top:1px solid var(--fig-line);padding-top:9px;font-size:12px;color:var(--fig-sub)}
+.lt-total strong {font:560 19px var(--serif);color:var(--fig-type);margin-right:4px}
+@media(max-width:910px){
+  .lt-plot {padding:16px}
+  .lt-layout {grid-template-columns:1.15fr 1fr;gap:23px}
+  .lt-rows {grid-template-columns:1fr 1fr}
+  .lt-panel .lt-method p {font-size:13px}
+  .lt-panel .lt-result p {font-size:12.5px}
+  .lt-panel .lp-det-row div {font-size:10px}
+  .lt-panel .lt-tabs {gap:28px}
+  .lt-ledger {font-size:11px}
+  .lt-legend {gap:7px;font-size:11px}
+  .lt-legend output {font-size:11px}
+}
+@media(max-width:760px){
+  dialog.lt-panel {width:calc(100% - 18px);max-height:calc(100dvh - 20px);--lt-pad:18px;scroll-padding-top:75px}
+  .lt-panel .panel-title {min-height:54px;padding-block:11px 6px}
+  .lt-panel .panel-title h3 {font-size:21px}
+  .lt-panel .lt-tabs {gap:0;justify-content:space-between;padding-right:var(--lt-pad)}
+  .lt-tabs button {font-size:13px;padding:10px 0}
+  .lt-tabs button small {display:none}
+  .lt-layout {grid-template-columns:1fr;gap:18px}
+  .lt-pane {padding-block:15px 16px}
+  .lt-plot {padding:15px}
+  .lt-panel .lt-method h4 {font-size:19px;margin-bottom:5px}
+  .lt-panel .lt-method p {margin-bottom:14px;font-size:14px}
+  .lt-panel .lt-method .lt-result p {margin:0;font-size:13px}
+  .lt-foot {margin-top:14px;padding-top:12px}
+  .lt-next {position:static;margin-top:13px;text-align:left}
+  .lt-plot .lt-spark svg {height:114px}
+  .lt-plot .lt-sums svg {height:133px}
+  .lt-panel .lt-method .lt-small {margin-bottom:0;font-size:12px}
+  .lt-panel .lp-det-row div {font-size:12px}
+  .lt-panel .lp-inspect-box canvas {height:auto}
+  .lt-legend {font-size:12px}
+}
+@media(max-width:480px){
+  dialog.lt-panel {--lt-pad:14px}
+  .lt-plot {padding:12px}
+  .lt-top label {font-size:12px}
+  .lt-top select {font-size:11px;max-width:65%;padding-left:6px}
+  .lt-feature {font-size:12px}
+  .lt-top button,.lt-key span:nth-child(2) {font-size:11px}
+  .lt-controls button {padding-inline:8px}
+  .lt-legend {font-size:11px;gap:6px}
+  .lt-legend span:before {width:12px}
+  .lt-key,.lt-legend output,.lt-endpoints,.lt-sum-end {font-size:10px}
+  .lt-rows {margin-top:12px;padding-block:3px}
+  .lt-rows button {padding-block:8px}
+  .lt-coefficient>div {font-size:11px;flex-wrap:wrap}
+  .lt-panel .lt-coefficient code {font-size:11px}
+  .lt-plot .lt-profile .lt-top>b {font-size:11px}
+  .lt-response span:nth-child(2) {gap:4px}
+  .lt-response .lt-tablehead,.lt-response b {font-size:11px}
+  .lt-panel .lp-det-row div {font-size:10px}
+  .lt-images {gap:4px}
+  .lt-images b {font-size:11px}
+}
+@media(max-width:379px){
+  .lt-controls button {font-size:10px;padding-inline:6px}
+  .lt-legend span {gap:3px}
+  .lt-legend span:before {width:9px}
+  .lt-legend {font-size:10px}
+  .lt-response>div {gap:6px;grid-template-columns:21% 1fr 24%}
+  .lt-response .lt-tablehead,.lt-ledger b {font-size:10px}
+  .lt-rows button,.lt-ledger span:last-child {font-size:11px}
+  .lt-ledger i {width:13px}
+}
+@media(min-width:761px) and (max-height:750px){
+  dialog.lt-panel {max-height:calc(100dvh - 24px)}
+  .lt-pane {padding-block:14px}
+  .lt-plot {padding-block:14px}
+  .lt-panel .lt-method > p {margin-bottom:12px;font-size:13.5px}
+  .lt-panel .lt-result {padding-top:9px}
+  .lt-foot {margin-top:13px;padding-top:10px}
+  .lt-next {top:13px}
+}
+/* Original 21 x 3 coordinates and the independently assigned output rows. */
+.lt-coords {margin:-4px 0 17px}
+.lt-coords .lt-top {color:var(--fig-sub);font:11.5px/1.5 var(--mono)}
+.lt-coords .lt-text {font:500 11px/1.4 var(--sans);white-space:nowrap}
+.lt-coordplot {display:grid;grid-template-columns:11px 1fr;gap:5px;margin:8px 0 4px}
+.lt-axes {display:grid;align-items:center;text-align:left;font:11px/1 var(--mono);color:var(--fig-sub)}
+#lt-coordinate-grid {display:grid;grid-template-columns:repeat(21,1fr);grid-template-rows:repeat(3,15px);gap:0;touch-action:manipulation}
+#lt-coordinate-grid button {position:relative;min-width:0;min-height:0}
+#lt-coordinate-grid button:before {content:"";position:absolute;inset:1px;background:var(--fig-cold);opacity:var(--correlation)}
+#lt-coordinate-grid button[aria-pressed=true]:before {background:var(--fig-hot)}
+#lt-coordinate-grid button[aria-pressed=true] {outline:1.5px solid var(--fig-hot);outline-offset:0;z-index:1}
+#lt-coordinate-grid button:is(:focus-visible,:hover) {outline:1.5px solid var(--ink);outline-offset:0;z-index:2}
+.lt-coordinate-legend {margin-left:16px;display:grid;grid-template-columns:repeat(21,1fr);text-align:center;color:var(--fig-sub);font:10px var(--mono)}
+.lt-coordinate-legend span:nth-child(2) {grid-column:6}
+.lt-coordinate-legend span:nth-child(3) {grid-column:11}
+.lt-coordinate-legend span:nth-child(4) {grid-column:16}
+.lt-coordinate-legend span:nth-child(5) {grid-column:21}
+.lt-panel #lt-read .lt-method > p {margin-bottom:14px}
+@media(min-width:761px) and (max-height:800px){
+  .lt-panel #lt-read .lt-method > p {margin-bottom:10px;line-height:1.45;font-size:13.5px}
+  .lt-coords {margin:0 0 12px}
+  .lt-equation {margin-bottom:12px}
+}
+@media(max-width:820px){
+  #lt-coordinate-grid {grid-template-rows:repeat(3,20px)}
+  .lt-coords .lt-top {font-size:11px}
+}
+@media(max-width:379px){.lt-coords .lt-top {font-size:10px}}

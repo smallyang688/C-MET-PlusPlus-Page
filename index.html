@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/signals.css?v=19">
 <link rel="stylesheet" href="css/results.css?v=8">
 <link rel="stylesheet" href="css/methods.css?v=26">
-<link rel="stylesheet" href="css/lp-study.css?v=32">
+<link rel="stylesheet" href="css/lp-study.css?v=33">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -245,7 +245,7 @@
       <div class="lp-locus"><div aria-hidden="true" id="lp-ticks"></div><input id="lp-point" type="range" min="0" max="20" value="19" aria-label="LivePortrait motion point, numbered from zero"></div>
       <button class="lp-link" id="lp-best">Return to 19</button>
     </div>
-    <figcaption><b>Fig. 7</b>Slide through the points. Each heat map compares two renders at ±0.035 along the vertical axis. The number is the mean absolute RGB change inside the mouth region, on a 0–255 scale.</figcaption>
+    <figcaption><b>Fig. 7</b>We moved one point up and down by 0.035. The score is the mean absolute RGB change at the mouth (0–255). <button class="lp-link" id="lp-probe-how" aria-haspopup="dialog">How we traced it</button></figcaption>
   </figure>
 </section>
 
@@ -271,7 +271,7 @@
 
 <section class="scene lp" id="fig-weight-edit" data-name="Inside the weights" data-time="08:05" data-hint="Drag to rotate · Space to inspect the next module">
   <h2>Where does the expression go?</h2>
-  <p>We used a language model to inspect LivePortrait’s weights, design probes and implement the edits. Follow a frame from detection to the final pixels.</p>
+  <p>We used a language model to design probes and write the edits. Follow one gesture from six rows in the expression head to a convolution that reads it.</p>
   <figure class="lp-atlas">
     <div class="lp-paper">
       <div class="lp-atlas-head">
@@ -292,11 +292,11 @@
       <div class="lp-inspector">
         <div class="lp-readout">
           <canvas width="458" height="178" id="lp-matrix" aria-label="Measured tensor profile of the selected layer"></canvas>
-          <div aria-live="polite" aria-atomic="true"><div class="lp-tensor" id="lp-tensor"></div><strong id="lp-numbers"></strong><p id="lp-explain"></p></div>
+          <div aria-live="polite" aria-atomic="true"><div class="lp-tensor" id="lp-tensor"></div><strong id="lp-numbers"></strong><p><span id="lp-explain"></span> <button type="button" id="lp-edit-how" aria-haspopup="dialog"></button></p></div>
         </div>
       </div>
     </div>
-    <figcaption><b>Fig. 9</b>Drag to rotate. Choose a module or select a row in the W matrix to trace one of 28 directions. <button class="lp-link" data-note="weights">Inspect the edits</button></figcaption>
+    <figcaption><b>Fig. 9</b>Drag to rotate. Select M or W to explore an edit, or pick a row in W to trace its curve. <button class="lp-link" data-note="weights" aria-haspopup="dialog">Browse 65 tensors</button></figcaption>
   </figure>
 </section>
 
@@ -523,8 +523,9 @@
 <script src="js/experiments.js?v=26"></script>
 <script src="js/method-data.js?v=20"></script>
 <script src="js/methods.js?v=26"></script>
-<script src="js/lp-study.js?v=31"></script>
-<script src="js/lp-chapter.js?v=32"></script>
+<script src="js/lp-study.js?v=33"></script>
+<script src="js/lp-trace.js?v=33"></script>
+<script src="js/lp-chapter.js?v=33"></script>
 <script src="js/deck.js?v=31"></script>
 </body>
 </html>
