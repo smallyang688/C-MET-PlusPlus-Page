@@ -5,17 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>C-MET++ · Supplementary experiments in cross-modal emotion transfer</title>
 <meta name="description" content="Explore one-shot speech references, expression geometry, prosody, and cross-character animation in C-MET++. Includes interactive figures, videos, and results on 1,546 CREMA-D pairs.">
-<link rel="stylesheet" href="css/post.css?v=10">
+<link rel="stylesheet" href="css/post.css?v=24">
 <link rel="stylesheet" href="css/signals.css?v=19">
 </head>
 <body>
-<a href="index.html?v=22" class="back-link">← Back to the C-MET++ article</a>
+<a href="index.html?v=24" class="back-link">← Back to the C-MET++ article</a>
 <div class="progress-bar" id="progressBar"></div>
 
 <header class="site-header">
   <a class="wordmark" href="#top"><span class="dot"></span>C-MET++ · Appendix</a>
   <nav class="site-nav" aria-label="Experiments">
-    <a href="#s-act0">Quiz</a>
     <a href="#s-act1">C-MET</a>
     <a href="#s-act2-a">Experiments</a>
     <a href="#s-act3">Characters</a>
@@ -44,17 +43,6 @@
 </nav>
 
 <article>
-
-<!-- =======================================================================
-     0. Listening quiz
-     ======================================================================= -->
-<h2 id="s-act0" data-toc="0. Listening quiz">0. A listening quiz</h2>
-<p>Start with a question from Lecture 6. With our instructor’s permission, we used <code>CosyVoice2-0.5B</code> and a lecture recording to clone their voice. Play the question in Mandarin or read the English version, then ask the teaching assistant to choose an answer.</p>
-
-<figure class="fig wide" id="fig-act0-exam">
-  <div class="fig-body"></div>
-  <figcaption><b>Opening quiz</b><strong>Two possible reactions.</strong> A correct answer earns a smile from Doubao. A wrong answer brings Nailong to tears. Both responses use C-MET++ expression signals. The following experiments show how we generated them.</figcaption>
-</figure>
 
 <!-- =======================================================================
      ACT 1: ORIGINAL C-MET PAPER & ZERO-SHOT CONTINUOUS SPACE PROOF
@@ -175,7 +163,7 @@
   <figcaption><b>Figure 9</b><strong>Doubao’s face and voice, Justin Sun’s tone.</strong> Compare direct one-shot EDTalk rendering with ESP, prosody gating, the fine-tuned connector, and a human stand-in driving LivePortrait. Both the editing method and renderer change in this comparison.</figcaption>
 </figure>
 
-<p><strong>Nailong, Naiwa, and Naidan</strong> lack the facial landmarks human reenactment models expect. LivePortrait either missed their faces or produced little movement. On Nailong, single-image fine-tuning (PTI) improved CLIP-I by only 0.005, and extra eyes and a human nose remained. For these three examples, our <strong>rule-based facial action unit (AU) renderer</strong> combines dialogue rhythm (65%) with the normalized length of each ten-dimensional C-MET++ edit (35%). We supplied the emotion preset and facial anchors for each character. Learning those mappings remains an open problem. <a href="index.html?v=22#fig-mascots">See the motion curves.</a></p>
+<p><strong>Nailong, Naiwa, and Naidan</strong> lack the facial landmarks human reenactment models expect. LivePortrait either missed their faces or produced little movement. On Nailong, single-image fine-tuning (PTI) improved CLIP-I by only 0.005, and extra eyes and a human nose remained. For these three examples, our <strong>rule-based facial action unit (AU) renderer</strong> combines dialogue rhythm (65%) with the normalized length of each ten-dimensional C-MET++ edit (35%). We supplied the emotion preset and facial anchors for each character. Learning those mappings remains an open problem. <a href="index.html?v=24#fig-mascots">See the motion curves.</a></p>
 
 <figure class="fig wide" id="fig-topology">
   <div class="fig-body"></div>
@@ -214,7 +202,7 @@
 </div>
 
 <hr class="end-rule">
-<p class="colophon"><strong>Evaluation.</strong> Emotion-FAN scores the 1,546 CREMA-D test pairs automatically. ESP fitting and B3 fine-tuning exclude test clips, although speakers can overlap. Development examples and expression statistics draw on the evaluation data. The demos use prerecorded media. The instructor authorized the synthesized voice in the opening quiz. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json">Benchmark data</a> · <a href="https://github.com/ChanHyeok-Choi/C-MET">Original C-MET</a></p>
+<p class="colophon"><strong>Evaluation.</strong> Emotion-FAN scores the 1,546 CREMA-D test pairs automatically. ESP fitting and B3 fine-tuning exclude test clips, although speakers can overlap. Development examples and expression statistics draw on the evaluation data. The demos use prerecorded media. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json">Benchmark data</a> · <a href="https://github.com/ChanHyeok-Choi/C-MET">Original C-MET</a></p>
 
 </article>
 </main>
@@ -222,7 +210,7 @@
 <!-- Keyboard Presenter HUD -->
 <div class="present-hud" aria-label="Presentation controls">
   <button id="hudPrev" type="button">← Previous</button>
-  <span id="hudStopLabel" style="font-family:var(--font-mono); min-width:48px; text-align:center;">1 / 16</span>
+  <span id="hudStopLabel" style="font-family:var(--font-mono); min-width:48px; text-align:center;"></span>
   <button id="hudNext" type="button">Next →</button>
 </div>
 
@@ -233,8 +221,8 @@
 <script src="js/umap3d.js?v=19"></script>
 <script src="js/figs_story.js?v=18"></script>
 <script src="js/figs_frontier.js?v=8"></script>
-<script src="js/captions.js?v=9"></script>
-<script src="js/quiz_stage.js?v=8"></script>
+<script src="js/captions.js?v=24"></script>
+<script src="js/quiz_stage.js?v=24"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   const wrap = document.getElementById("full1546TableWrap");

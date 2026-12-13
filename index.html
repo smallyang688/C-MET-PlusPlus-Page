@@ -7,7 +7,7 @@
 <title>Can a face borrow a tone of voice? · C-MET++</title>
 <meta name="description" content="An interactive study of how C-MET++ transfers emotion from a single speech sample to a talking face while preserving the speaker’s own dialogue and lip movements.">
 <link rel="icon" href="assets/mark.svg?v=4">
-<link rel="stylesheet" href="css/deck.css?v=23">
+<link rel="stylesheet" href="css/deck.css?v=24">
 <link rel="stylesheet" href="css/experiments.css?v=8">
 <link rel="stylesheet" href="css/pipeline.css?v=17">
 <link rel="stylesheet" href="css/signals.css?v=19">
@@ -32,10 +32,10 @@
 <symbol viewBox="0 0 24 24" id="i-book"><path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zm9 1v14"/></symbol>
 </svg>
 <header class="chrome">
-<a href="#fig-act0-exam" class="brand" aria-label="C-MET++ home">C-MET<span>++</span></a>
+<a href="#fig-opening" class="brand" aria-label="C-MET++ home">C-MET<span>++</span></a>
 <nav class="tools" aria-label="Site controls">
 <a href="https://github.com/smallyang688/C-MET-PlusPlus" rel="noopener" target="_blank" class="offsite">Code <svg class="ic"><use href="#i-ext"/></svg></a>
-<a href="appendix.html?v=22" rel="noopener" target="_blank" class="offsite">Appendix <svg class="ic"><use href="#i-ext"/></svg></a>
+<a href="appendix.html?v=24" rel="noopener" target="_blank" class="offsite">Appendix <svg class="ic"><use href="#i-ext"/></svg></a>
 <button id="theme" title="Toggle light and dark mode" aria-label="Toggle light and dark mode" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 3.2a8.8 8.8 0 0 0 0 17.6Z" fill="currentColor"/></svg></button>
 <button id="fullscreen" aria-label="Full screen" title="Full screen · F"><svg class="ic"><use href="#i-expand"/></svg></button>
 <button id="overview" aria-label="Contents" title="Contents · M"><svg class="ic"><use href="#i-menu"/></svg></button>
@@ -43,109 +43,32 @@
 </nav>
 </header>
 <main id="deck">
-<section class="scene first" id="fig-act0-exam" data-name="Listening quiz" data-time="00:00" aria-labelledby="title">
+<section class="scene first" id="fig-opening" data-name="Two expressions" data-time="00:00" aria-labelledby="title">
 <div class="headline">
-<h1 id="title">Can a face borrow a tone of voice?</h1>
-<p>One voice supplies the words. Another shapes the expression.</p>
-<div class="byline">C-MET++ <i></i> Multimodal Learning <i></i> December 2026</div>
+  <div class="byline">C-MET++ <i></i> Multimodal Learning <i></i> December 2026</div>
+  <h1 id="title">Can a face borrow a tone of voice?</h1>
+  <p>Both versions of Doubao share one recording. Watch her eyes and mouth.</p>
 </div>
-<div class="exam">
-<div class="broadcast">
-<div class="track">
-  <div class="exam-top"><strong>Listening quiz</strong>
-  <div class="seg" id="length" role="group" aria-label="Recording length"><button aria-pressed="true">Short · 29s</button><button aria-pressed="false">Full · 68s</button></div></div>
-  <div id="score">
-    <canvas id="signal" aria-hidden="true"></canvas>
-    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Quiz playback position">
+<figure class="opening-stage" aria-label="Doubao speaking with two expressions">
+  <div class="opening-pair">
+    <video id="opening-video" playsinline preload="metadata" width="1024" height="512"
+      poster="assets/video/doubao_opening_poster.jpg" src="assets/video/doubao_opening.mp4"
+      aria-label="Doubao speaks in Mandarin with a neutral expression on the left and a happy expression on the right." aria-describedby="opening-transcript"></video>
+    <div class="opening-labels"><span>Neutral</span><span>Happy</span></div>
   </div>
-  <audio id="exam-audio" preload="auto" src="assets/audio/exam-short.wav?v=5"></audio>
-  <div class="play-row"><button class="pill solid" id="broadcast"><svg class="ic"><use href="#i-play"/></svg><span>Play quiz</span></button>
-  <output id="clock">0:00 / 0:29</output>
-  <span id="subtitle">Listen and choose one answer.</span></div>
-</div>
-<button id="radio" type="button" aria-label="Radio · Play quiz" aria-controls="exam-audio">
-  <svg viewBox="0 0 280 248" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <defs>
-      <linearGradient id="radio-shell" x2=".25" y2="1">
-        <stop stop-color="#f1f7ff"/><stop offset=".58" stop-color="#dbeafa"/><stop offset="1" stop-color="#c6ddf6"/>
-      </linearGradient>
-      <linearGradient id="radio-steel" x2=".36" y2="1">
-        <stop stop-color="#fff"/><stop offset=".45" stop-color="#e5edf7"/><stop offset=".74" stop-color="#98b5db"/><stop offset="1" stop-color="#f7fbff"/>
-      </linearGradient>
-      <linearGradient id="radio-blue" x2="0" y2="1">
-        <stop stop-color="#518fe3"/><stop offset="1" stop-color="#275cad"/>
-      </linearGradient>
-      <radialGradient id="radio-cone">
-        <stop stop-color="#6a9ad4"/><stop offset=".5" stop-color="#447cc4"/><stop offset="1" stop-color="#214f90"/>
-      </radialGradient>
-      <pattern id="radio-grille" width="5" height="4.33" patternUnits="userSpaceOnUse">
-        <path fill="#bee0ff" d="M0 0h5v4.33H0z"/>
-        <circle cx="1.25" cy="1.15" r="1.06" fill="#214e89"/>
-        <circle cx="3.75" cy="3.32" r="1.06" fill="#214e89"/>
-      </pattern>
-      <pattern id="radio-ticks" width="4.2" height="9" patternUnits="userSpaceOnUse">
-        <path d="M1 0v9" stroke="#537aa8"/>
-      </pattern>
-    </defs>
-    <ellipse cx="142" cy="220" rx="117" ry="5" fill="#456382" opacity=".13"/>
-    <g stroke="#244977" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M213 84 60 14" stroke-width="4"/>
-      <path d="M213 84 60 14" stroke-width="1.8" stroke="#d8e7f6"/>
-      <path d="m210 83-67-31" stroke-width="6"/>
-      <path d="m210 83-67-31" stroke-width="3.4" stroke="#b8cee6"/>
-      <circle cx="60" cy="14" r="4.3" fill="url(#radio-steel)" stroke-width="1.4"/>
-      <rect x="202" y="74" width="22" height="14" rx="5" fill="#5683c0" stroke-width="2"/>
-      <rect x="48" y="70" width="28" height="14" rx="4" fill="#ffa64b" stroke-width="2"/>
-      <path d="M52 73h20" stroke="#ffe3ae" stroke-width="2"/>
-      <path d="M91 83v-9h14v9m5 0v-9h14v9m5 0v-9h14v9" fill="url(#radio-steel)" stroke-width="1.7"/>
-      <path d="M49 207v12h30v-12m122 0v12h30v-12" fill="#244977" stroke-width="2"/>
-      <rect x="21" y="80" width="238" height="134" rx="22" fill="url(#radio-blue)" stroke-width="2.4"/>
-      <rect x="21" y="80" width="233" height="128" rx="21" fill="url(#radio-shell)" stroke-width="2.1"/>
-      <path d="M25 115v-13q0-18 18-18h189" stroke="#fff" stroke-width="2.8"/>
-      <g transform="translate(90 145)">
-        <circle r="52" fill="url(#radio-steel)" stroke-width="1.8"/>
-        <circle r="47.8" fill="url(#radio-cone)" stroke-width="1.4"/>
-        <circle id="radio-speaker" r="44.8" fill="url(#radio-grille)" stroke="none"/>
-        <circle r="45.2" stroke="#d8eaff" stroke-width="1.2"/>
-        <path d="M-35-35 A49.5 49.5 0 0 1 30-39" stroke="#fff" stroke-width="2.5"/>
-      </g>
-      <rect x="154" y="99" width="84" height="36" rx="5" fill="#fdfaf1" stroke-width="1.8"/>
-      <path d="M156 104q0-3 4-3h72q4 0 4 3" stroke="#899fb7" opacity=".52" stroke-width="2.8"/>
-      <path d="M162 117h68v8h-68z" fill="url(#radio-ticks)" stroke="none"/>
-      <path d="M162 116v13m17-13v13m17-13v13m17-13v13m17-13v13"/>
-      <path id="radio-needle" d="M0 104v27" stroke="#df6f22" stroke-width="2.4" transform="translate(162)"/>
-      <rect x="154" y="148" width="41" height="20" rx="4" fill="#193d6e" stroke-width="1.5"/>
-      <g id="radio-meter" stroke="#acdaff" stroke-width="2.4">
-        <path d="M160 163v-3M165 163v-6M170 163v-9M175 163v-5M180 163v-7M185 163v-3M190 163v-5"/>
-      </g>
-      <circle cx="221" cy="171" r="20" fill="#6693cf" stroke-width="1.5"/>
-      <circle cx="220" cy="169" r="18.5" fill="url(#radio-steel)" stroke-width="1.5"/>
-      <circle cx="220" cy="169" r="15" fill="url(#radio-blue)" stroke-width="1.4"/>
-      <path class="rx-play" d="M216 162v14l11-7z" stroke="#fff" fill="#fff"/>
-      <path class="rx-pause" d="M217 164v10m6-10v10" stroke="#fff" stroke-width="3.2"/>
-      <circle id="radio-led" cx="158" cy="182" r="3.5"/>
-    </g>
-    <g fill="#244977" text-anchor="middle" font-family="var(--mono)" font-size="7.5" font-weight="600">
-      <text x="196" y="113" letter-spacing="1">88　 98　108</text>
-      <text x="179" y="185" letter-spacing=".1">FM 01</text>
-    </g>
-    <g class="rx-waves" stroke="var(--blue)" stroke-width="3.3" stroke-linecap="round">
-      <path d="M35 52q-6 4-8 12"/><path d="M29 42q-11 6-14 19"/><path d="M23 32Q7 41 3 58"/>
-    </g>
-  </svg>
-</button>
-</div>
-<div class="quiz">
-<div class="question"><span>Question 1</span><strong>Which approach separates shared emotion from features unique to the voice or face?</strong></div>
-<div id="options" role="group" aria-label="Quiz answers">
-<button><kbd>A</kbd>Fusion</button>
-<button><kbd>B</kbd>Coordination</button>
-<button><kbd>C</kbd>Fission</button>
-<button><kbd>D</kbd>Let an MLP guess</button>
-</div>
-<div class="quiz-status"><span id="exam-status" role="status">We cloned the instructor’s voice with permission. The video responses are pre-rendered.</span><button id="restart" hidden><svg class="ic"><use href="#i-replay"/></svg>Try again</button></div>
-</div>
-</div>
+  <div class="opening-controls">
+    <button class="pill solid" type="button" id="opening-play" aria-controls="opening-video"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Play comparison</span></button>
+    <div class="opening-wave">
+      <svg viewBox="0 0 800 48" preserveAspectRatio="none" aria-hidden="true"><defs><path id="waveform" d="M2 23v2M6 23v2M10 23v2M14 23v2M18 23v2M22 21v6M26 16v16M30 8v32M34 8v32M38 15v18M42 16v16M46 13v22M50 10v28M54 9v30M58 19v10M62 20v8M66 10v28M70 2v44M74 5v38M78 8v32M82 15v18M86 21v6M90 23v2M94 23v2M98 23v2M102 23v2M106 23v2M110 23v2M114 23v2M118 23v2M122 23v2M126 23v2M130 23v2M134 23v2M138 10v28M142 2v44M146 7v34M150 9v30M154 9v30M158 7v34M162 14v20M166 20v8M170 9v30M174 10v28M178 17v14M182 20v8M186 13v22M190 14v20M194 9v30M198 12v24M202 18v12M206 19v10M210 8v32M214 5v38M218 8v32M222 7v34M226 8v32M230 19v10M234 23v2M238 23v2M242 23v2M246 21v6M250 2v44M254 4v40M258 11v26M262 5v38M266 4v40M270 17v14M274 3v42M278 2v44M282 5v38M286 17v14M290 5v38M294 4v40M298 4v40M302 19v10M306 14v20M310 6v36M314 8v32M318 13v22M322 11v26M326 13v22M330 18v12M334 9v30M338 5v38M342 5v38M346 8v32M350 15v18M354 23v2M358 23v2M362 23v2M366 23v2M370 16v16M374 8v32M378 7v34M382 6v36M386 5v38M390 20v8M394 21v6M398 6v36M402 8v32M406 7v34M410 18v12M414 2v44M418 5v38M422 7v34M426 15v18M430 14v20M434 15v18M438 16v16M442 16v16M446 17v14M450 13v22M454 9v30M458 11v26M462 13v22M466 15v18M470 7v34M474 11v26M478 11v26M482 8v32M486 5v38M490 10v28M494 19v10M498 19v10M502 14v20M506 14v20M510 15v18M514 11v26M518 11v26M522 17v14M526 17v14M530 11v26M534 10v28M538 10v28M542 15v18M546 23v2M550 23v2M554 23v2M558 23v2M562 23v2M566 16v16M570 17v14M574 3v42M578 2v44M582 9v30M586 12v24M590 13v22M594 13v22M598 18v12M602 4v40M606 2v44M610 6v36M614 10v28M618 12v24M622 18v12M626 17v14M630 16v16M634 10v28M638 10v28M642 17v14M646 20v8M650 8v32M654 8v32M658 10v28M662 11v26M666 9v30M670 13v22M674 18v12M678 5v38M682 8v32M686 21v6M690 12v24M694 2v44M698 4v40M702 10v28M706 13v22M710 20v8M714 19v10M718 20v8M722 16v16M726 17v14M730 16v16M734 16v16M738 18v12M742 2v44M746 3v42M750 7v34M754 11v26M758 20v8M762 23v2M766 23v2M770 23v2M774 23v2M778 23v2M782 23v2M786 23v2M790 23v2M794 23v2M798 23v2"/></defs><use href="#waveform"/><use class="played" href="#waveform"/></svg>
+      <input id="opening-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek through the comparison" aria-controls="opening-video">
+    </div>
+    <output id="opening-time" for="opening-seek">0:00 / 0:09</output>
+  </div>
+  <figcaption id="opening-transcript">
+    <span lang="zh-CN">仔细听，这一组同学会为大家讲解如何将语音中的情绪迁移到视频里的表情上。</span>
+    <span>Listen closely. This group will show you how to transfer emotion from speech to facial expressions in a video.</span>
+  </figcaption>
+</figure>
 </section>
 
 <div class="layout">
@@ -205,7 +128,7 @@
   </div>
   <figcaption><b>Fig. 2a</b>We fitted these weights to the recordings. The connector receives the full 1,024-dimensional shift. Both scores use the original sarcasm shift as the reference.</figcaption>
 </figure>
-<p>We gave the original connector the mean sarcasm shift and the fitted shift in separate runs. Across the same 40 neutral face windows, the average cosine between the predicted expression changes was <strong>0.965</strong>, up from 0.922 with happiness alone. This gives one explanation for transfer. A viewer study would still be needed to tell how often people see sarcasm. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/sarcasm_fit.json">Model comparison</a> · <a href="appendix.html?v=22#fig-zeroshot-anatomy">Unconstrained projection</a></p>
+<p>We gave the original connector the mean sarcasm shift and the fitted shift in separate runs. Across the same 40 neutral face windows, the average cosine between the predicted expression changes was <strong>0.965</strong>, up from 0.922 with happiness alone. This gives one explanation for transfer. A viewer study would still be needed to tell how often people see sarcasm. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/sarcasm_fit.json">Model comparison</a> · <a href="appendix.html?v=24#fig-zeroshot-anatomy">Unconstrained projection</a></p>
 <p><strong>Zero-shot</strong> describes what the original connector saw during training. It still needs a voice to demonstrate the new tone. The <a href="https://arxiv.org/html/2604.07786v1#S5a" target="_blank" rel="noopener">authors report</a> that stable results take at least three pairs of recordings. The original inference code averages ten pairs. We caught that “Oh” just once. How can we recover a reliable direction from a single pair?</p>
 </section>
 
@@ -337,14 +260,14 @@
 <div class="cast-notes">
 <p><strong>What comes from C-MET++?</strong> The fine-tuned connector and motion controls predict a ten-dimensional change on a human face. For each frame, we keep just its length. We normalize this curve within the clip and combine it with the rhythm of the character’s dialogue. The two shaded areas show their contributions to the motion signal.</p>
 <p><strong>Who decides that the egg should cry?</strong> We do. A preset selects sadness, and a hand-built rig places the tears, eyes and mouth. The shared signal controls details such as body bounce and mouth curvature. Speech also controls mouth opening. The model has not learned the anatomy of an unfamiliar character.</p>
-<p>These three demos use mean MEAD emotion shifts. They do not test one-shot ESP or zero-shot transfer. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/render_canonical_driving.py">Human motion</a> · <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/mascot_rig_engine.py">Character rules</a> · <a href="appendix.html?v=22#fig-topology">All six comparisons</a></p>
+<p>These three demos use mean MEAD emotion shifts. They do not test one-shot ESP or zero-shot transfer. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/render_canonical_driving.py">Human motion</a> · <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/mascot_rig_engine.py">Character rules</a> · <a href="appendix.html?v=24#fig-topology">All six comparisons</a></p>
 </div>
 </div>
 </section>
 
 <footer class="endnotes">
 <h3>Resources and credits</h3>
-<p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=22">More experiments and character gallery ↗</a></p>
+<p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=24">More experiments and character gallery ↗</a></p>
 <p>Built on <a href="https://github.com/ChanHyeok-Choi/C-MET">C-MET</a>. The interactive article draws inspiration from <a href="https://wang-yinxi.github.io/genai/">How Many Bits Does Each Layer Need?</a></p>
 <p>This class project uses synthetic speech, scripted dialogue and edited video. The lines were written for this demonstration and do not represent the speakers’ actual statements or views.</p>
 </footer>
@@ -377,7 +300,7 @@
       <p>The pretrained encoder places utterances in a common 1,024-dimensional space. A new tone can have a similar direction to a blend of familiar ones. In Subtract, <strong>Voice shift</strong> uses the one-shot demo. <strong>Sarcasm fit</strong> tests this idea separately with 25 Gemini clips.</p>
       <p>We subtracted the mean of 160 neutral MEAD clips from the mean sarcasm embedding and from each of the seven basic emotion means. We minimized the squared distance between the sarcasm shift and a weighted sum of those seven shifts, with nonnegative weights adding to one.</p>
       <p>Happy 44.36%, contempt 30.92%, surprise 12.77%, disgust 6.75%, sadness 5.20%, anger 0%, fear 0%. The percentages depend on the recordings and fit constraints. They describe a reconstruction. The encoder supplies embeddings and the original connector takes the full shift.</p>
-      <p>Speech cosine compares each candidate with the mean sarcasm shift. The fit gives 0.960 and happy alone gives 0.920. The <a href="appendix.html?v=22#fig-zeroshot-anatomy">unconstrained projection</a> allows negative coefficients and gives 0.9642.</p>
+      <p>Speech cosine compares each candidate with the mean sarcasm shift. The fit gives 0.960 and happy alone gives 0.920. The <a href="appendix.html?v=24#fig-zeroshot-anatomy">unconstrained projection</a> allows negative coefficients and gives 0.9642.</p>
       <p>For each input, we ran the original connector on the same 40 neutral five-frame windows from seven CREMA-D speakers with zero history. We flattened each 5 × 10 prediction, compared it with the prediction from the mean sarcasm input and averaged the 40 cosines. The fit scored 0.965 versus 0.922 for happy alone, coming closer in 35 windows. This measures agreement between predictions. It does not measure human recognition.</p>
       <p><a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/fit_sarcasm.py" target="_blank" rel="noopener">Reproduction code ↗</a> · <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/sarcasm_fit.json" target="_blank" rel="noopener">Results ↗</a></p>
     </details>
@@ -438,9 +361,7 @@
 <div id="toast" role="status"></div>
 <script src="js/data.js?v=19"></script>
 <script src="js/pipeline-data.js?v=8"></script>
-<script src="js/exam-data.js?v=8"></script>
-<script src="js/captions.js?v=9"></script>
-<script src="js/listening.js?v=8"></script>
+<script src="js/captions.js?v=24"></script>
 <script src="js/connector-data.js?v=13"></script>
 <script src="js/sarcasm-data.js?v=15"></script>
 <script src="js/average-data.js?v=16"></script>
@@ -456,6 +377,6 @@
 <script src="js/methods.js?v=21"></script>
 <script src="js/mascot-data.js?v=22"></script>
 <script src="js/mascots.js?v=22"></script>
-<script src="js/deck.js?v=23"></script>
+<script src="js/deck.js?v=24"></script>
 </body>
 </html>

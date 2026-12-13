@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
-  const scenes=all('.scene'),panel=$('#panel'),exam=$('#exam-audio'),sample=$('#sample'),hear=$('#hear');
+  const scenes=all('.scene'),panel=$('#panel'),sample=$('#sample'),hear=$('#hear');
   const lastIndex=scenes.length-1;
   const previous=$('#prev'),next=$('#next'),body=document.body;
   const setIcon=(target,icon)=>target.querySelector('use').setAttribute('href','#i-'+icon);
@@ -51,7 +51,7 @@
   });
 
   const hints=[
-    'Space to listen  ·  A–D to answer','Space to listen, then play the baseline',
+    'Space to play the comparison','Space to listen, then play the baseline',
     'Space for next step  ·  Drag to inspect','Space to toggle ESP  ·  Select a point to track it','Space to play or pause  ·  Drag to scrub',
     'Space to compare systems  ·  Select a dot to track it','Space to switch views','Space to compare both videos'
   ];
@@ -63,6 +63,8 @@
   });
   function activate(n,force=false,fit=false){
     if(index===n&&!force)return;
+    if(index===0&&n!==0)opening.pause();
+    if(n===0&&index>0&&opening.currentTime)opening.currentTime=0;
     index=n;
     scenes.forEach((s,i)=>{
       s.classList.toggle('live',i===n);
@@ -71,6 +73,7 @@
     });
     $('.step-title').textContent='0'+index+' '+scenes[index].dataset.name;
     $('#prompt').textContent=hints[index];
+    if(index===0)openingUI();
     previous.disabled=index===0;
     next.title=index===lastIndex?'Back to the start':'Next section · →';
     next.setAttribute('aria-label',next.title);
@@ -95,7 +98,6 @@
       const anchor=hashTarget();
       if(target.contains(anchor))target=anchor;
     }
-    if(n===0&&index!==0)$('#restart').click();
     if(n===1&&index!==1){
       if(sample.currentTime)sample.currentTime=0;
       if(old.currentTime)old.currentTime=0;
@@ -148,7 +150,7 @@
   $('.step-title').onclick=()=>$('#overview').click();
   $('#overview').onclick=()=>{
     modal('Presentation outline',scenes.map((s,i)=>'<button class="jump '+(i===index?'current':'')+'" data-jump="'+i+'">0'+i+' '+s.dataset.name+'<span>'+s.dataset.time+'</span></button>').join('')+
-    '<p>← → Navigate &nbsp; · &nbsp; 0–'+lastIndex+' Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=22" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
+    '<p>← → Navigate &nbsp; · &nbsp; 0–'+lastIndex+' Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=24" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
     all('[data-jump]').forEach(b=>b.onclick=()=>go(+b.dataset.jump));
   };
   $('.pm-inputs')?.addEventListener('click',()=>{
@@ -182,42 +184,46 @@
     $('#fullscreen').setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen');
   });
 
-// The listening test can be run with only the keyboard.
-  const broadcast=$('#broadcast'),options=all('#options button'),status=$('#exam-status');
-  const description=status.textContent;
-  broadcast.onclick=()=>toggle(exam);
-  function audioUI(){
-    const playing=!exam.paused;
-    setIcon(broadcast,playing?'pause':exam.ended?'replay':'play');
-    title(broadcast,playing?'Pause':exam.ended?'Replay':exam.currentTime?'Resume':'Play quiz');
-  }
-  ['play','pause','ended','emptied','loadedmetadata','seeked'].forEach(ev=>exam.addEventListener(ev,audioUI));
-  function reaction(right){
-    const file='assets/video/act0_'+(right?'right_doubao':'wrong_nailong');
-    modal(right?'Correct! Here’s Doubao.':'Not quite. Here’s Nailong.',
-      '<video playsinline controls preload="auto" poster="'+file+'_poster.jpg" src="'+file+'.mp4"></video>'+
-      '<p><b>C &nbsp; Fission</b><br>Both modalities can express emotion. Timbre belongs to the voice, while identity and pose stay with the face.</p>'+
-      '<nav><button class="pill swap">'+(right?'Hear Nailong':'Hear Doubao')+'</button><button class="pill solid proceed">Next clip →</button></nav>','reaction');
-    play(panel.querySelector('video'));
-    $('.swap').onclick=()=>reaction(!right);
-    $('.proceed').onclick=()=>go(1);
-  }
-  options.forEach((b,i)=>b.onclick=()=>{
-    exam.pause();
-    options.forEach((el,k)=>{
-      el.classList.toggle('correct',k===2);
-      el.classList.toggle('wrong',k===i&&k!==2);
-    });
-    status.textContent='C · Fission separates shared emotion from voice timbre and facial identity.';
-    $('#restart').hidden=false;
-    reaction(i===2);
-  });
-  $('#restart').onclick=()=>{
-    exam.pause();exam.currentTime=0;
-    status.textContent=description;
-    $('#restart').hidden=true;
-    options.forEach(b=>b.classList.remove('correct','wrong'));audioUI();
+  // Both expressions share a single soundtrack and timeline.
+  const opening=$('#opening-video'),stage=$('.opening-stage'),openingPlay=$('#opening-play');
+  const openingSeek=$('#opening-seek'),openingTime=$('#opening-time');
+  const positionOpening=()=>{
+    const ratio=opening.duration?Math.min(1,opening.currentTime/opening.duration):0;
+    stage.style.setProperty('--progress',ratio*100+'%');
+    openingSeek.value=1000*ratio;
   };
+  const clock=seconds=>Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  function openingUI(){
+    const {currentTime,duration,paused,ended}=opening;
+    const started=!paused||currentTime>0;
+    const label=ended?'Replay':!paused?'Pause':started?'Resume':'Play comparison';
+    setIcon(openingPlay,ended?'replay':paused?'play':'pause');
+    title(openingPlay,label);
+    if(index===0)$('#prompt').textContent=ended?'→ to continue  ·  Space to replay':
+      started?'Space to '+label.toLowerCase():hints[0];
+    if(Number.isFinite(duration)&&duration>0){
+      positionOpening();
+      const total=Math.round(duration);
+      const elapsed=ended?total:Math.floor(currentTime);
+      openingTime.textContent=clock(elapsed)+' / '+clock(total);
+      openingSeek.setAttribute('aria-valuetext',clock(elapsed)+' of '+clock(total));
+    }
+  }
+  opening.onclick=openingPlay.onclick=()=>toggle(opening);
+  openingSeek.oninput=()=>{
+    if(opening.duration)opening.currentTime=opening.duration*openingSeek.value/1000;
+  };
+  ['play','pause','ended','timeupdate','seeked','loadedmetadata'].forEach(ev=>opening.addEventListener(ev,openingUI));
+  if(opening.requestVideoFrameCallback){
+    let frame;
+    const draw=()=>{
+      if(opening.paused||opening.ended)return;
+      positionOpening();
+      frame=opening.requestVideoFrameCallback(draw);
+    };
+    opening.addEventListener('playing',()=>{if(frame!==undefined)opening.cancelVideoFrameCallback(frame);draw()});
+  }
+  openingUI();
 
   const old=$('#old-clip'),failure=$('#failure');
   const bars=window.REFERENCE_PEAKS.map(height=>{
@@ -242,7 +248,9 @@
   }
   ['timeupdate','play','pause','ended'].forEach(ev=>old.addEventListener(ev,oldUI));
   // The paired demo is encoded as one synchronized video. No looping.
-  const pair=$('#pair'),overlay=$('.overlay'),scrub=$('.timeline input'),pairControl=$('.timeline .toggle');
+  const pair=$('#pair'),pairPlayer=pair.closest('.compare-player');
+  const overlay=pairPlayer.querySelector('.overlay'),scrub=pairPlayer.querySelector('.timeline input');
+  const pairControl=pairPlayer.querySelector('.timeline .toggle'),pairTime=pairPlayer.querySelector('.timeline output');
   [pair,overlay,pairControl].forEach(el=>el.onclick=()=>toggle(pair));
   const gallery=window.mountMascots({pair,modal,notify});
   function pairUI(){
@@ -250,7 +258,7 @@
     setIcon(overlay,pair.ended?'replay':'play');
     setIcon(pairControl,pair.paused?'play':'pause');
     scrub.value=pair.duration?1000*pair.currentTime/pair.duration:0;
-    $('.timeline output').textContent='0:0'+Math.round(pair.currentTime)+' / 0:09';
+    pairTime.textContent='0:0'+Math.round(pair.currentTime)+' / 0:09';
   }
   ['play','pause','timeupdate','ended'].forEach(ev=>pair.addEventListener(ev,pairUI));
   pair.addEventListener('ended',()=>{
@@ -261,7 +269,7 @@
   function action(){
     if(window.methodAction?.(index))return;
     switch(index){
-      case 0: broadcast.click();break;
+      case 0: toggle(opening);break;
       case 1: if(sample.ended||!old.paused)failure.click();else hear.click();break;
       case 2: $('#pipeline-viz').advance();break;
       case 3: $('#esp-toggle').click();break;
@@ -278,13 +286,7 @@
   document.addEventListener('keydown',e=>{
     if(e.altKey||e.metaKey||e.ctrlKey||e.defaultPrevented||e.repeat)return;
     const key=e.key.toLowerCase();
-    if(panel.open){
-      if(panel.classList.contains('reaction')){
-        if(key==='arrowright'||key==='pagedown'){e.preventDefault();go(1)}
-        if(key===' '){e.preventDefault();toggle(panel.querySelector('video'))}
-      }
-      return;
-    }
+    if(panel.open)return;
     if(e.target.matches('textarea,select,input:not([type=range]),[contenteditable=true]'))return;
     const range=e.target.matches('input[type=range]');
     if(range&&(!presenting||e.target.matches(':focus-visible'))&&['ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(e.key))return;
@@ -297,7 +299,6 @@
     else if(key==='p'||(presenting&&key==='escape'&&!document.fullscreenElement))$('#present').click();
     else if(key==='m')$('#overview').click();
     else if(key==='f')$('#fullscreen').click();
-    else if(index===0&&/^[a-d]$/.test(key))options[key.charCodeAt(0)-97].click();
     else if(key===' '){
       if(!presenting&&e.target.matches('button:focus-visible'))return;
       e.preventDefault();
