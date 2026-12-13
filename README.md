@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 00:00 | 0　听力测验 | 按空格播放课堂版，等助教报字母后按 A、B、C 或 D。反馈播完按 → |
 | 00:58 | 1　语气样例 | 空格播放 1.5 秒原声，再按一次看原版，约 4 秒自动暂停 |
-| 01:40 | 2　两路声音 | 四步自动播放。空格进入下一步并停留 |
+| 01:40 | 2　两路声音 | 空格推进一步并停留。点两段语音分别试听，选色块查看数值，“从头连播”恢复自动演示 |
 | 02:45 | 3　语音提纯 | 点选语音，空格开关 ESP，追踪同一个点 |
 | 04:20 | 4　重音与表情 | 空格暂停，拖动时间轴，比较同一帧的重音和表情 |
 | 05:25 | 5　表情方向 | 空格两次，先缩短再转向 |
@@ -23,7 +23,9 @@
 ## 素材与数据
 
 - 听力课堂版长 28.77 秒，宣布开始后直接进入题干。完整版长 68.37 秒，保留课程背景和选项朗读。老师的克隆语音经授权使用。人物台词、合成语音和编辑视频仅用于课程展示，不代表相关人物的真实发言或立场。素材权利归各自权利人所有。
-- 开场声谱使用对应 WAV 的 24 kHz 采样，512 点 Hann 窗，步长 10 ms，按时间和频带汇总到 224 × 26 格。开场的收音机指针与播放进度同步，电平条随录音变化。图 2 使用 [MediaPipe 标准人脸](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj) 顶点与三角面，见 [Apache 2.0 授权](assets/mediapipe-LICENSE.txt)。动态网格用于解释原理。人物视频均为预渲染素材。
+- 开场声谱使用对应 WAV 的 24 kHz 采样，512 点 Hann 窗，步长 10 ms，按时间和频带汇总到 224 × 26 格。开场的收音机指针与播放进度同步，电平条随录音变化。人物视频均为预渲染素材。
+- [图 2 的四步动画](https://smallyang688.github.io/C-MET-PlusPlus-Page/?present=1#fig-pipeline) 使用图 1 对应的原始输入和权重，按 [原版推理流程](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/render_story_demos.py) 在 CPU 重算中间特征。网页读取预计算结果，按 25 fps 展示 224 帧。先将两条 1,024 维语音特征相减，得到一个固定的情绪方向。连接器结合当前原表情和上一组增量，每次预测 5 帧。首组用零初始化，最后一组补齐再截回 224 帧。第三步以 0.1 倍速展示前 20 帧。
+- 图中每个方格代表一个数值。作差图把 1,024 维向量按行排成 32 × 32。表情和口型都是模型学到的系数，单个维度没有固定的五官含义。末步把每个维度在整段中的数值单独归一化，点按查看原值。流线表示信号传递方向。数据见 [pipeline-data.js](js/pipeline-data.js)，数值保留四位小数。
 - 图 3 使用 341 条语音的两组独立 UMAP 坐标，插值动画用于追踪样本。开发集 1-shot 计数来自[原版](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/cmet_1shot/summary.json)和[仅加 ESP](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/trackA_1shot/summary.json)。图 3a 来自[特征稳定性实验](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/track_a/artifacts/shot_curve_feature.json)。
 - 图 4 使用单段 175 帧曲线，旁边另列全量 10-shot 实验。图 5 的初始箭头按实测 86.7° 和幅度比绘制，后两步解释原理。图 5a 使用 40 张中性脸的表情方向分析。
 - 图 6 读取 [CREMA-D 全量评测](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json)，各设置都用 EDTalk。开发集 300 对来自同一测试表。训练对和 ESP 拟合按片段排除测试数据，说话人可能重叠，表情范围统计用到测试片段，参考从完整音频池抽取。图 7 的新版还换用 LivePortrait，展示整套系统的效果。

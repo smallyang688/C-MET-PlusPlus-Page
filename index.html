@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/mark.svg?v=4">
 <link rel="stylesheet" href="css/deck.css?v=5">
 <link rel="stylesheet" href="css/experiments.css?v=4">
-<link rel="stylesheet" href="css/pipeline.css?v=4">
+<link rel="stylesheet" href="css/pipeline.css?v=6">
 <link rel="stylesheet" href="css/signals.css?v=4">
 <link rel="stylesheet" href="css/geometry.css?v=4">
 <link rel="stylesheet" href="css/results.css?v=4">
@@ -180,7 +180,7 @@
 </div>
 <figure>
 <div class="viz" id="pipeline-viz"></div>
-<figcaption><b>图 2</b>连接器把 1,024 维语音差向量映射为 10 维表情增量。沿两种颜色追踪信号，观察它们在哪里汇合。网格与向量是原理示意。</figcaption>
+<figcaption><b>图 2</b>图 1 的声音送进原版 C-MET 后得到 224 帧控制信号。流线示意信号路径。最后一步按行归一化，用颜色深浅显示各维随时间的变化。</figcaption>
 </figure>
 <p>这样一来，我们可以先不决定那句话该叫“开心”还是“讽刺”。但有个麻烦。原版常把好几句参考取平均，抵消音色和台词的影响。要是刚才的语气只出现了一次呢？</p>
 </section>
@@ -286,7 +286,7 @@
 <footer class="endnotes">
 <h3>资料与说明</h3>
 <p><a href="https://github.com/smallyang688/C-MET-PlusPlus">研究代码与实验数据 ↗</a>　<a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">网页源码 ↗</a>　<a href="appendix.html">补充实验与六角色画廊 ↗</a></p>
-<p>基于 <a href="https://github.com/ChanHyeok-Choi/C-MET">C-MET</a>。人脸示意使用 <a href="assets/mediapipe-LICENSE.txt">MediaPipe 标准网格</a>。交互文章的编排参考了 <a href="https://wang-yinxi.github.io/genai/">How Many Bits Does Each Layer Need?</a></p>
+<p>基于 <a href="https://github.com/ChanHyeok-Choi/C-MET">C-MET</a>。交互文章的编排参考了 <a href="https://wang-yinxi.github.io/genai/">How Many Bits Does Each Layer Need?</a></p>
 <p>演示包含合成语音、创作台词和编辑视频，仅用于课程展示。相关内容不代表人物的真实发言或立场。</p>
 </footer>
 </article>
@@ -300,14 +300,14 @@
 <dialog id="panel" aria-labelledby="modal-title"><div class="panel-title"><h3 id="modal-title"></h3><button class="close" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div><div class="panel-content"></div></dialog>
 <div id="toast" role="status"></div>
 <script src="js/data.js"></script>
-<script src="js/face-data.js"></script>
+<script src="js/pipeline-data.js?v=6"></script>
 <script src="js/exam-data.js?v=5"></script>
 <script src="js/listening.js?v=5"></script>
-<script src="js/pipeline.js?v=4"></script>
+<script src="js/pipeline.js?v=6"></script>
 <script src="js/signals.js?v=4"></script>
 <script src="js/geometry.js?v=4"></script>
 <script src="js/results.js?v=4"></script>
 <script src="js/experiments.js?v=4"></script>
-<script src="js/deck.js?v=4"></script>
+<script src="js/deck.js?v=6"></script>
 </body>
 </html>

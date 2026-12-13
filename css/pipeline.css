@@ -1,83 +1,88 @@
-/* C-MET forward pass, scoped to the article figure. */
+/* A single instrument for the two synchronized signals. */
 #pipeline-viz {
-  display: block;
-  width: 100%;
-  height: auto;
-  font: 14px/1.55 var(--sans);
-  color: var(--ink);
-  container-type: inline-size;
+  width:100%; color:var(--ink); container-type:inline-size;
+  font:400 14px/1.5 var(--sans); --pm-color:var(--blue);
 }
-#pipeline-viz .pm-toolbar,
-#pipeline-viz .pm-actions,
-#pipeline-viz .pm-steps,
+#pipeline-viz[data-stage="4"] {--pm-color:var(--violet)}
+.pm-toolbar,.pm-tools,.pm-steps,.pm-transport,.pm-audition,.pm-strip,.pm-caption,.pm-listen,
+#pipeline-viz button {display:flex;align-items:center}
+.pm-toolbar {justify-content:space-between;gap:14px;flex-wrap:wrap}
+.pm-tools,.pm-audition {gap:8px}
+.pm-steps {gap:2px;padding:2px;border:1px solid var(--rule);border-radius:50px}
 #pipeline-viz button {
-  display: flex;
-  align-items: center;
+  cursor:pointer;gap:7px;border:1px solid transparent;border-radius:30px;
+  font:500 clamp(13px,1.45cqw,16px)/1.35 var(--sans);white-space:nowrap;
+  color:var(--sub);background:none;padding:6px 14px;justify-content:center;
+  transition:color .2s, background .2s
 }
-#pipeline-viz .pm-toolbar {
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 11px;
-}
-#pipeline-viz .pm-actions {gap: 6px}
-#pipeline-viz .pm-steps {
-  border: 1px solid var(--rule);
-  border-radius: 30px;
-  padding: 2px;
-}
-#pipeline-viz button {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--sub);
-  padding: 5px 12px;
-  gap: 7px;
-  cursor: pointer;
-  font: 500 13px/1.32 var(--sans);
-  border-radius: 24px;
-  white-space: nowrap;
-  transition: color .14s, background .14s;
-}
+#pipeline-viz .ic {width:1.05em;height:1.05em}
+#pipeline-viz .pm-steps button span {font:400 .88em var(--mono);opacity:.74}
+#pipeline-viz .pm-tools button {border-color:var(--rule);color:var(--ink)}
 #pipeline-viz button:hover {background:var(--soft);color:var(--ink)}
-#pipeline-viz .pm-actions button {border-color: var(--rule);color: var(--ink)}
-#pipeline-viz button:focus-visible {outline: 2px solid var(--blue); outline-offset: 2px}
-#pipeline-viz button[aria-pressed=true] {background: var(--ink); color: var(--paper)}
-#pipeline-viz .pm-steps span {font: 12px var(--mono); opacity:.74}
-#pipeline-viz .pm-actions svg {width:13px;height:13px;display:block}
-#pipeline-viz .pm-graph {display:block; width:100%; aspect-ratio:920/256; margin:0 auto}
-#pipeline-viz .pm-foot {
-  border-top: 1px solid var(--rule);
-  padding-top: 10px;
-  margin-top: 9px;
-  position:relative;
-  display: grid;
-  grid-template-columns:minmax(240px, 31%) 1fr;
-  align-items:baseline;
-  gap: 14px;
+#pipeline-viz .pm-steps button[aria-pressed=true] {background:var(--ink);color:var(--paper)}
+.pm-scene {margin:14px 0 9px}
+.pm-stage {display:block;width:100%;aspect-ratio:1000/318;touch-action:pan-y}
+.pm-stage[data-mode=seek] {cursor:ew-resize}
+.pm-stage[data-mode=sample] {cursor:crosshair}
+.pm-strip {position:relative;gap:20px;min-height:40px;margin-bottom:10px}
+.pm-transport {flex:1;gap:14px}
+.pm-transport input {
+  margin:0;display:block;flex:1;width:0;height:28px;cursor:ew-resize;
+  padding:0;appearance:none;background:transparent;
+  --rail:linear-gradient(to right,var(--pm-color) var(--elapsed),var(--rule) var(--elapsed));
 }
-#pipeline-viz .pm-progress {
-  position:absolute;
-  inset: -1px 0 auto;
-  height: 1px;
-  background: var(--blue);
-  transform-origin: left;
+.pm-transport input::-webkit-slider-runnable-track {height:3px;border-radius:4px;background:var(--rail)}
+.pm-transport input::-moz-range-track {height:3px;border-radius:4px;background:var(--rail)}
+.pm-transport input::-webkit-slider-thumb {appearance:none;width:13px;height:13px;border-radius:50%;background:var(--pm-color);margin-top:-5px;box-shadow:0 0 0 2px var(--paper)}
+.pm-transport input::-moz-range-thumb {width:13px;height:13px;border-radius:50%;border:0;background:var(--pm-color)}
+.pm-clock {min-width:11em;text-align:right;font:400 13px var(--mono);color:var(--sub);white-space:nowrap}
+.pm-clock b {font-weight:500;color:var(--ink)}
+#pipeline-viz .pm-listen {font-size:13px;border:1px solid color-mix(in srgb,currentColor 25%,var(--paper));padding:6px 12px;color:var(--voice);background:var(--paper)}
+#pipeline-viz .pm-listen:first-child {--voice:var(--blue)}
+#pipeline-viz .pm-listen:last-child {--voice:var(--violet)}
+#pipeline-viz .pm-listen:hover {background:color-mix(in srgb,currentColor 6%,var(--paper))}
+#pipeline-viz .pm-listen[aria-pressed=true] {background:var(--voice);color:var(--paper)}
+.pm-caption {border-top:1px solid var(--rule);padding:13px 0 0;align-items:baseline;gap:24px}
+.pm-key {min-width:27%;font-weight:600;color:var(--ink);font-size:clamp(16px,1.75cqw,20px)}
+.pm-explain {min-height:3.2em;line-height:1.6;font-size:clamp(14px,1.46cqw,17px)}
+.pm-caption .blue,.pm-caption .violet {font-weight:600}
+@container (max-width:830px) {
+ #pipeline-viz button {padding-inline:10px;gap:5px}
+ .pm-toolbar {gap:10px}
+ .pm-caption {gap:14px}
+ .pm-clock {font-size:12px}
 }
-#pipeline-viz .pm-formula {font:500 14px/1.55 var(--mono);color:var(--blue)}
-#pipeline-viz .pm-foot.pm-lips .pm-formula {color:var(--violet)}
-#pipeline-viz .pm-foot.pm-lips .pm-progress {background:var(--violet)}
-#pipeline-viz .pm-explain {min-height:3.1em}
-@container (max-width: 680px) {
-  #pipeline-viz .pm-toolbar {gap:7px;margin-bottom:6px}
-  #pipeline-viz .pm-graph {aspect-ratio: 420/235}
-  #pipeline-viz .pm-foot {display:flex;flex-direction:column;gap:4px}
-  #pipeline-viz .pm-explain {min-height:4.65em}
-  #pipeline-viz button {font-size:12px;padding:5px 9px;gap:4px;}
-  #pipeline-viz .pm-actions button {padding:4px 10px}
+@container (max-width:710px){
+ .pm-stage {aspect-ratio:440/441}
+ .pm-scene {margin:4px 0 2px}
+ .pm-toolbar {gap:9px}
+ .pm-steps {width:100%;justify-content:space-between}
+ #pipeline-viz .pm-steps button {flex:1;font-size:13px;padding:5px 3px}
+ #pipeline-viz .pm-tools button,#pipeline-viz .pm-listen {font-size:12px;padding:5px 10px}
+ .pm-transport,.pm-strip {gap:10px}
+ .pm-transport {width:100%}
+ .pm-strip {flex-wrap:wrap;gap:4px}
+ .pm-caption {display:block;padding:9px 0 0}
+ .pm-key {font-size:15px;margin-bottom:4px}
+ .pm-explain {min-height:4.8em}
+ .pm-clock {min-width:0}
+ .pm-tools {width:100%;justify-content:flex-end}
 }
-@container (max-width: 420px) {
-  #pipeline-viz .pm-steps {width:100%;justify-content:space-between}
-  #pipeline-viz .pm-steps button {flex:1;justify-content:center;padding:5px 4px;}
+@container (max-width:475px){
+ #pipeline-viz .pm-steps button span {display:none}
+ .pm-steps {gap:0}
+ #pipeline-viz .pm-steps button {font-size:12px;padding:5px 2px}
 }
-@container (max-width: 330px) {
-  #pipeline-viz .pm-steps span {display:none}
+@media(min-width:961px) and (max-height:855px){
+ .presenting #pipeline-viz .pm-scene {margin:5px 0}
+ .presenting #pipeline-viz .pm-caption {padding-top:8px}
+ .presenting #pipeline-viz .pm-strip {margin-bottom:5px}
+ .presenting #fig-pipeline figcaption {margin-top:6px}
+}
+@container (max-width:710px){
+ .pm-transport {flex:1 0 100%}
+}
+@media(min-width:961px) and (max-height:752px) {
+ .presenting #fig-pipeline h2 {margin-bottom:14px}
+ .presenting #fig-pipeline .pm-scene {width:min(100%,max(790px,calc(310vh - 1270px))); margin:2px auto}
 }
