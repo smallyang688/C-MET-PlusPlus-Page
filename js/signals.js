@@ -163,6 +163,7 @@
     playBtn.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${value?'Pause':'Play'}</span>`;
     if(value)waveFrame=requestAnimationFrame(play);
   }
+  rhythm.playMotion=value=>{cursor=null;time=0;setPlaying(value&&!reduce.matches);drawWave()};
   playBtn.addEventListener('click',()=>{cursor=null;setPlaying(!running);drawWave()});
   function probe(e) {
     if(!wave.axis)return;
@@ -204,7 +205,7 @@
     if(prev===4){dragging=false;cursor=null;wave.tip.hidden=true}
     if(scene===4){
       wave.fit();drawWave();
-      if(!reduce.matches)setPlaying(true);
+      if(!reduce.matches && !document.body.classList.contains('presenting'))setPlaying(true);
     }
   });
 })();

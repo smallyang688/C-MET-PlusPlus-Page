@@ -142,7 +142,7 @@
   $('.step-title').onclick=()=>$('#overview').click();
   $('#overview').onclick=()=>{
     modal('Presentation outline',scenes.map((s,i)=>'<button class="jump '+(i===index?'current':'')+'" data-jump="'+i+'">0'+i+' '+s.dataset.name+'<span>'+s.dataset.time+'</span></button>').join('')+
-    '<p>← → Navigate &nbsp; · &nbsp; 0–8 Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=10" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
+    '<p>← → Navigate &nbsp; · &nbsp; 0–8 Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=19" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
     all('[data-jump]').forEach(b=>b.onclick=()=>go(+b.dataset.jump));
   };
   $('.pm-inputs')?.addEventListener('click',()=>{
@@ -279,6 +279,7 @@
 
 $('#again').onclick=resetFinal;
   function action(){
+    if(window.methodAction?.(index))return;
     switch(index){
       case 0: broadcast.click();break;
       case 1: if(sample.ended||!old.paused)failure.click();else hear.click();break;

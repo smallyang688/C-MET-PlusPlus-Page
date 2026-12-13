@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/signals.css?v=19">
 <link rel="stylesheet" href="css/geometry.css?v=10">
 <link rel="stylesheet" href="css/results.css?v=8">
+<link rel="stylesheet" href="css/methods.css?v=20">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -208,13 +209,22 @@
 </section>
 
 <section class="scene" id="fig-esp" data-name="Speech filtering" data-time="03:00">
-<h2>What if we only hear that tone once?</h2>
+<div class="mx-head"><h2>How does ESP recover a tone from one pair?</h2>
+<div class="seg mx-switch" role="group" aria-label="Choose a figure"><button data-view="method">Method</button><button data-view="result">3D UMAP</button></div></div>
 <div class="copy">
 <p>With one pair, there are no other shifts to average away the effects of speaker and wording. On 1,546 video pairs, cutting C-MET from ten reference pairs to one lowered accuracy from 44.89% to 36.55%, a drop of 8.34 percentage points.</p>
 <aside>In the one-shot evaluation, we sample one target clip and one neutral clip. The baseline in Fig. 1 uses a neutral MEAD recording. Our Mandarin ESP demo uses a precomputed neutral reference.</aside>
 </div>
-<p style="margin-top:1em">Could one reference pair match ten? We trained a filter called <strong>Emotion Subspace Purification (ESP)</strong>. It gives less weight to features that vary across speakers when the emotion stays the same.</p>
-<figure>
+<p style="margin-top:1em">Could one reference pair match ten? We built a filter called <strong>Emotion Subspace Purification (ESP)</strong>. Imagine two people reading the same line angrily. Their voices differ even when their emotion stays the same. Which parts of that difference should reach the face?</p>
+<figure class="mx" id="esp-method" aria-label="How does ESP recover a tone from one pair?">
+<div class="mx-player"></div>
+<figcaption><b>Emotion Subspace Purification</b>Fit once, then filter each new pair. Each grid shows the 1,024 coefficients of one speech vector.</figcaption>
+</figure>
+<p><strong>Learn once.</strong> We grouped 5,373 CREMA-D training clips by emotion. The animation shows two principal axes fitted to the six group means. ESP works in all 1,024 dimensions. A group’s mean shift from neutral helps identify the signal. Deviations around each mean tell us how much voices and wording can vary within an emotion. We also used MEAD and synthetic speech, including extended tones such as sarcasm, to estimate the signal. This step needs no paired faces.</p>
+<p><strong>Apply to one pair.</strong> An unusual neutral recording can tilt the whole direction. With <em>k</em> pairs, we give the training neutral mean a weight of 3 / (3 + <em>k</em>) and the sampled neutral mean the rest. With one pair, that gives 75% and 25%. Our Mandarin demo has no paired neutral clip for ESP, so it uses the training mean alone.</p>
+<p><strong>Filter in parallel.</strong> The Wiener filter uses signal and within-emotion covariance to discount unreliable directions. The second path removes 90% of the component along 96 nuisance directions, orthogonal to 12 emotion directions. It keeps the emotion projection and 15% of the remaining component outside that subspace. Together the two steps retain 1.5% of the original nuisance component before normalization. We normalize each branch, mix 70% of the Wiener direction with 30% of the soft projection and set the length to 11.037, the mean for five MEAD emotions. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/track_a/esp.py">ESP implementation</a></p>
+<p><strong>What changes on held-out clips?</strong> Here are 341 one-shot pairs from 12 speakers. Follow a point as you switch the filter on.</p>
+<figure class="mx-result">
 <div class="viz" id="esp-viz"></div>
 <figcaption><b>Fig. 3</b><span id="esp-caption">Drag to rotate. Select a clip and toggle ESP. Speech distances use 341 unit-length vectors in 1,024 dimensions.</span></figcaption>
 </figure>
@@ -229,30 +239,46 @@
 </section>
 
 <section class="scene" id="fig-prosody" data-name="Speech rhythm" data-time="04:20">
-<h2>Can a face keep time with speech?</h2>
+<div class="mx-head"><h2>Can a face keep time with speech?</h2>
+<div class="seg mx-switch" role="group" aria-label="Choose a figure"><button data-view="method">Method</button><button data-view="result">Results</button></div></div>
 <div class="copy">
 <p>Say “You’re <em>so</em> right!” Your eyebrows might rise on “so.” The baseline holds the emotion direction fixed for the entire line and predicts expressions in five-frame blocks. Motion can jump at the boundaries.</p>
-<aside>Prosody gives the dialogue a second job. Alongside lip motion, it controls the strength of the expression frame by frame.</aside>
+<aside>The reference tells the face what to express. The speaker’s own dialogue tells it when to emphasize that expression.</aside>
 </div>
-<figure>
+<figure class="mx" id="motion-method" aria-label="Can a face keep time with speech?">
+<div class="mx-player"></div>
+<figcaption><b>Motion controls</b>One 65-frame anger clip · Original connector · Ten pairs. First watch coefficient 9, then the full edit length.</figcaption>
+</figure>
+<p><strong>Join the windows.</strong> We run the first five frames twice to initialize the connector’s history. Then each window advances by two frames. That gives three frames in common. We average overlapping predictions with more weight near the center and apply a Gaussian filter to the ten expression changes. The lip and pose tracks stay separate.</p>
+<p><strong>Limit the edit.</strong> First we softly compress unusually long changes from neutral. Then we measure how unusual the resulting expression is using a Mahalanobis distance estimated from 129,530 face frames. The allowed radius adjusts to the speaker’s neutral face. This constraint acts before the speech gate.</p>
+<p><strong>Follow the dialogue.</strong> We combine normalized loudness (72% RMS energy) and variation in the speech band (28%), then smooth and center the signal. At each frame the gate scales the edit by 0.8 to 1.2. In the full evaluation, the overall strength before the limits is 1.00 for motion controls alone and 1.15 for C-MET++. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/eval_full1546.py">Evaluation settings</a></p>
+<p>Now compare the timing on a separate seven-second clip and check whether smoother motion improved recognition across all 1,546 pairs.</p>
+<figure class="mx-result">
 <div class="viz" id="prosody-viz"></div>
 <figcaption><b>Fig. 4</b>Drag the playhead to compare both curves with speech stress in gray. The correlations describe only this 175-frame clip.</figcaption>
 </figure>
-<p>We used speech stress to adjust expression intensity, smoothed the transitions and brought extreme movements closer to those of real faces. The result looked steadier. But when we added just these changes to the baseline, <strong>the emotion became harder to recognize.</strong></p>
+<p>With ten pairs of references, these controls reduced temporal jitter. Yet recognition fell from 44.89% to 39.39%. <strong>Why did a steadier face make the emotion harder to read?</strong></p>
 </section>
 
 <section class="scene" id="fig-autopsy" data-name="Direction" data-time="05:25">
-<h2>What if the direction is wrong?</h2>
+<div class="mx-head"><h2>What if the direction is wrong?</h2>
+<div class="seg mx-switch" role="group" aria-label="Choose a figure"><button data-view="method">Training</button><button data-view="result">Direction</button></div></div>
 <div class="copy">
 <p>Take anger. For each actor, we measured how the face changed from neutral to angry. Then we compared that change with the one C-MET predicted. We expected the model to overshoot. What surprised us was the direction. The two changes were nearly perpendicular on average.</p>
 <aside>Each dot represents one pair of clips. Distance from neutral measures the size of the edit. The angle to the blue line measures how far the model missed the actor’s direction. Zero degrees means perfect alignment.</aside>
 </div>
-<figure>
+<figure class="mx-result">
 <div class="viz" id="geometry-viz"></div>
 <figcaption><b>Fig. 5</b>One dot per clip pair. Distance from neutral shows edit strength. At 0°, the direction matches the actor’s.</figcaption>
 </figure>
-<p>A shorter edit brings the face closer to neutral. It can still miss the expression we want. We fine-tuned the connector on the most expressive 35% of the actors’ frames to teach it both direction and magnitude.</p>
-<p>Our training examples covered only basic emotions. Would the model forget how to tease? We froze the original model as a teacher. For references such as sarcasm and empathy, we trained the new connector to preserve the teacher’s expression direction. This is <strong>knowledge distillation</strong>.</p>
+<p>A shorter edit brings the face closer to neutral. It can still miss the expression we want. We fine-tuned the connector on 1,499 training pairs to teach it both direction and magnitude.</p>
+<figure class="mx" id="training-method" aria-label="What if the direction is wrong?">
+<div class="mx-player"></div>
+<figcaption><b>Connector fine-tuning</b>Training only. We update the connector and keep the speech encoder, teacher and renderer frozen.</figcaption>
+</figure>
+<p><strong>Give the connector a clearer target.</strong> A long pause can dilute a strong expression. We select the 35% of frames farthest from the actor’s mean neutral face and average their changes. For a class prototype, we average the stronger half of the training pairs in that emotion. We blend 65% of the actor’s change with 35% of the prototype and multiply by 1.25. This ten-dimensional target guides training. At inference we need no emotional take from the actor.</p>
+<p>We train the connector to match the target’s direction, size and individual coefficients. Additional losses reward recognizable emotions, smooth frame-to-frame changes and expressions in a plausible range.</p>
+<p>Our paired faces covered only basic emotions. Would the model forget how to tease? We froze the original model as a teacher. For references such as sarcasm and empathy, we trained the new connector to preserve the teacher’s expression direction. Both connectors receive the same speech direction and five source frames with zero history. We train the student to match the teacher’s direction and 90% of its residual. This is <strong>knowledge distillation</strong>. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/train_cmetpp_b3.py">Training code</a></p>
 <figure class="extra">
 <div class="viz" id="retention"></div>
 <figcaption><b>Fig. 5a</b>We estimated expression changes on 40 neutral faces. Pick a tone to compare its cosine similarity to seven basic expressions before and after fine-tuning. Several scores can be high at once. They do not sum to one.</figcaption>
@@ -301,7 +327,7 @@
 <blockquote>“This group did such a thorough job. I’m tempted to give them full marks!”</blockquote>
 <div class="ab-buttons"><button class="pill" data-clip="0"><svg class="ic"><use href="#i-play"/></svg>Play A</button><button class="pill" data-clip="1"><svg class="ic"><use href="#i-play"/></svg>Play B</button></div>
 <button id="reveal" aria-expanded="false">Reveal the expressions <svg class="ic"><use href="#i-next"/></svg></button>
-<div id="answer" hidden><p><b>A</b>60% charisma + 40% happiness</p><p><b>B</b>Sarcasm</p><strong>Same recording. Only the expression changed.</strong><button id="again"><svg class="ic"><use href="#i-replay"/></svg>Try again</button></div>
+<div id="answer" hidden><p><b>A</b>60% charisma + 40% happiness</p><p class="mx-slerp">SLERP moves 40% of the way along the arc from charisma to happiness in speech space.</p><p><b>B</b>Sarcasm</p><strong>Same recording. Only the expression changed.</strong><button id="again"><svg class="ic"><use href="#i-replay"/></svg>Try again</button></div>
 </div>
 <div class="film"><video id="final-clip" playsinline preload="metadata" poster="assets/avatars/doubao.png" src="assets/video/slerp_doubao_charisma_happy.mp4"></video><div id="ab-tag">A / B</div><div class="film-progress"></div></div>
 </div>
@@ -413,11 +439,13 @@
 <script src="js/pipeline.js?v=17"></script>
 <script src="js/esp-distances.js?v=19"></script>
 <script src="js/umap3d.js?v=19"></script>
-<script src="js/signals.js?v=18"></script>
+<script src="js/signals.js?v=20"></script>
 <script src="js/direction-data.js?v=10"></script>
 <script src="js/geometry.js?v=10"></script>
 <script src="js/results.js?v=8"></script>
 <script src="js/experiments.js?v=8"></script>
-<script src="js/deck.js?v=17"></script>
+<script src="js/method-data.js?v=20"></script>
+<script src="js/methods.js?v=20"></script>
+<script src="js/deck.js?v=20"></script>
 </body>
 </html>
