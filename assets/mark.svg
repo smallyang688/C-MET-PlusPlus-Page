@@ -1,2 +1,2 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<defs><linearGradient id="w" x2="1" y2=".15"><stop stop-color="#57fff2"/><stop offset=".5" stop-color="#4cddd9"/><stop offset="1" stop-color="#bea5ff"/></linearGradient></defs><path d="M3 18v6M8.6 13v15M14.3 6v24M20 10v25M25.7 4v24M31.4 12v12M37 16v4" stroke="url(#w)" stroke-width="3.5" stroke-linecap="round"/></svg>
+<defs><linearGradient id="w" x2="1" y2=".15"><stop stop-color="#236cc7"/><stop offset=".5" stop-color="#446cca"/><stop offset="1" stop-color="#7856bd"/></linearGradient></defs><path d="M3 18v6M8.6 13v15M14.3 6v24M20 10v25M25.7 4v24M31.4 12v12M37 16v4" stroke="url(#w)" stroke-width="3.5" stroke-linecap="round"/></svg>

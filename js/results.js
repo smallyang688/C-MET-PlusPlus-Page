@@ -13,6 +13,7 @@
   const signed = val => (val > 0 ? '+' : '−') + f(Math.abs(val));
   const colour = isOurs => isOurs ? 'res-ours' : 'res-old';
 
+  let reference = 10;
   function overall() {
     const rows = [
       [orig1, 'C-MET', 1], [orig10, 'C-MET', 10],
@@ -21,9 +22,9 @@
     // Grid extends to 60% to give each row an identical, zero-based scale.
     const max = Math.ceil(Math.max(...rows.map(([m])=>m.Acc_emo_overall))/20)*20;
     return `<div class="res-overall">
-      <div class="res-bars">
+      <div class="res-bars" data-max="${max}" style="--base:${orig10.Acc_emo_overall/max*100}%">
         ${rows.map(([m,label,shots],i) => `
-          <div class="res-row ${colour(i>=2)}">
+          <div data-row="${i}" class="res-row ${colour(i>=2)}">
             <div>${label}<span>${shots}-shot</span></div>
             <div class="res-lane"><div class="res-fill" style="width:${m.Acc_emo_overall/max*100}%;--i:${i}"></div></div>
             <strong>${f(m.Acc_emo_overall)}%</strong>
@@ -31,11 +32,27 @@
         <div class="res-scale">${[0,1,2,3].map(i=>'<span>'+f(max*i/3,0)+'%</span>').join('')}</div>
       </div>
       <div class="res-insight">
-        <div>C-MET++　/　1-shot</div>
-        <strong>${f(ours1.Acc_emo_overall)}<small>%</small></strong>
-        <div>比原版 10-shot 高 <b>${f(ours1.Acc_emo_overall-orig10.Acc_emo_overall)}</b> 个百分点</div>
+        <strong>只用一条目标参考</strong>
+        <div class="res-sub">比较 C-MET++ 1-shot 与原版</div>
+        <div class="res-toggle" role="group" aria-label="选择原版的参考数">
+          <button type="button" data-base="1">1-shot</button><button type="button" data-base="10">10-shot</button>
+        </div>
+        <div class="res-equation" aria-live="polite"></div>
+        <div class="res-sub">虚线标出所选原版的准确率。</div>
       </div>
     </div>`;
+  }
+
+  function compare(n) {
+    reference = n;
+    const base = n===1 ? orig1 : orig10;
+    const rate = base.Acc_emo_overall;
+    const ours = ours1.Acc_emo_overall;
+    const bars = body.querySelector('.res-bars');
+    bars.style.setProperty('--base', (rate / +bars.dataset.max * 100) + '%');
+    body.querySelectorAll('[data-base]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.base === n));
+    body.querySelectorAll('[data-row]').forEach(row => row.classList.toggle('res-mark', +row.dataset.row === (n===1?0:1) || row.dataset.row==='2'));
+    body.querySelector('.res-equation').innerHTML = `<span>${f(ours)}%</span> − ${f(rate)}%<br><b>${signed(ours-rate)}</b> 个百分点`;
   }
 
   function emotions() {
@@ -93,8 +110,17 @@
     buttons.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.mode === mode));
     body.innerHTML = views[mode]();
     root.dataset.mode = mode;
+    if(mode==='score') {
+      compare(reference);
+      body.querySelectorAll('[data-base]').forEach(b=>b.addEventListener('click',()=>compare(+b.dataset.base)));
+    }
   }
   buttons.forEach(btn=>btn.addEventListener('click',()=>show(btn.dataset.mode)));
-  document.addEventListener('scenechange',e=>{if(e.detail.index===6)show('score')});
+  let visited = false;
+  document.addEventListener('scenechange',e=>{
+    if(e.detail.index!==6 || visited) return;
+    visited = true;
+    if (root.dataset.mode !== 'table') show(root.dataset.mode);
+  });
   show('score');
 })();

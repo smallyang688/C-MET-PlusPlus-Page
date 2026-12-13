@@ -1,36 +1,36 @@
 # C-MET++ · 一句话的语气，能借给另一张脸吗？
 
-[打开八幕演示](https://smallyang688.github.io/C-MET-PlusPlus-Page/) · [补充实验与课堂互动](https://smallyang688.github.io/C-MET-PlusPlus-Page/appendix.html) · [研究代码和实验结果](https://github.com/smallyang688/C-MET-PlusPlus) · [原版 C-MET](https://github.com/ChanHyeok-Choi/C-MET)
+[交互文章](https://smallyang688.github.io/C-MET-PlusPlus-Page/) · [课堂演示](https://smallyang688.github.io/C-MET-PlusPlus-Page/?present=1) · [补充实验与六角色画廊](https://smallyang688.github.io/C-MET-PlusPlus-Page/appendix.html) · [研究代码与数据](https://github.com/smallyang688/C-MET-PlusPlus)
 
-一段 1.5 秒的语音能给另一张脸带来怎样的表情？这份《多模态学习》课程展示用八幕动画、实测数据和预渲染视频，讲述从声音提纯到表情迁移的实验过程。
+从一道模仿高考英语听力的随堂测验开始，跟踪 1.5 秒的参考语音怎样影响另一张脸的表情。默认是可滚动的文章。课堂演示只展示主线，按 9 分 25 秒安排，留出 35 秒机动时间。文章的版式和分步交互参考了 [How Many Bits Does Each Layer Need?](https://wang-yinxi.github.io/genai/)。
 
-## 演讲操作
+## 课堂操作
 
-按 **F** 切换全屏，**← / →** 切换章节，**1–8** 直达各幕，**M** 查看目录。按 **空格** 操作当前演示，也可以直接点屏幕上的按钮。
+按 **P** 切换文章和演示，**F** 全屏，**← / →** 翻页，**0–8** 直达各节，**M** 打开目录，**Esc** 关闭弹窗。按 **空格** 操作当前图表或音视频。现场先确认教室音箱能播放铃声。
 
-| 时间 | 章节 | 舞台操作 |
+| 时间 | 环节 | 操作 |
 | --- | --- | --- |
-| 00:00 | 开场 | 播放语音，再看原版视频。首次播放约 4 秒自动暂停，按 → 直接切换 |
-| 00:50 | 跨模态映射 | 分别追踪表情、口型通路，最后看两路合成 |
-| 02:10 | 语音提纯 | 开启 ESP，比较 UMAP 分布和 300 对开发样本的识别结果 |
-| 04:05 | 韵律门控 | 拖动时间线，查看重音与表情变化 |
-| 05:10 | 方向校准 | 依次查看原始预测、缩短、转向三个阶段 |
-| 06:30 | 实验结果 | 查看 1,546 对全量结果，切换分情绪比较和完整表格 |
-| 07:35 | 回到豆包 | 播放左右同步对照，视频结束会停下 |
-| 08:30 | 满分实验 | 依次播放 A、B，再揭晓两段的表情设置 |
+| 00:00 | 0　听力测验 | 按空格播放课堂版，等助教报字母后按 A、B、C 或 D。反馈播完按 → |
+| 00:58 | 1　语气样例 | 空格播放 1.5 秒原声，再按一次看原版，约 4 秒自动暂停 |
+| 01:40 | 2　两路声音 | 四步自动播放。空格进入下一步并停留 |
+| 02:45 | 3　语音提纯 | 点选语音，空格开关 ESP，追踪同一个点 |
+| 04:20 | 4　重音与表情 | 空格暂停，拖动时间轴，比较同一帧的重音和表情 |
+| 05:25 | 5　表情方向 | 空格两次，先缩短再转向 |
+| 06:40 | 6　全量评测 | 空格切到分情绪结果，再按进入完整表格 |
+| 07:45 | 7　再看豆包 | 空格播放同步对比，全长约 9 秒 |
+| 08:40 | 8　满分实验 | 依次播放 A、B，等每段播完再按空格，第三次揭晓表情 |
 
-演示中的人物台词、合成语音和编辑视频仅用于课程展示，不代表相关人物的真实发言或立场。原始素材权利归各自权利人所有。
+## 素材与数据
 
-## 数据与可视化
+- 听力课堂版从 75.97 秒原版剪至 37.20 秒，两版都可播放。老师的克隆语音经授权使用。人物台词、合成语音和编辑视频仅用于课程展示，不代表相关人物的真实发言或立场。素材权利归各自权利人所有。
+- 开场声谱使用对应 WAV 的 24 kHz 采样，512 点 Hann 窗，步长 10 ms，按时间和频带汇总到 224 × 26 格。人脸开合跟随音量。开场与图 2 使用 [MediaPipe 标准人脸](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj) 顶点与三角面，见 [Apache 2.0 授权](assets/mediapipe-LICENSE.txt)。动态网格用于解释原理。人物视频均为预渲染素材。
+- 图 3 使用 341 条语音的两组独立 UMAP 坐标，插值动画用于追踪样本。开发集 1-shot 计数来自[原版](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/cmet_1shot/summary.json)和[仅加 ESP](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/trackA_1shot/summary.json)。图 3a 来自[特征稳定性实验](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/track_a/artifacts/shot_curve_feature.json)。
+- 图 4 使用单段 175 帧曲线，旁边另列全量 10-shot 实验。图 5 的初始箭头按实测 86.7° 和幅度比绘制，后两步解释原理。图 5a 使用 40 张中性脸的表情方向分析。
+- 图 6 读取 [CREMA-D 全量评测](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json)，各设置都用 EDTalk。开发集 300 对来自同一测试表。训练对和 ESP 拟合按片段排除测试数据，说话人可能重叠，表情范围统计用到测试片段，参考从完整音频池抽取。图 7 的新版还换用 LivePortrait，展示整套系统的效果。
+- 项目基于 [C-MET](https://github.com/ChanHyeok-Choi/C-MET)。字体授权见 [assets/fonts/licenses](assets/fonts/licenses)。
 
-- 第 1、2 幕使用 [MediaPipe canonical face model](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj) 的几何数据，按 [Apache 2.0](assets/mediapipe-LICENSE.txt) 提供。原 OBJ 转为零起点三角面与顶点，去除纹理坐标，代码在运行时细分网格。动态人脸为原理示意。
-- 第 3 幕使用 341 个实际样本的两组独立 UMAP 坐标，插值动画帮助追踪同一条语音。开发集计数出自 [原版](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/cmet_1shot/summary.json) 与 [仅加 ESP](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/trackA_1shot/summary.json) 的 1-shot 结果。
-- 第 4 幕的 175 帧曲线来自单个示例。第 5 幕按原版的 86.7° 和幅度比绘制，后两步箭头用于解释原理。开发集和全量数据分开展示。
-- 第 6 幕读取 [全量评测数据](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json)。第 7 幕的新版还使用了 LivePortrait，展示整套系统的效果。
-- 字体授权文件见 [assets/fonts/licenses](assets/fonts/licenses)。
+## 离线与部署
 
-## 本地预览与部署
+下载并解压整个仓库，直接打开 `index.html` 即可。也可运行 `python3 -m http.server 8000 --bind 127.0.0.1` 后访问 [本地演示](http://localhost:8000/?present=1)。无需构建或 GPU，音视频、字体和数据都在本地。
 
-下载并解压整个仓库，直接打开 `index.html` 即可离线演示。也可以运行 `python3 -m http.server 8000 --bind 127.0.0.1` 并访问 [localhost:8000](http://localhost:8000/)。无需构建或 GPU，音视频、字体、数据都在本地。
-
-GitHub Pages 从 `main` 根目录发布。入口为 `index.html`，补充内容在 `appendix.html`。保持 `assets/`、`css/` 和 `js/` 的相对路径。原始实验数据由 `js/data.js` 提供。
+GitHub Pages 从 `main` 根目录发布。保留 `assets/`、`css/` 和 `js/` 相对路径，补充实验入口是 `appendix.html`。

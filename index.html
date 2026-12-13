@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#060910">
+<meta name="theme-color" content="#ffffff">
 <title>C-MET++ · 一句话的语气，能借给另一张脸吗？</title>
-<meta name="description" content="从一段 1.5 秒的语音出发，跟随八幕交互演示，探索说话人脸的跨模态情绪编辑。">
-<link rel="icon" href="assets/mark.svg">
-<link rel="stylesheet" href="css/deck.css">
-<link rel="stylesheet" href="css/pipeline.css">
-<link rel="stylesheet" href="css/signals.css">
-<link rel="stylesheet" href="css/geometry.css">
-<link rel="stylesheet" href="css/results.css">
+<meta name="description" content="从一道课堂听力题开始，用交互实验探索一句话的语气如何变成另一张脸上的表情。">
+<link rel="icon" href="assets/mark.svg?v=4">
+<link rel="stylesheet" href="css/deck.css?v=4">
+<link rel="stylesheet" href="css/experiments.css?v=4">
+<link rel="stylesheet" href="css/pipeline.css?v=4">
+<link rel="stylesheet" href="css/signals.css?v=4">
+<link rel="stylesheet" href="css/geometry.css?v=4">
+<link rel="stylesheet" href="css/results.css?v=4">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -29,101 +30,214 @@
 <symbol viewBox="0 0 24 24" id="i-book"><path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zm9 1v14"/></symbol>
 </svg>
 <header class="chrome">
-<a href="#fig-justin-1shot" class="brand" aria-label="C-MET++ 首页"><img src="assets/mark.svg" alt="">C-MET<span>++</span></a>
-<div class="course">多模态学习<span>课程项目</span></div>
-<div class="tools">
-<a href="appendix.html" target="_blank" rel="noopener" class="more" title="原版完整展示、新窗口打开">补充实验 <svg class="ic"><use href="#i-ext"/></svg></a>
-<a href="https://github.com/smallyang688/C-MET-PlusPlus" target="_blank" rel="noopener" class="github" aria-label="GitHub 研究代码" title="研究代码"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 .75a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.55v-2.2c-3.2.69-3.88-1.35-3.88-1.35-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.35.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.71 0-1.26.45-2.29 1.19-3.1-.12-.3-.51-1.48.11-3.07 0 0 .97-.31 3.17 1.18A11 11 0 0 1 12 6.18c.98 0 1.96.13 2.88.38 2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.24 2.77.12 3.07a4.5 4.5 0 0 1 1.19 3.1c0 4.44-2.7 5.41-5.27 5.7.41.36.78 1.07.78 2.16v3.2c0 .3.2.66.79.55A11.5 11.5 0 0 0 12 .75Z"/></svg></a>
-<button class="icon-btn" id="fullscreen" aria-label="全屏演示" title="全屏演示 · F"><svg class="ic"><use href="#i-expand"/></svg></button>
-<button class="icon-btn" id="overview" aria-label="章节目录" title="章节目录 · M"><svg class="ic"><use href="#i-menu"/></svg></button>
-</div>
+<a href="#fig-act0-exam" class="brand" aria-label="C-MET++ 首页">C-MET<span>++</span></a>
+<nav class="tools" aria-label="网页选项">
+<a href="https://github.com/smallyang688/C-MET-PlusPlus" rel="noopener" target="_blank" class="offsite">研究代码 <svg class="ic"><use href="#i-ext"/></svg></a>
+<a href="appendix.html" rel="noopener" target="_blank" class="offsite">补充实验 <svg class="ic"><use href="#i-ext"/></svg></a>
+<button id="theme" title="切换明暗主题" aria-label="切换明暗主题" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 3.2a8.8 8.8 0 0 0 0 17.6Z" fill="currentColor"/></svg></button>
+<button id="fullscreen" aria-label="全屏" title="全屏 · F"><svg class="ic"><use href="#i-expand"/></svg></button>
+<button id="overview" aria-label="章节目录" title="章节目录 · M"><svg class="ic"><use href="#i-menu"/></svg></button>
+<button class="pill" id="present" aria-pressed="false" title="切换演示和阅读模式 · P"><svg class="ic"><use href="#i-play"/></svg><span>课堂演示</span></button>
+</nav>
 </header>
 <main id="deck">
-<section class="scene first" id="fig-justin-1shot" data-name="开场" data-time="00:00" aria-labelledby="title">
-<canvas id="portrait" aria-hidden="true"></canvas>
-<div class="intro">
-<div class="eyebrow"><i></i> CROSS-MODAL EMOTION TRANSFER</div>
-<h1 id="title">一句话的语气，<br>能借给<span>另一张脸</span>吗？</h1>
-<p>只听这 1.5 秒，你觉得他是在夸你，还是在逗你？</p>
-<div class="audio-sample">
-<audio id="sample" preload="auto" src="assets/audio/justin_duile_1shot.wav"></audio>
-<button id="hear" aria-label="播放 1.5 秒原声">
-<span class="play-dot"><svg class="ic"><use href="#i-play"/></svg></span>
-<span class="track-info"><span class="track-text">“哦～你讲得太对了！”</span><span id="peaks" aria-hidden="true"></span></span>
-<span class="duration">1.50 s</span></button>
-<button id="failure"><svg class="ic"><use href="#i-film"/></svg>看原版效果</button>
+<section class="scene first" id="fig-act0-exam" data-name="听力测验" data-time="00:00" aria-labelledby="title">
+<div class="headline">
+<h1 id="title"><span>一句话的语气，</span><wbr><span>能借给另一张脸吗？</span></h1>
+<p><span>让一个人说自己的台词，</span><wbr><span>却在脸上流露出另一个人的语气。</span></p>
+<div class="byline">C-MET++ <i></i> 多模态学习课程项目 <i></i> 2026 年 12 月</div>
+</div>
+<div class="exam">
+<div class="broadcast">
+<div class="track">
+  <div class="exam-top"><strong>多模态学习 · 随堂听力测验</strong>
+  <div class="seg" id="length" role="group" aria-label="选择听力长度"><button aria-pressed="true">课堂版 37″</button><button aria-pressed="false">完整版 76″</button></div></div>
+  <div id="score">
+    <canvas id="signal" aria-hidden="true"></canvas>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="听力播放进度">
+  </div>
+  <audio id="exam-audio" preload="auto" src="assets/audio/exam-short.wav"></audio>
+  <div class="play-row"><button class="pill solid" id="broadcast"><svg class="ic"><use href="#i-play"/></svg><span>开始听力</span></button>
+  <output id="clock">0:00 / 0:37</output>
+  <span id="subtitle">请听录音，选出正确答案。</span></div>
+</div>
+<div class="bust"><canvas id="portrait" aria-label="通用人脸网格，嘴部开合随音量变化，仅作示意"></canvas></div>
+</div>
+<div class="quiz">
+<div class="question"><span>第 1 题</span><strong>想只把语气迁到脸上，哪条路线负责分离跨模态共享信息与各模态私有信息？</strong></div>
+<div id="options" role="group" aria-label="听力题选项">
+<button><kbd>A</kbd>Fusion <span>融合</span></button>
+<button><kbd>B</kbd>Coordination <span>协调</span></button>
+<button><kbd>C</kbd>Fission <span>分解</span></button>
+<button><kbd>D</kbd>让 MLP 自己猜</button>
+</div>
+<div class="quiz-status"><span id="exam-status" role="status">听力使用经授权克隆的老师声音，角色反馈为预制合成视频。右图仅示意音量与嘴部开合。</span><button id="restart" hidden><svg class="ic"><use href="#i-replay"/></svg>重新作答</button></div>
 </div>
 </div>
 </section>
-<section class="scene" id="fig-pipeline" data-name="跨模态映射" data-time="00:50" hidden>
-<div class="scene-title"><div class="eyebrow"><i></i> C-MET　/　ARCHITECTURE</div><h2>两路声音，<em>分别控制什么？</em></h2></div>
+
+<div class="layout">
+<nav aria-label="目录" class="contents"><div id="steps"></div></nav>
+<article>
+<section class="scene" id="fig-justin-1shot" data-name="一句话的语气" data-time="00:58">
+<h2>他是在夸你，还是在逗你？</h2>
+<div class="copy">
+<p>先听下面这句话。光看文字，“你讲得太对了”当然是句好话。加上开头那个拖长的“哦”，好像就没那么确定了。</p>
+<aside>这里的「借」有两个条件。豆包要保留自己的声音和口型，参考者说的话也不能出现在她的台词里。</aside>
+</div>
+<figure>
+<div class="viz specimen">
+  <div class="listen-copy">
+  <div class="small-label">参考语音　/　1.50 s</div>
+  <blockquote>“哦～你讲得太对了！”</blockquote>
+  <audio id="sample" preload="auto" src="assets/audio/justin_duile_1shot.wav"></audio>
+  <button id="hear" aria-label="播放或暂停 1.5 秒参考语音"><span class="play-dot"><svg class="ic"><use href="#i-play"/></svg></span><span id="peaks" aria-hidden="true"></span></button>
+  <p>换一句台词，换一张脸。<br>还看得出刚才那点微妙的语气吗？</p>
+  <button class="pill" id="failure"><svg class="ic"><use href="#i-play"/></svg><span>播放原版效果</span></button>
+  </div>
+  <div class="film cover"><button id="before" aria-label="从原始形象切换到原版 C-MET 视频"><img alt="豆包原始形象" src="assets/avatars/doubao.png"><span>豆包 · 原始形象</span></button><video id="old-clip" playsinline preload="metadata" controls poster="assets/video/demo_justin1shot_doubao_vanilla_fail_poster.jpg" src="assets/video/demo_justin1shot_doubao_vanilla_fail.mp4"></video></div>
+</div>
+<figcaption><b>图 1</b>原版 C-MET 只用一句目标语音，直接用 EDTalk 驱动豆包。留意她的嘴角和下巴。首次播放约四秒后暂停，可继续播放。</figcaption>
+</figure>
+<p>原版连下巴的轮廓都没稳住。要知道哪里出了问题，我们得先弄清楚，一句话是怎么走到这张脸上的。</p>
+</section>
+
+<section class="scene" id="fig-pipeline" data-name="两路声音" data-time="01:40">
+<h2>两路声音，分别控制什么？</h2>
+<div class="copy">
+<p>在 <a href="https://github.com/ChanHyeok-Choi/C-MET" target="_blank" rel="noopener">C-MET</a> 里，<strong class="blue">参考语音</strong>告诉模型表情该往哪个方向变，<strong class="violet">视频原声</strong>决定每一帧的嘴型。我们把目标语音和中性语音分别编码，做一次减法，得到声音里的情绪方向。</p>
+<aside>课上讲的分解（Fission）在这里有个直观例子。EDTalk 把脸拆成身份、姿态、口型和表情，我们只改最后一项。</aside>
+</div>
+<figure>
 <div class="viz" id="pipeline-viz"></div>
+<figcaption><b>图 2</b>连接器把 1,024 维语音差向量映射为 10 维表情增量。沿两种颜色追踪信号，观察它们在哪里汇合。网格与向量是原理示意。</figcaption>
+</figure>
+<p>这样一来，我们可以先不决定那句话该叫“开心”还是“讽刺”。但有个麻烦。原版常把好几句参考取平均，抵消音色和台词的影响。要是刚才的语气只出现了一次呢？</p>
 </section>
-<section class="scene" id="fig-esp" data-name="语音提纯" data-time="02:10" hidden>
-<div class="scene-title"><div class="eyebrow"><i></i> 1-SHOT　/　EMOTION SUBSPACE PURIFICATION</div><h2>只听一句，怎样<em>提取语气？</em></h2></div>
+
+<section class="scene" id="fig-esp" data-name="语音提纯" data-time="02:45">
+<h2>只听一句，怎样把语气提出来？</h2>
+<div class="copy">
+<p>总不能请一个人把刚才那句特别自然的话，再自然地说十遍。我们训练了一个情绪滤波器 <strong>ESP</strong>。如果情绪没变，一个特征却总跟着说话人变，提取情绪时就少信它一点。</p>
+<aside>一条参考称为 1-shot。真人评测里，每次分别取一条目标情绪语音和一条中性语音。中文示例使用预先估计的中性基准。</aside>
+</div>
+<figure>
 <div class="viz" id="esp-viz"></div>
+<figcaption><b>图 3</b>切换 ESP，跟踪同一条语音落在哪里。两幅 UMAP 各自降维，点移动的路径只为方便对照。右侧的视频结果来自 300 对开发样本。</figcaption>
+</figure>
+<p>我们还做了个小实验。每一类情绪都抽 200 次参考语音，从一句加到十句，看它们指向的方向，和这一类所有语音的平均方向有多接近。</p>
+<figure class="extra">
+<div class="viz" id="stability"></div>
+<figcaption><b>图 3a</b>拖动参考条数，比较与类平均方向的余弦相似度。越接近 1，方向越一致。每个点汇总五类情绪的 1,000 次抽样。用于计算类平均的语音池包含抽中的样本。</figcaption>
+</figure>
+<p>只用一句时，提纯后的平均相似度从 0.865 升到了 0.949。可最后交给观众看的是一张脸。在 300 对开发样本里，单加 ESP 后，视频分类器从认对 109 条变成了 113 条。<strong>只多了四条。从声音到脸，中间丢了什么？</strong></p>
 </section>
-<section class="scene" id="fig-prosody" data-name="韵律门控" data-time="04:05" hidden>
-<div class="scene-title"><div class="eyebrow"><i></i> TEMPORAL MODELING　/　PROSODY</div><h2>让表情跟着<em>重音</em>起伏</h2></div>
+
+<section class="scene" id="fig-prosody" data-name="重音与表情" data-time="04:20">
+<h2>表情跟得上说话的节奏吗？</h2>
+<div class="copy">
+<p>试着说一遍“你讲得太——对了”。说到“太”，眉毛也许会跟着抬一下。原版给整句话一个固定的情绪方向，每五帧分块预测，块与块之间容易抖。</p>
+<aside>韵律门控让视频原声多了一项任务。它既控制口型，又像调音量一样，逐帧调节表情强弱。</aside>
+</div>
+<figure>
 <div class="viz" id="prosody-viz"></div>
+<figcaption><b>图 4</b>沿同一时间轴移动读数线。对照灰色的重音信号，观察上下两条曲线在何时到达峰值。单段相关系数只描述这 175 帧。</figcaption>
+</figure>
+<p>我们用重音调节表情强度，平滑相邻片段，再把过大的动作往真人常见的范围里收。画面确实稳了。可把这一组处理单独加到原版上，<strong>情绪反而更难认了。</strong></p>
 </section>
-<section class="scene" id="fig-autopsy" data-name="方向校准" data-time="05:10" hidden>
-<div class="scene-title"><div class="eyebrow"><i></i> EXPRESSION SPACE　/　ALIGNMENT</div><h2>画面更稳了，<span>为什么<em>情绪更难认？</em></span></h2></div>
+
+<section class="scene" id="fig-autopsy" data-name="表情方向" data-time="05:25">
+<h2>为什么越修越像一张中性脸？</h2>
+<div class="copy">
+<p>拿愤怒做例子。从中性脸出发，把演员生气时的变化和模型预测的变化各画成一根箭头。我们以为模型只是用力过猛，结果两根箭头几乎成了直角。</p>
+<aside>箭头的长度表示表情变化幅度，夹角表示方向偏差。原版预测幅度为 4.58，真实变化为 2.12，相差约 2.2 倍。</aside>
+</div>
+<figure>
 <div class="viz" id="geometry-viz"></div>
+<figcaption><b>图 5</b>先缩短，再转向。初始夹角和幅度来自愤怒样本的统计，后两步箭头示意两种修正。旁边的准确率来自 300 对开发样本的 10-shot 实验。</figcaption>
+</figure>
+<p>沿错误方向缩短，脸只会更接近中性。于是我们只微调中间的连接器，挑演员表情最明显的前 35% 帧，让它同时学方向和幅度。</p>
+<p>可训练素材只有几种基本情绪，练完会不会忘了那点调侃？我们把原版冻结下来当老师。遇到讽刺、共情这类参考，就要求新模型尽量保留老师的表情方向。这一步叫<strong>知识蒸馏</strong>。</p>
+<figure class="extra">
+<div class="viz" id="retention"></div>
+<figcaption><b>图 5a</b>从 40 张中性脸上估计表情变化。选一种语气，对照微调前后它与七种基本表情的余弦相似度。它们可以同时很高，不能相加当作概率。</figcaption>
+</figure>
 </section>
-<section class="scene" id="full1546TableWrap" data-name="实验结果" data-time="06:30" hidden>
-<div class="scene-title"><div class="eyebrow"><i></i> CREMA-D　/　N = 1,546</div><h2>一条参考，能追上<em>十条</em>吗？</h2></div>
+
+<section class="scene" id="full1546TableWrap" data-name="全量评测" data-time="06:40">
+<h2>一条参考，能追上原来的十条吗？</h2>
+<div class="copy">
+<p>在 CREMA-D 的 1,546 对样本上，我们让同一个分类器看生成的人脸，判断能不能认出目标情绪。为公平比较，这一次所有方法都用 EDTalk 渲染。</p>
+<aside>这个分数只回答五种基本情绪好不好认。真实目标视频在同一分类器上的准确率为 82.92%。</aside>
+</div>
+<figure>
 <div class="viz results">
 <div class="result-head"><div class="mode" id="result-modes"><button data-mode="score" aria-pressed="true">总体准确率</button><button data-mode="class">分情绪对比</button><button data-mode="table">完整数据</button></div><span>Emotion-FAN · 五分类自动评测</span></div>
 <div id="results-body"></div>
 <div class="result-foot">统一使用 EDTalk 渲染。1-shot 表示目标与中性参考各一条。<button id="method">评测说明 <svg class="ic"><use href="#i-ext"/></svg></button></div>
 </div>
+<figcaption><b>图 6</b>C-MET++ 用一条参考达到 50.19%，比原版用十条的 44.89% 高 5.30 个百分点。切换比较基准，或按情绪查看差异。</figcaption>
+</figure>
+<p>两边都用十条时，完整版到了 54.01%。不过恐惧从 34.65% 降到了 19.76%。至于“你讲得太对了”到底像不像调侃，这五类里没有答案。我们还是回到那张脸上看。</p>
 </section>
-<section class="scene" id="fig-doubao-payoff" data-name="回到豆包" data-time="07:35" hidden>
-<div class="scene-title"><div class="eyebrow"><i></i> SYSTEM DEMO　/　ONE-SHOT TRANSFER</div><h2>还记得开场的<em>那张脸</em>吗？</h2></div>
+
+<section class="scene" id="fig-doubao-payoff" data-name="再看豆包" data-time="07:45">
+<h2>还记得开头那个下巴吗？</h2>
+<p>豆包和真人的脸型差得远。我们让一张标准人脸先演一遍，再用 LivePortrait 把动作迁移到她脸上。按下播放，看两边的嘴角和眉眼。</p>
+<figure>
 <div class="viz payoff">
 <div class="compare-player">
 <video id="pair" preload="metadata" playsinline poster="assets/video/compare_justin1shot_doubao_sidebyside_poster.jpg" src="assets/video/compare_justin1shot_doubao_sidebyside.mp4"></video>
 <button class="play-dot overlay" aria-label="播放同屏对比"><svg class="ic"><use href="#i-play"/></svg></button>
-<div class="timeline"><button class="toggle" aria-label="播放或暂停"><svg class="ic"><use href="#i-play"/></svg></button><input type="range" min="0" max="1000" value="0" aria-label="进度"><output>0:00 / 0:09</output></div>
+<div class="timeline"><button class="toggle" aria-label="播放或暂停"><svg class="ic"><use href="#i-play"/></svg></button><input type="range" min="0" max="1000" value="0" aria-label="对照视频进度"><output>0:00 / 0:09</output></div>
 </div>
-<div class="payoff-copy">
-<span class="mini">同一句台词 · 同一条声轨</span>
-<h3>从语气到表情</h3>
-<div class="route base"><b>原版 C-MET</b><p>单条参考直接驱动 EDTalk</p></div>
-<div class="route plus"><b>C-MET++</b><p>提纯语气，让标准人脸先演一遍，再由 LivePortrait 把动作迁移到豆包脸上。</p></div>
-<small>AI 合成演示 · 两侧渲染器不同，展示整套系统的效果。</small>
+<div class="routes"><div><b>原版 C-MET</b><span>单条参考直接驱动 EDTalk</span></div><div><b class="blue">C-MET++</b><span>语音提纯 · 替身表演 · LivePortrait 迁移</span></div></div>
 </div>
-</div>
+<figcaption><b>图 7</b>同一句台词，同一条声轨。两侧连渲染器也换了，画质差异反映的是整套系统的变化。视频为预渲染的合成演示。</figcaption>
+</figure>
 </section>
-<section class="scene" id="fig-slerp-bar" data-name="满分实验" data-time="08:30" hidden>
-<div class="scene-title"><div class="eyebrow"><i></i> PERCEPTION　/　A–B COMPARISON</div><h2>哪一次，她<em>真的想给满分？</em></h2></div>
+
+<section class="scene" id="fig-slerp-bar" data-name="满分实验" data-time="08:40">
+<h2>哪一次，她真的想给满分？</h2>
+<p>最后，再做一道听力题。把同一句话看两遍，选出你更相信的那一次。</p>
+<figure>
 <div class="viz finale">
 <div class="listen-copy">
 <blockquote>“这组同学的探索过程太扎实了，<br>我都想直接给这次汇报打满分！”</blockquote>
-<div class="ab-buttons"><button data-clip="0"><svg class="ic"><use href="#i-play"/></svg> 版本 A</button><button data-clip="1"><svg class="ic"><use href="#i-play"/></svg> 版本 B</button></div>
+<div class="ab-buttons"><button class="pill" data-clip="0"><svg class="ic"><use href="#i-play"/></svg>版本 A</button><button class="pill" data-clip="1"><svg class="ic"><use href="#i-play"/></svg>版本 B</button></div>
 <button id="reveal" aria-expanded="false">揭晓两种表情 <svg class="ic"><use href="#i-next"/></svg></button>
-<div id="answer" hidden><p><b>A</b>60% 自信魅力 ＋ 40% 开心</p><p><b>B</b>讽刺</p><strong>同一段声音，改变的是表情。</strong></div>
+<div id="answer" hidden><p><b>A</b>60% 自信魅力 ＋ 40% 开心</p><p><b>B</b>讽刺</p><strong>两遍共用同一条声音，改变的是表情。</strong><button id="again"><svg class="ic"><use href="#i-replay"/></svg>再试一次</button></div>
 </div>
-<div class="finish-player"><video id="final-clip" playsinline preload="metadata" poster="assets/avatars/doubao.png" src="assets/video/slerp_doubao_charisma_happy.mp4"></video><div id="ab-tag">A / B</div><div class="film-progress"></div></div>
-<small>AI 合成演示 · 预渲染片段</small>
+<div class="film"><video id="final-clip" playsinline preload="metadata" poster="assets/avatars/doubao.png" src="assets/video/slerp_doubao_charisma_happy.mp4"></video><div id="ab-tag">A / B</div><div class="film-progress"></div></div>
 </div>
+<figcaption><b>图 8</b>先播放 A 和 B，再揭晓设置。这是一次课堂体验。要检验观众能否稳定识别这种细微差别，还需要随机顺序、隐藏标签的听众实验。</figcaption>
+</figure>
 </section>
+<footer class="endnotes">
+<h3>资料与说明</h3>
+<p><a href="https://github.com/smallyang688/C-MET-PlusPlus">研究代码与实验数据 ↗</a>　<a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">网页源码 ↗</a>　<a href="appendix.html">补充实验与六角色画廊 ↗</a></p>
+<p>基于 <a href="https://github.com/ChanHyeok-Choi/C-MET">C-MET</a>。人脸示意使用 <a href="assets/mediapipe-LICENSE.txt">MediaPipe 标准网格</a>。交互文章的编排参考了 <a href="https://wang-yinxi.github.io/genai/">How Many Bits Does Each Layer Need?</a></p>
+<p>演示包含合成语音、创作台词和编辑视频，仅用于课程展示。相关内容不代表人物的真实发言或立场。</p>
+</footer>
+</article>
+</div>
 </main>
 <footer class="controls">
-<div class="counter"><b>01</b><span>/</span>08</div>
-<nav id="steps" aria-label="章节"></nav>
-<div class="arrows"><button id="prev" aria-label="上一幕" title="上一幕 · ←"><svg class="ic"><use href="#i-prev"/></svg></button><button id="next" aria-label="下一幕" title="下一幕 · →"><svg class="ic"><use href="#i-next"/></svg></button></div>
+<button class="step-title" title="演示目录 · M"></button>
+<span id="prompt"></span>
+<div class="arrows"><button id="prev" aria-label="上一节" title="上一节 · ←"><svg class="ic"><use href="#i-prev"/></svg></button><button id="next" aria-label="下一节" title="下一节 · →"><svg class="ic"><use href="#i-next"/></svg></button></div>
 </footer>
-<dialog id="panel"><div class="panel-title"><h3></h3><button class="icon-btn close" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div><div class="panel-content"></div></dialog>
+<dialog id="panel" aria-labelledby="modal-title"><div class="panel-title"><h3 id="modal-title"></h3><button class="close" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div><div class="panel-content"></div></dialog>
 <div id="toast" role="status"></div>
 <script src="js/data.js"></script>
 <script src="js/face-data.js"></script>
-<script src="js/portrait.js"></script>
-<script src="js/pipeline.js"></script>
-<script src="js/signals.js"></script>
-<script src="js/geometry.js"></script>
-<script src="js/results.js"></script>
-<script src="js/deck.js"></script>
+<script src="js/exam-data.js?v=4"></script>
+<script src="js/portrait.js?v=4"></script>
+<script src="js/pipeline.js?v=4"></script>
+<script src="js/signals.js?v=4"></script>
+<script src="js/geometry.js?v=4"></script>
+<script src="js/results.js?v=4"></script>
+<script src="js/experiments.js?v=4"></script>
+<script src="js/deck.js?v=4"></script>
 </body>
 </html>

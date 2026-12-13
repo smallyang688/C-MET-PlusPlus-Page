@@ -1,125 +1,135 @@
-/* Shared stage for the two signal experiments */
+/* The paired audio and expression figures share a caption rail and controls. */
+#esp-viz, #prosody-viz { container-type:inline-size; }
 .sig-stage {
-  --sig-mint:#54f5ec;
-  --sig-violet:#b6a1ff;
-  --sig-rose:#ff907e;
-  --sig-sub:#adbdce;
-  --sig-line:rgba(174,204,235,.18);
-  --sig-text:clamp(14px,min(1.24vw,2.2vh),22px);
-  --sig-small:clamp(12px,min(1.04vw,1.96vh),18px);
-  --sig-num:clamp(29px,min(3.64vw,6.3vh),66px);
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 30%;
-  align-items:stretch;
-  column-gap:3.5%;
-  width:100%; height:100%; min-height:0;
-  font-size:var(--sig-text);line-height:1.42;
-  color:#eef6ff;text-align:left;
+  --anger:#cc513e; --disgust:#108474; --happy:#d38a0e;
+  --sig-grid:color-mix(in srgb,var(--sub) 14%,var(--paper));
+  --sig-bar:color-mix(in srgb,var(--sub) 32%,var(--paper));
+  --sig-mini:clamp(12px,1.39cqw,15px);
+  --sig-text:clamp(14px,1.6cqw,17px);
+  font:var(--sig-text)/1.5 var(--sans);
+  color:var(--ink); text-align:left;
+  display:grid; grid-template-columns:minmax(0,1fr) 29.5%; gap:3.5%;
 }
-.sig-stage * {box-sizing:border-box}
+html[data-theme=dark] .sig-stage { --anger:#fa8a77; --disgust:#43c6a9; --happy:#ffc44d; }
+.sig-stage * { box-sizing:border-box; }
 .sig-stage button {
-  font:inherit; color:inherit; cursor:pointer; background:none;
-  border:none; display:inline-flex; align-items:center; justify-content:center;
-  gap:.5em; margin:0;padding:0;line-height:1.3; white-space:nowrap;
-  transition:background .22s,color .22s,opacity .22s; -webkit-tap-highlight-color: transparent;
+  font:inherit; line-height:1.4; color:inherit; background:transparent; border:0;
+  padding:0; cursor:pointer; align-items:center; justify-content:center; white-space:nowrap;
+  display:inline-flex; gap:.42em; -webkit-tap-highlight-color:transparent;
 }
-.sig-stage button:focus-visible,.sig-stage canvas:focus-visible {outline:2px solid var(--sig-mint);outline-offset:3px}
-.sig-stage .sig-mono,.sig-stage .sig-stat,.sig-stage .sig-num {font-family:var(--mono,monospace);font-variant-numeric:tabular-nums}
-.sig-graph {
-  display:grid; grid-template-rows:auto minmax(0,1fr) auto;
-  min-height:0; min-width:0; gap:clamp(6px,1.7vh,22px);
+.sig-stage button:focus-visible, .sig-plot canvas:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
+.sig-graph { display:flex; flex-direction:column; min-width:0; gap:12px; }
+.sig-head, .sig-foot, .sig-legend, .sig-between {
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:7px;
 }
-.sig-head,.sig-foot,.sig-line-label {display:flex; align-items:center; justify-content:space-between;flex-wrap:wrap;gap:.5em}
-.sig-head {min-height:2.2em}
-.sig-foot,.sig-line-label {font-size:var(--sig-small);color:var(--sig-sub)}
-.sig-legend {display:flex;gap:clamp(6px,1.25vw,26px);align-items:center;flex-wrap:wrap}
-.sig-key,.sig-stage .sig-key {display:inline-flex;align-items:center;gap:.48em;color:#d5dfed;font-size:var(--sig-text);padding:.25em 0}
-.sig-key:before {content:"";background:var(--color);width:.6em;height:.6em;border-radius:50%;box-shadow:0 0 .8em color-mix(in srgb,var(--color) 32%,transparent)}
-.sig-stage .sig-key.sig-inactive {opacity:.36}
-.sig-stage .sig-key[aria-pressed=true] {color:var(--color)}
-.sig-key.sig-dash:before {background:repeating-linear-gradient(90deg,var(--color) 0 .34em,transparent .34em .55em);border-radius:0;width:1.55em;height:2px;box-shadow:none}
-.sig-key.sig-curve:before {width:1.4em;height:3px;border-radius:1px}
-.sig-key.sig-bars:before {width:1.1em;height:.85em;border-radius:0;box-shadow:none;background:repeating-linear-gradient(90deg,var(--color) 0 2px,transparent 2px 4px);clip-path:polygon(0 50%,25% 0%,47% 32%,75% 12%,100% 64%,100% 100%,0 100%)}
-.sig-stage .sig-count {color:var(--sig-sub);font-size:var(--sig-small);letter-spacing:.03em}
-.sig-plot {min-width:0; min-height:0; position:relative; isolation:isolate}
-.sig-plot canvas {position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
-.sig-plot .sig-tip {
-  z-index:1;position:absolute;pointer-events:none;white-space:nowrap;
-  border-radius:7px;padding:.52em .82em; background:rgba(7,13,24,.96);
-  font-size:var(--sig-small); border:1px solid var(--sig-line);
-  line-height:1.65;box-shadow:0 6px 25px #0006;
+.sig-head { min-height:32px; }
+.sig-legend { justify-content:flex-start; gap:clamp(9px,1.8cqw,20px); }
+.sig-head .sig-key { gap:.45em; padding:.26em 0; transition:opacity .2s; }
+.sig-key::before { content:''; display:block; width:.68em; height:.68em; border-radius:50%; background:var(--color); }
+.sig-key.sig-faded { opacity:.4; }
+.sig-key[aria-pressed=true] { text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--color); }
+.sig-stage .sig-switch { font-weight:550; gap:.65em; }
+.sig-switch i {
+  display:block; width:2.47em; height:1.42em; padding:.19em; background:var(--sub);
+  border-radius:1em; transition:background .2s;
+}
+.sig-switch i::before {
+  content:''; display:block; width:1.04em; height:1.04em; border-radius:50%; background:white;
+  transition:transform .25s;
+}
+.sig-switch[aria-checked=true] i { background:var(--blue); }
+.sig-switch[aria-checked=true] i::before { transform:translateX(1.05em); }
+.sig-stage .sig-switch:hover { color:var(--blue); }
+.sig-stage .sig-button {
+  padding:.39em .93em; border:1px solid var(--rule); border-radius:2em; font-size:var(--sig-mini);
+}
+.sig-button svg { width:1em; height:1em; fill:currentColor; }
+.sig-button:hover { background:var(--soft); }
+.sig-legend span { display:inline-flex; gap:.5em; align-items:center; }
+.sig-audio::before { content:''; width:1.2em; height:.95em; background:repeating-linear-gradient(90deg,var(--sub) 0 2px,transparent 2px 4px); clip-path:polygon(0 65%,25% 22%,50% 56%,75% 0,100% 34%,100% 100%,0 100%); }
+.sig-stroke::before { content:''; display:block; width:1.55em; border-top:2.5px solid var(--blue); }
+.sig-stroke.sig-prev::before { border-top-style:dashed; border-color:var(--orange); }
+.sig-plot { position:relative; flex:auto; min-height:clamp(265px,32cqw,325px); }
+.sig-plot canvas { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:pan-y; cursor:crosshair; }
+.sig-tip {
+  position:absolute; z-index:1; pointer-events:none; white-space:nowrap;
+  padding:.5em .8em; font-size:var(--sig-mini); line-height:1.65; background:var(--paper);
+  border-radius:5px; border:1px solid var(--rule); box-shadow:0 3px 12px #0001;
 }
 .sig-rail {
-  display:flex;flex-direction:column;justify-content:space-between;
-  gap:clamp(8px,1.7vh,24px);border-left:1px solid var(--sig-line);
-  padding-left:10%; min-height:0; min-width:0;
+  display:flex; flex-direction:column; justify-content:space-around; min-width:0;
+  border-left:1px solid var(--rule); padding-left:10%; gap:1em;
 }
-.sig-stage .sig-switch {
-  width:100%;justify-content:space-between; border-radius:10px; min-height:2.86em;
-  padding:.52em .96em; border:1px solid #54f5ec68; color:var(--sig-mint);
-  background:linear-gradient(110deg,#54f5ec16,#54f5ec06); font-weight:600;
+.sig-rail > div + div { border-top:1px solid var(--rule); padding-top:1em; }
+.sig-title { font-weight:600; margin-bottom:.22em; }
+.sig-note, .sig-foot, .sig-scale { color:var(--sub); font-size:var(--sig-mini); }
+.sig-mono, .sig-stage output, .sig-stage .sig-number {
+  font-family:var(--mono); font-weight:500; font-variant-numeric:tabular-nums; letter-spacing:-.035em;
 }
-.sig-stage .sig-switch:hover {background-color:#54f5ec15}
-.sig-toggle-state {display:flex;align-items:center;gap:.75em;font-size:.9em}
-.sig-toggle-state i {display:block;background:#435369;width:2.52em;height:1.4em;border-radius:2em;padding:.19em;transition:background .25s}
-.sig-toggle-state i:before {content:"";display:block;width:1.02em;height:1.02em;border-radius:50%;background:white;transition:transform .25s}
-.sig-switch[aria-checked=true] i {background:var(--sig-mint)}
-.sig-switch[aria-checked=true] i:before {transform:translateX(1.12em);background:#06121e}
-.sig-stat {font-size:var(--sig-num);font-weight:500;letter-spacing:-.065em;line-height:1.19;white-space:nowrap;display:flex;align-items:center;gap:.36em;margin:.12em 0}
-.sig-stat small {font-size:.51em;color:var(--sig-sub);letter-spacing:-.035em}
-.sig-stat [data-end] {color:var(--sig-mint)}
-.sig-stage .sig-num {color:var(--sig-mint);letter-spacing:-.03em}
-.sig-stat [data-bad] {color:var(--sig-rose)}
-.sig-label {font-size:var(--sig-text);color:#ecf2f9;font-weight:550}
-.sig-rule {height:1px;background:var(--sig-line);flex-shrink:0}
-.sig-note {color:var(--sig-sub);font-size:var(--sig-small);line-height:1.5}
-.sig-esp-grid {display:grid;grid-template-columns:repeat(30,1fr);gap:clamp(2px,.24vw,5px);margin-top:.42em}
-.sig-esp-grid i {height:clamp(3px,.64vh,7px);border-radius:1px;background:#29384c}
-.sig-esp-grid i.lit {background:var(--sig-violet)}
-.sig-stage .extra {background:var(--sig-mint);box-shadow:0 0 9px #54f5ec9c}
-.sig-stage .sig-button {font-size:var(--sig-small);font-weight:550;color:var(--sig-mint);padding:.5em .8em;border-radius:100px;border:1px solid #54f5ec66}
-.sig-stage .sig-button:hover {background:#54f5ec16}
-.sig-button svg {width:1em;height:1em;flex:none;fill:currentColor;display:block}
-.sig-level {height:4px; background:linear-gradient(90deg,#192638,#354560 49.6%,#8292a9 49.6% 50.4%,#354560 50.4%,#192638);margin-top:.57em;position:relative}
-.sig-level i {position:absolute;top:0;bottom:0;transform:scaleX(0);transition:transform .85s cubic-bezier(.21,.83,.3,1);background:currentColor;box-shadow:0 0 .9em currentColor}
-.sig-level i.sig-run {transform:scaleX(1)}
-.sig-group {display:flex;flex-direction:column;gap:min(2vh,18px)}
-.sig-group .sig-stat {font-size:calc(.82 * var(--sig-num));margin:0;justify-content:space-between}
-.sig-group .sig-stat small {font-size:var(--sig-text);letter-spacing:0;color:#e3ebf9;font-family:var(--sans,sans-serif)}
-.sig-rulers {display:flex;justify-content:space-between;color:var(--sig-sub);font-size:var(--sig-small);margin-top:.25em}
-.sig-stage .sig-delta {font-size:calc(.78 * var(--sig-num))}
-.sig-stage .sig-small-title {display:flex;align-items:center;gap:.5em;color:var(--sig-sub);font-size:var(--sig-small)}
-.sig-stage .sig-small-title:before {content:"";width:6px;height:6px;border-radius:50%;background:var(--sig-rose)}
-@media(min-width:761px) and (max-height:630px) {
-  .sig-stage {--sig-text:14px;--sig-small:12px;--sig-num:29px}
-  .sig-stat {margin:0}
-  .sig-graph,.sig-rail,.sig-group {gap:6px}
-  .sig-esp-grid {gap:2px;margin-top:.25em}
-  .sig-rail {padding-left:7%}
-  .sig-level {margin-top:.25em}
+.sig-stage output {
+  display:flex; align-items:baseline; gap:.45em;
+  font-size:clamp(25px,3.65cqw,38px); line-height:1.15; margin:.3em 0; white-space:nowrap;
 }
-@media(max-width:920px) {.sig-stage {--sig-text:14px;--sig-small:12px}.sig-rail {padding-left:6%}}
-@media(max-width:760px) {
-  #esp-viz,#prosody-viz {height:auto;flex-shrink:0}
-  .sig-stage {height:auto;display:flex;flex-direction:column;gap:18px;--sig-num:32px}
-  .sig-graph {height:clamp(245px,66vw,370px);gap:6px}
-  .sig-rail {display:grid;grid-template-columns:1fr 1fr;border:0;padding:0;gap:14px;align-items:center}
-  .sig-rail .sig-switch {grid-column:1/-1}
-  .sig-rule {display:none}
-  .sig-esp-grid {gap:1.4px}
-  .sig-esp-grid i {height:3px}
-  .sig-legend {gap:12px}
-  .sig-stage .sig-key {font-size:13px}
-  .sig-rail .sig-label {font-size:13px}
-  .sig-stage .sig-delta {flex-wrap:wrap}
-  .sig-stage #esp-score {font-size:clamp(20px,6vw,33px)}
-  .sig-count {display:none}
-  .sig-stage .sig-button {padding:.45em .5em}
-  .sig-group {gap:10px}
-  .sig-group .sig-stat small {font-size:13px}
-  .sig-rail .sig-stat {font-size:clamp(23px,6.6vw,32px)}
-  .sig-rulers {margin-top:2px}
-  .sig-pc {display:none}
+.sig-stage output small { font-size:.52em; color:var(--sub); letter-spacing:0; }
+.sig-stage output .sig-current { color:var(--blue); }
+.sig-meter, .sig-corr { height:7px; position:relative; background:var(--sig-grid); border-radius:1px; }
+.sig-meter i, .sig-corr i {
+  position:absolute; top:0; bottom:0; background:var(--blue); border-radius:1px;
+  transform:scaleX(var(--ratio)); transform-origin:left; transition:transform .85s ease;
 }
-@media(max-width:405px) {.sig-stage .sig-key {font-size:12px}.sig-legend {gap:8px}.sig-stage .sig-button {padding:.36em}.sig-stage .sig-stat {gap:.22em}}
-@media(prefers-reduced-motion:reduce){.sig-stage *,.sig-stage *:before {transition:none!important}}
+.sig-meter i { left:0; width:100%; background:var(--violet); }
+.sig-meter::after {
+  content:''; position:absolute; left:var(--raw); top:-3px; bottom:-3px;
+  width:1px; background:var(--ink);
+}
+.sig-scale { font-family:var(--mono); display:flex; justify-content:space-between; margin-top:.28em; }
+.sig-counts { display:grid; grid-template-columns:repeat(30,1fr); gap:clamp(1.5px,.26cqw,3px); }
+.sig-counts i { height:clamp(4px,.51cqw,6px); background:var(--sig-grid); border-radius:1px; }
+.sig-counts .sig-correct { background:var(--violet); }
+.sig-counts .sig-extra { background:var(--orange); animation:sig-add .5s ease both; }
+@keyframes sig-add { 0% { transform:scale(0); } 65% { transform:scale(1.45); } }
+.sig-stage #esp-outcome { margin-top:.5em; }
+#esp-outcome b { color:var(--orange); font-weight:600; }
+.sig-r .sig-between { margin:.87em 0 .3em; font-size:.96em; }
+.sig-r .sig-number { font-size:1.32em; line-height:1; }
+.sig-corr i { width:50%; left:50%; }
+.sig-corr .sig-left { left:0; transform-origin:right; background:var(--orange); }
+.sig-corr::after { position:absolute; left:50%; top:-3px; bottom:-3px; content:''; background:var(--sub); width:1px; }
+.sig-compare { display:grid; grid-template-columns:auto 1fr auto; gap:.4em; margin-top:.84em; }
+.sig-compare > span { font-size:var(--sig-mini); grid-column:1/-1; color:var(--sub); }
+.sig-compare .sig-number { font-size:1.23em; white-space:nowrap; line-height:1.3; }
+.sig-compare .sig-arrow { margin:auto; color:var(--sub); }
+@container (max-width:775px) {
+  .sig-stage { grid-template-columns:1fr; gap:20px; }
+  .sig-graph { gap:8px; }
+  .sig-stage .sig-rail { display:grid; grid-template-columns:1fr 1fr; align-items:start; padding:0; border:0; gap:1.2em; }
+  .sig-stage .sig-rail > div + div { border:0; padding:0; }
+  .sig-plot { min-height:clamp(245px,49cqw,310px); }
+  .sig-note, .sig-foot, .sig-scale { line-height:1.55; }
+  .sig-stage .sig-compare { grid-template-columns:auto auto auto; justify-content:start; gap:.33em; }
+  .sig-stage .sig-compare .sig-number { font-size:clamp(13px,3.95cqw,17px); }
+  .sig-stage .sig-counts { gap:1px; }
+}
+@container (max-width:515px) {
+  .sig-stage { --sig-text:13px; }
+  .sig-stage .sig-head { gap:11px; }
+  .sig-stage .sig-legend { gap:11px; }
+  .sig-stage .sig-head .sig-key { gap:.29em; }
+  .sig-stage .sig-switch { gap:.35em; }
+  .sig-stage .sig-button { padding:.35em .6em; }
+  .sig-stage .sig-counts i { height:3px; }
+  .sig-stage .sig-note { font-size:11.5px; }
+  .sig-stage .sig-compare { margin-top:.92em; }
+  .sig-stage .sig-foot { font-size:11px; }
+  .sig-stage .sig-title { font-size:13px; }
+  .sig-stage output { font-size:clamp(19px,6.3cqw,26px); }
+  .sig-stage .sig-pc { display:none; }
+}
+@container (max-width:375px) {
+  .sig-stage .sig-legend { gap:8px; }
+  .sig-head .sig-legend, .sig-stage .sig-switch { font-size:12px; }
+  .sig-stage .sig-compare { gap:.18em; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sig-stage *, .sig-stage *::before { transition:none!important; animation:none!important; }
+}
