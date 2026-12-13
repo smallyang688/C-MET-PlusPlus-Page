@@ -6,10 +6,10 @@
 <title>C-MET++ · Supplementary experiments in cross-modal emotion transfer</title>
 <meta name="description" content="Explore one-shot speech references, expression geometry, prosody, and cross-character animation in C-MET++. Includes interactive figures, videos, and results on 1,546 CREMA-D pairs.">
 <link rel="stylesheet" href="css/post.css?v=10">
-<link rel="stylesheet" href="css/signals.css?v=18">
+<link rel="stylesheet" href="css/signals.css?v=19">
 </head>
 <body>
-<a href="index.html?v=10" class="back-link">← Back to the C-MET++ article</a>
+<a href="index.html?v=19" class="back-link">← Back to the C-MET++ article</a>
 <div class="progress-bar" id="progressBar"></div>
 
 <header class="site-header">
@@ -108,7 +108,7 @@
 
 <figure class="fig wide" id="fig-esp">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 3</b><strong>Filtering a single speech pair.</strong> Drag the 3D UMAP to rotate it and toggle ESP to follow the same 341 CREMA-D clips. The two projections are aligned by clip ID. One-shot directional consistency reaches <span class="num">0.949</span>. The silhouette score increases from <span class="num">0.348</span> to <span class="num">0.512</span>, a relative gain of <span class="num">47.3%</span>.</figcaption>
+  <figcaption><b>Figure 3</b><strong>Filtering a single speech pair.</strong> Drag the 3D UMAP to rotate it and toggle ESP to follow the same 341 CREMA-D clips. The two projections are aligned by clip ID. One-shot directional consistency reaches <span class="num">0.949</span>. The silhouette score increases from <span class="num">0.348</span> to <span class="num">0.512</span>, a relative gain of <span class="num">47.3%</span>. Within-emotion distances fell 49.8% on average. Mean Wasserstein-1 between emotions fell 18.9%. Select Details to inspect the five classes and ten pairs.</figcaption>
 </figure>
 
 <p>Now try Justin Sun’s <strong>“Oh, you’re so right!”</strong> Listen to the reference, inspect the features, and watch the original one-shot output.</p>
@@ -226,10 +226,11 @@
   <button id="hudNext" type="button">Next →</button>
 </div>
 
-<script src="js/data.js?v=18"></script>
+<script src="js/data.js?v=19"></script>
 <script src="js/common.js?v=8"></script>
 <script src="js/direction-data.js?v=10"></script>
-<script src="js/umap3d.js?v=18"></script>
+<script src="js/esp-distances.js?v=19"></script>
+<script src="js/umap3d.js?v=19"></script>
 <script src="js/figs_story.js?v=18"></script>
 <script src="js/figs_frontier.js?v=8"></script>
 <script src="js/captions.js?v=9"></script>

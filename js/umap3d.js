@@ -39,11 +39,9 @@ window.mountSpeechMap=function(esp,state){
     </div>
     <div class="sig-rail">
       <div>
-        <div class="sig-title">Audio silhouette score ↑</div>
+        <div class="sig-title">Silhouette score ↑</div>
         <div class="sig-note">Cosine distance · 1,024D features</div>
         <output id="esp-score" for="esp-toggle"></output>
-        <div class="sig-meter" style="--raw:${before*100}%" aria-hidden="true"><i></i></div>
-        <div class="sig-scale" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
       </div>
       <div>
         <div class="sig-title">Correct video labels</div>
@@ -61,6 +59,7 @@ window.mountSpeechMap=function(esp,state){
       '<div class="sig-title">Speaker silhouette</div><output id="esp-speaker"></output>'+
       '<div class="sig-note">Zero-shot Chinese prompts<br>Cosine 0.887 · Top-1 80.5%</div>';
   }
+  const updateDistances=window.mountEspDistances(esp,classes,window.KEYNOTE_DATA.esp_distances);
   const clamp = t=>Math.max(0,Math.min(t,1));
   const lerp = (a,b,t)=>a+(b-a)*t;
   const ease = t=>t*t*(3-2*t);
@@ -414,11 +413,8 @@ function clearHover(){
       cells[i].classList.toggle('sig-extra',espOn);
     }
   }
-  function setMeter() {
-    esp.querySelector('.sig-meter i').style.setProperty('--ratio',String(espOn?after:before));
-  }
-function showMetrics(){
-    setMeter();
+  function showMetrics(){
+    updateDistances(espOn);
     if(!appendix){showCounts();return}
     const fmt=x=>(Math.round(x*1000)/1000).toFixed(3);
     esp.querySelector('#esp-score').textContent=fmt(espOn?after:before);

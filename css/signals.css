@@ -230,3 +230,157 @@ html[data-theme=dark] .sig-stage { --anger:#fa8a77; --disgust:#43c6a9; --happy:#
   .presenting #esp-viz .um-controls button {height:25px;min-width:27px;font-size:11px}
   .presenting #esp-viz .um-controls #esp-spin {min-width:67px}
 }
+
+/* Figure 3. Speech distances share one scale. The short mark is the raw value. */
+#esp-viz .sig-rail {gap:12px;justify-content:space-evenly}
+#esp-viz .sig-rail>div+div {padding-top:12px}
+#esp-viz .sig-rail .sig-title {margin:0}
+#esp-viz .sig-rail .sig-note {line-height:1.45}
+#esp-viz .sig-rail output {font-size:clamp(23px,2.7cqw,32px);margin:.19em 0}
+#esp-viz .sig-rail .sig-meter,#esp-viz .sig-scale {display:none}
+#esp-viz .sig-counts i {height:clamp(3px,.4cqw,5px)}
+#esp-viz .sig-counts {gap:clamp(1.5px,.21cqw,3px)}
+#esp-viz #esp-outcome {margin-top:.28em}
+#esp-distance {font-size:var(--sig-mini);line-height:1.38}
+.sd-line {display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+.sd-line .sig-title {font-size:var(--sig-text)}
+#esp-details {color:var(--blue);gap:3px;font-size:.94em;padding:1px 0}
+#esp-details:hover {text-decoration:underline;text-underline-offset:.23em}
+.sd-measure {margin-top:.65em}
+.sd-change,.sd-values {font:500 1em/1.35 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.04em;white-space:nowrap}
+.sd-change {font-size:.93em;color:var(--sub)}
+.sd-reading {align-items:center;gap:.7em;margin-top:.18em}
+.sd-track {flex:1;height:6px;background:var(--sig-grid);position:relative}
+.sd-track i {display:block;width:100%;height:100%;background:var(--violet);transform:scaleX(var(--before));transform-origin:left;transition:transform 1.2s ease-in-out,background .25s}
+.sd-track::after {position:absolute;content:"";height:12px;width:1px;top:-3px;left:calc(100% * var(--before));background:var(--ink)}
+.sd-on .sd-track i {transform:scaleX(var(--after));background:var(--blue)}
+.sd-reading .sd-values {min-width:12ch;text-align:right}
+.sd-on .sd-before,.sd-after>span {color:var(--sub);font-weight:400}
+.sd-after {color:var(--blue)}
+#esp-distance:not(.sd-on) .sd-after {display:none}
+#esp-distance:not(.sd-on) .sd-change {visibility:hidden}
+.sd-ratio {margin-top:.68em;font-weight:600}
+.sd-ratio .sd-values {font-size:1.11em}
+.sd-ratio .sd-after {font-weight:620}
+@container (max-width:915px){
+  #esp-distance {font-size:12px}
+  .sd-ratio .sd-values {font-size:13px}
+}
+@container (max-width:775px){
+  #esp-viz .sig-rail {grid-template-columns:1.09fr 1fr;grid-template-rows:auto 1fr;gap:9px 20px;align-content:start}
+  #esp-distance {grid-row:1/3;font-size:clamp(12px,2.1cqw,14px)}
+  #esp-viz .sig-rail>div+div {padding-top:0}
+  #esp-viz .sig-rail .sig-title,.sd-line .sig-title {font-size:clamp(13px,2.4cqw,16px)}
+  #esp-viz .sig-rail .sig-note {font-size:clamp(11px,2cqw,13px)}
+  #esp-viz .sig-rail output {font-size:clamp(20px,4cqw,26px);margin:.12em 0}
+  #esp-viz .sig-counts {gap:1px}
+  #esp-viz .sig-counts i {height:3px}
+}
+@container (max-width:500px){
+  #esp-viz .sig-rail {grid-template-columns:1.12fr 1fr;gap:6px 14px}
+  #esp-viz .sig-rail .sig-title {font-size:12px}
+  #esp-viz .sig-rail .sig-note {line-height:1.32}
+  #esp-viz .sig-counts i {height:2px}
+  #esp-distance .sd-wide {display:none}
+  #esp-distance .sd-line {flex-wrap:wrap;gap:1px 3px}
+  #esp-distance .sd-reading {align-items:center;margin-top:.12em;gap:6px}
+  #esp-distance .sd-ratio {display:block}
+  #esp-distance .sd-ratio .sd-values {display:block;font-size:14px}
+  #esp-distance .sd-measure,#esp-distance .sd-ratio {margin-top:.47em}
+  #esp-distance .sd-values {font-size:12px}
+  #esp-details {font-size:11px}
+}
+@container (max-width:340px){
+  #esp-viz .sig-rail {gap:6px 10px}
+  #esp-distance .sd-track {height:4px}
+  #esp-distance .sd-track::after {height:8px;top:-2px}
+  #esp-distance,#esp-distance .sd-values {font-size:11px}
+  #esp-distance .sd-ratio .sd-values {font-size:12px}
+  #esp-viz .sig-rail .sig-title {font-size:11.5px}
+  #esp-viz .sig-rail .sig-note {font-size:10.5px}
+  #esp-viz .sig-rail output {font-size:18px}
+  #esp-details span {display:none}
+}
+@media(min-width:660px) and (max-height:525px){
+  .presenting #esp-viz .sig-rail {display:flex;gap:4px}
+  .presenting #esp-viz .sig-rail>div+div {padding-top:4px}
+  .presenting #esp-viz .sig-rail output {font-size:16px;margin:1px 0}
+  .presenting #esp-viz .sig-rail .sig-title {font-size:11.5px}
+  .presenting #esp-distance {font-size:11px}
+  .presenting #esp-distance .sd-measure,.presenting #esp-distance .sd-ratio {margin-top:3px}
+  .presenting #esp-distance .sd-reading {margin:0}
+  .presenting #esp-distance .sd-ratio .sd-values {font-size:11.5px}
+  .presenting #esp-viz .sd-wide,.presenting #esp-viz .sig-rail .sig-note,
+  .presenting #esp-viz .sig-rail .sig-counts {display:none}
+  .presenting #esp-viz .sig-rail>div+div {display:flex;align-items:center;gap:4px;justify-content:space-between;flex-wrap:wrap}
+}
+/* Inline class-by-class results, also available in the presentation dialog. */
+#esp-tables {margin:25px 0 38px}
+dialog.sd-dialog {
+  width:min(calc(100vw - 26px),1000px);max-width:none;max-height:90dvh;
+  border:1px solid var(--rule);border-radius:12px;padding:0 26px 22px;
+  background:var(--paper);color:var(--ink);overscroll-behavior:contain;
+}
+.sd-dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
+.sd-heading {display:flex;align-items:center;justify-content:space-between;gap:15px;position:sticky;top:0;background:var(--paper);z-index:2;padding:18px 0 13px;border-bottom:1px solid var(--rule);margin-bottom:16px}
+.sd-heading h3 {margin:0;font:600 22px/1.35 var(--serif,var(--font-serif))}
+.sd-close {display:grid;place-items:center;cursor:pointer;background:none;padding:0;flex:0 0 33px;color:inherit;height:33px;border:1px solid var(--rule);border-radius:50%;font:400 23px/1 var(--sans)}
+.sd-close:hover {color:var(--blue);border-color:currentColor}
+.sd-study {--anger:#cc513e;--happy:#cf8008;--disgust:#108474;container-type:inline-size;color:var(--ink);font:400 13px/1.55 var(--sans)}
+html[data-theme=dark] .sd-study {--anger:#fa8a77;--disgust:#43c6a9;--happy:#ffc44d}
+.sd-tables {display:grid;grid-template-columns:.92fr 1.08fr;align-items:start;gap:clamp(18px,3.5cqw,34px)}
+.sd-study table {margin:0;width:100%;border-collapse:collapse;text-align:right;font:500 clamp(12px,1.42cqw,14px)/1.38 var(--mono)}
+.sd-study caption {text-align:left;color:var(--ink);font:600 16px/1.4 var(--sans);padding:0 0 10px}
+.sd-study td,.sd-study th {padding:6px 2px;background:none;border:0;border-bottom:1px solid var(--rule);text-align:right;color:var(--ink);vertical-align:middle}
+.sd-study th {font:500 clamp(12px,1.45cqw,14px)/1.35 var(--sans)}
+.sd-study th:first-child {text-align:left;padding-left:0}
+.sd-study thead th {font-size:12px;color:var(--sub)}
+.sd-study tr td:nth-child(3) {color:var(--blue)}
+.sd-study tfoot th,.sd-study tfoot td {font-weight:650;border:none;padding-top:9px}
+.sd-name {display:inline-block;white-space:nowrap}
+.sd-name::before {content:'';display:inline-block;width:.62em;height:.62em;border-radius:50%;background:var(--dot);margin-right:.42em}
+.sd-n,.sd-sep {font-weight:400;color:var(--sub)}
+.sd-n {font:400 .88em var(--mono);margin-left:4px}
+.sd-interpret {margin-top:17px;padding:14px 0 0;border-top:1px solid var(--rule);font-size:14px}
+.sd-interpret b {display:block;font:500 22px/1.6 var(--mono);color:var(--blue)}
+.sd-study .sd-interpret p,.sd-study .sd-method p {font:400 13px/1.57 var(--sans);color:var(--sub);margin:5px 0 0;max-width:none}
+.sd-method {border-top:1px solid var(--rule);padding-top:9px;margin-top:15px}
+.sd-study a {color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+@container(max-width:760px){
+  .sd-tables {grid-template-columns:minmax(0,1fr);gap:22px}
+  .sd-study table,.sd-study th {font-size:13px}
+}
+@container(max-width:417px){
+  .sd-study td,.sd-study th {font-size:12px;padding:6px 1px}
+  .sd-study caption {font-size:15px}
+  .sd-study thead th {font-size:11px}
+  .sd-sep {display:none}
+  .sd-study tbody th:has(.sd-sep) .sd-name {display:block}
+}
+@container(max-width:310px){
+  .sd-study td,.sd-study th {font-size:11px}
+  .sd-study th .sd-n {display:block;padding-left:9px}
+}
+@media(max-width:700px){
+  dialog.sd-dialog {padding:0 14px 18px}
+  .sd-heading {gap:6px;padding:10px 0 9px;margin-bottom:12px}
+  .sd-heading h3 {font-size:18px}
+}
+@media(min-width:961px) and (min-height:526px) and (max-height:755px){
+  .presenting #esp-viz .sig-rail {gap:8px}
+  .presenting #esp-viz .sig-rail>div+div {padding-top:8px}
+  .presenting #esp-viz .sig-counts i {height:3px}
+  .presenting #esp-viz .sig-rail output {margin:.13em 0}
+  .presenting #esp-viz #esp-distance .sd-measure {margin-top:.5em}
+}
+@media(max-width:370px) and (max-height:790px){
+  .presenting #esp-viz .sig-plot {min-height:clamp(185px,71cqw,239px)}
+  .presenting #esp-viz .sig-stage {gap:8px}
+  .presenting #fig-esp figcaption {margin-top:5px}
+}
+@media(min-width:900px) and (max-height:770px){
+  dialog.sd-dialog {padding-bottom:14px;max-height:92dvh}
+  .sd-dialog .sd-heading {padding-block:12px;margin-bottom:10px}
+  .sd-dialog td,.sd-dialog th {padding-block:5px}
+  .sd-dialog .sd-method {margin-top:10px;padding-top:5px}
+}
