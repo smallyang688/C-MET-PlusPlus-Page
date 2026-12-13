@@ -7,9 +7,9 @@
   // Acc_emo_overall in cmet_pp/runs/{cmet_10shot,trackB_10shot_opt,
   // cmetpp_final_10shot}/summary.json (dev300, not the 1,546-pair table).
   const steps = [
-    ['原始预测', '方向偏了，幅度也过大', '愤怒的预测方向与演员的实际变化几乎垂直，预测幅度约为真实幅度的 2.2 倍。', 44.00, 'C-MET'],
-    ['缩短', '更接近中性，仍不像愤怒', '只做平滑和幅度约束，表情更稳。可箭头缩短以后，方向依然偏离目标。', 37.33, '仅后处理'],
-    ['转向', '让连接器重新学会方向', '用表情峰值帧同时校准方向和幅度，再通过知识蒸馏保留模型对复杂语气的响应。', 55.33, 'C-MET++']
+    ['Predict', 'Too far in the wrong direction', 'For anger, the two vectors are nearly perpendicular. C-MET predicts 2.2 times the observed change.', 44.00, 'C-MET'],
+    ['Shrink', 'Closer to neutral', 'Smoothing and limiting the motion reduce jitter. The shorter arrow still points away from the target.', 37.33, 'Post-processing'],
+    ['Realign', 'Retrain the connector', 'Peak frames teach direction and magnitude. Distillation helps preserve the response to subtle tones.', 55.33, 'C-MET++']
   ];
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const angleRad = d => d * Math.PI / 180;
@@ -24,15 +24,15 @@
   const triangle = 'M0 0 L-22 -8 L-17 0 L-22 8Z';
   root.innerHTML = `
   <div class="geo-top">
-    <div role="group" aria-label="查看三个处理阶段" class="geo-actions">${steps.map(([name],i) =>
+    <div role="group" aria-label="Choose a stage" class="geo-actions">${steps.map(([name],i) =>
       '<button type="button"><span>' + (i+1) + '</span>' + name + '</button>').join('')}
     </div>
-    <button type="button" class="geo-replay" aria-label="重播本步动画">
-      <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M4 3V8H9 M4 8A6.5 6.5 0 1 1 4 13"/></svg>重播
+    <button type="button" class="geo-replay" aria-label="Replay this step">
+      <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M4 3V8H9 M4 8A6.5 6.5 0 1 1 4 13"/></svg><span>Replay</span>
     </button>
   </div>
   <div class="geo-plot">
-    <svg viewBox="10 34 620 340" role="img" aria-label="愤怒表情的变化方向示意图。蓝色代表真实变化，紫色代表模型预测。">
+    <svg viewBox="10 34 620 340" role="img" aria-label="Anger in expression space. Blue shows the target direction. Purple shows the prediction.">
       <defs>
         <pattern id="geo-grid" width="69" height="69" patternUnits="userSpaceOnUse" x="39" y="38">
           <path d="M69 0H0V69" stroke="var(--rule)" fill="none" stroke-width="1.4"/>
@@ -48,12 +48,12 @@
       <g class="geo-trace" fill="var(--sub)">
         <path d="${arrow(...states[0])}" stroke="var(--sub)" stroke-width="2" stroke-dasharray="5 7"/>
         <path d="${triangle}" transform="${head(...states[0])}"/>
-        <text x="517" y="113" font-size="19">原始预测</text>
+        <text x="517" y="113" font-size="19">Original</text>
       </g>
       <g fill="var(--blue)">
         <path d="${arrow(gt,gtLength)}" class="geo-beam" stroke="var(--blue)"/>
         <path d="${triangle}" transform="${head(gt,gtLength)}"/>
-        <text x="149" y="172" font-size="22" text-anchor="end" font-weight="600">真实愤怒</text>
+        <text x="149" y="172" font-size="22" text-anchor="end" font-weight="600">Target</text>
         <text x="149" y="205" font-size="23" class="geo-math" text-anchor="end">‖Δv‖ = 2.12</text>
       </g>
       <g fill="var(--violet)">
@@ -66,16 +66,16 @@
         </g>
       </g>
       <circle cx="246" cy="314" r="8" fill="var(--ink)" stroke="var(--paper)" stroke-width="3"/>
-      <text x="246" y="352" font-size="20" fill="var(--sub)" text-anchor="middle">中性脸</text>
+      <text x="246" y="352" font-size="20" fill="var(--sub)" text-anchor="middle">Neutral face</text>
     </svg>
-    <div class="geo-caption">愤怒方向的二维示意 · 缩短和转向为原理演示</div>
+    <div class="geo-caption">Anger in 2D · Steps 2 and 3 are schematic</div>
   </div>
   <div class="geo-panel">
     <div class="geo-note" aria-live="polite" aria-atomic="true">
       <div class="geo-head"></div><div class="geo-copy"></div>
     </div>
     <div class="geo-result">
-      <div class="geo-scope">五类情绪准确率 <span>开发集 300 对 · 10-shot</span></div>
+      <div class="geo-scope">5-class accuracy <span>300 dev pairs · 10-shot</span></div>
       ${steps.map(([,,,,method], i) => `<div class="geo-row"><span>${method}</span><div><i style="width:${steps[i][3]}%"></i></div><b>${steps[i][3].toFixed(2)}%</b></div>`).join('')}
     </div>
   </div>`;
@@ -107,7 +107,7 @@
     el('head').textContent = title;
     el('copy').textContent = text;
     root.querySelectorAll('.geo-row').forEach((row,i)=>row.classList.toggle('is-current',n===i+1));
-    el('pred-label').textContent = ['原始预测','缩短后','微调后'][n-1];
+    el('pred-label').textContent = ['Predicted','Shortened','Fine-tuned'][n-1];
     if (!reduceMotion.matches) {
       el('note').animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],{duration:420,easing:'ease-out'});
     }

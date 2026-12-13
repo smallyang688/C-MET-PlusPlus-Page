@@ -56,7 +56,7 @@ h1,h2,.endnotes h3 {font-family:var(--serif);font-weight:650;line-height:1.38;le
 h1 {font-size:clamp(34px,3.42vw,53px);text-wrap:balance}
 .headline p {font:400 clamp(17px,1.37vw,21px)/1.74 var(--serif);margin:14px auto 24px;text-wrap:balance}
 .byline {color:var(--sub);font-size:13px;display:flex;align-items:center;justify-content:center;gap:13px}
-.byline i {display:inline-block;height:3px;width:3px;background:currentColor;border-radius:50%}
+.byline i {flex:none;display:inline-block;height:3px;width:3px;background:currentColor;border-radius:50%}
 .exam {margin-top:clamp(35px,5.4vh,66px)}
 .broadcast {display:grid;grid-template-columns:70% 1fr;align-items:center;gap:2.5%}
 .exam-top,.play-row,.quiz-status {display:flex;align-items:center;gap:14px}
@@ -90,10 +90,9 @@ h1 {font-size:clamp(34px,3.42vw,53px);text-wrap:balance}
 .quiz {margin-top:28px;border-top:1px solid var(--rule);padding-top:23px}
 .question {display:flex;gap:20px;align-items:baseline;font:18px/1.65 var(--serif)}
 .question span {color:var(--sub);white-space:nowrap;font:13px/1.45 var(--sans)}
-.question strong {font-weight:600}
-#options {display:grid;grid-template-columns:.98fr 1.27fr 1fr 1fr;gap:8px;margin:12px -10px}
+.question strong {font-weight:600;text-wrap:pretty}
+#options {display:grid;grid-template-columns:1fr 1.15fr 1fr 1.1fr;gap:8px;margin:12px -10px}
 #options button {display:flex;align-items:center;gap:7px;text-align:left;padding:9px 10px;border-radius:6px;font-size:15px}
-#options span {color:var(--sub);font-size:14px}
 kbd {display:inline-grid;place-items:center;font:500 13px var(--mono);width:28px;height:28px;border-radius:50%;border:1px solid var(--rule);margin-right:3px}
 #options button:hover,#options button.correct {background:color-mix(in srgb,var(--blue) 6%,transparent)}
 #options button:hover kbd,#options button.correct kbd {color:var(--paper);background:var(--blue);border-color:var(--blue)}
@@ -112,7 +111,7 @@ article {min-width:0}
 article .scene+section {margin-top:88px}
 h2 {font-size:clamp(26px,2.13vw,34px);margin-bottom:22px;text-wrap:balance}
 .copy {display:grid;grid-template-columns:minmax(0,var(--measure)) 1fr;align-items:start;gap:44px}
-.copy p,.scene>p {font:400 19px/1.88 var(--serif);max-width:var(--measure);text-wrap:pretty}
+.copy p,.scene>p {font:400 19px/1.7 var(--serif);max-width:var(--measure);text-wrap:pretty}
 .scene>p+p {margin-top:22px}
 .copy aside,.endnotes p,figcaption {font:400 13.5px/1.8 var(--sans);color:var(--sub);text-wrap:pretty}
 .copy aside {padding-top:4px}
@@ -151,7 +150,7 @@ video {display:block;width:100%;cursor:pointer}
 #ab-tag {background:#1a1a1acc;border-radius:5px;position:absolute;left:15px;top:15px;font:500 17px var(--mono);padding:4px 11px;color:white;pointer-events:none}
 .film-progress {position:absolute;left:0;bottom:0;height:4px;background:var(--blue)}
 .ab-buttons {display:flex;gap:14px;margin:25px 0}
-.ab-buttons button {font-size:15px}
+.ab-buttons button {font-size:15px;white-space:nowrap}
 #reveal,#again {font-size:14px;color:var(--blue)}
 #answer {font-size:15px;line-height:1.85}
 #answer b {margin-right:18px;font-family:var(--mono);color:var(--blue)}
@@ -248,8 +247,8 @@ dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
  #radio {position:absolute;width:27%;height:135px;right:-2%;top:37px}
  #score {width:73%;height:116px}
  .play-row {gap:12px;flex-wrap:wrap}
- #subtitle,.presenting #subtitle {width:100%;text-align:left;font-size:14px;min-height:21px}
- #length {font-size:11px}
+ #subtitle,.presenting #subtitle {width:100%;text-align:left;font-size:14px;min-height:2.9em}
+ #length {font-size:11px;flex-wrap:nowrap}
  #length button {padding:4px 8px}
  .exam-top {gap:6px}
  .exam-top strong {font-size:16px}
@@ -258,7 +257,6 @@ dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
  .question span {margin-right:10px}
  #options {margin:8px -5px}
  #options button,.presenting #options button {font-size:13px;gap:4px;padding:9px 4px}
- #options span {font-size:12px}
  kbd {width:22px;height:22px;font-size:11px;margin:0}
  .quiz-status {display:block}
  h2 {font-size:24px;margin-bottom:15px}
@@ -275,18 +273,27 @@ dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
  .timeline {gap:9px}
  .presenting .scene {width:calc(100vw - 40px)}
  .presenting .byline {display:none}
- .presenting h2 {font-size:24px}
+ .presenting h2 {font-size:24px;margin-bottom:14px}
+ .presenting figcaption {line-height:1.55;margin-top:12px}
+ .presenting :is(.specimen,.finale) {gap:12px}
+ .presenting .specimen p {margin:12px 0}
+ .presenting .specimen #peaks {height:47px}
+ .presenting .specimen blockquote {margin:4px 0 10px}
+ .presenting :is(.specimen,.finale) .film {max-width:clamp(220px,35svh,330px)}
+ .presenting .ab-buttons {margin:15px 0}
  dialog {padding:18px}
 }
 @media(max-width:430px){
  .exam-top strong {font-size:14px}
  #length button {padding:4px 6px}
- #options {grid-template-columns:1fr 1.25fr}
+ #options {grid-template-columns:1fr 1.15fr}
+ .reaction nav .pill {font-size:12px;padding:8px 10px;white-space:nowrap}
+ .reaction .panel-title h3 {font-size:18px}
+ .byline {font-size:11px}
  .tools .pill .ic {display:none}
  .tools {gap:1px}
 }
 @media(max-width:365px){
- #options span {display:none}
  .first,.layout {padding-inline:15px}
  .exam-top strong {font-size:13px}
  .byline {gap:6px}
@@ -294,7 +301,6 @@ dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
-.headline h1 span,.headline p span {white-space:nowrap}
 #before {position:absolute;inset:-1px;z-index:1;background:var(--paper);font-size:13px;color:var(--sub)}
 #before img {display:block;object-fit:contain;width:100%;height:88%;margin:0 auto 8px}
 #before:hover {color:var(--blue)}

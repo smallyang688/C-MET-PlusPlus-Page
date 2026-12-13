@@ -5,8 +5,8 @@
   const {umap: {points, metrics}, prosody: P, full1546: {methods}} = window.KEYNOTE_DATA;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const classes = {
-    ANG: ['愤怒', '--anger'], DIS: ['厌恶', '--disgust'], FEA: ['恐惧', '--violet'],
-    HAP: ['开心', '--happy'], SAD: ['悲伤', '--blue']
+    ANG: ['Anger', '--anger'], DIS: ['Disgust', '--disgust'], FEA: ['Fear', '--violet'],
+    HAP: ['Happiness', '--happy'], SAD: ['Sadness', '--blue']
   };
   const before = metrics.emotion_silhouette_raw, after = metrics.emotion_silhouette_esp;
   // Development set, not the held-out test aggregate. See runs/{cmet_1shot,trackA_1shot}/summary.json.
@@ -15,27 +15,27 @@
   esp.innerHTML = `<div class="sig-stage">
     <div class="sig-graph">
       <div class="sig-head">
-        <div class="sig-legend" role="group" aria-label="点击高亮一种情绪，再次点击取消">
+        <div class="sig-legend" role="group" aria-label="Select an emotion to highlight it. Select it again to clear.">
           ${Object.entries(classes).map(([key,[name,color]])=>`<button type="button" class="sig-key" data-key="${key}" style="--color:var(${color})" aria-pressed="false">${name}</button>`).join('')}
         </div>
-        <button type="button" class="sig-switch" id="esp-toggle" role="switch" aria-checked="false" aria-label="ESP 情绪提纯">
-          ESP 提纯<i aria-hidden="true"></i>
+        <button type="button" class="sig-switch" id="esp-toggle" role="switch" aria-checked="false" aria-label="Enable Emotion Subspace Purification">
+          ESP<i aria-hidden="true"></i>
         </button>
       </div>
-      ${plot('五种情绪的单条语音差向量在二维 UMAP 上的分布','role="img"')}
-      <div class="sig-foot"><span id="sig-sample"></span><span>点击散点追踪语音</span></div>
+      ${plot('UMAP projection of one-shot speech vectors for five emotions','role="img"')}
+      <div class="sig-foot"><span id="sig-sample"></span><span>Select a dot to track a clip</span></div>
     </div>
     <div class="sig-rail">
       <div>
-        <div class="sig-title">语音情绪的轮廓系数 ↑</div>
-        <div class="sig-note">原特征空间 · 余弦距离</div>
+        <div class="sig-title">Audio silhouette score ↑</div>
+        <div class="sig-note">Cosine distance in feature space</div>
         <output id="esp-score" for="esp-toggle"></output>
         <div class="sig-meter" style="--raw:${before*100}%" aria-hidden="true"><i></i></div>
         <div class="sig-scale" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
       </div>
       <div>
-        <div class="sig-title">视频情绪识别正确数</div>
-        <div class="sig-note">开发集 · 1-shot · ${total} 对</div>
+        <div class="sig-title">Correct video labels</div>
+        <div class="sig-note">Dev set · 1-shot · ${total} pairs</div>
         <output id="esp-video" for="esp-toggle"></output>
         <div class="sig-counts" aria-hidden="true">${Array.from({length:total},(_,i)=>`<i${i<rawCount?' class="sig-correct"':''}></i>`).join('')}</div>
         <div class="sig-note" id="esp-outcome"></div>
@@ -58,29 +58,29 @@
     <div class="sig-graph">
       <div class="sig-head">
         <div class="sig-legend">
-          <span class="sig-audio">语音重音</span>
-          <span class="sig-stroke sig-prev">原版表情</span>
-          <span class="sig-stroke">加入门控</span>
+          <span class="sig-audio">Speech stress</span>
+          <span class="sig-stroke sig-prev">C-MET</span>
+          <span class="sig-stroke">Gated</span>
         </div>
         <button type="button" id="rhythm-toggle" class="sig-button"></button>
       </div>
-      ${plot('拖动或用左右方向键查看语音重音和表情幅度',`tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="${P.num_frames-1}"`)}
-      <div class="sig-foot"><span>各序列独立归一化<span class="sig-pc"> · 拖动查看逐帧幅度</span></span>
+      ${plot('Drag or use the arrow keys to compare speech stress and expression intensity',`tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="${P.num_frames-1}"`)}
+      <div class="sig-foot"><span>Normalized separately<span class="sig-pc"> · Drag to inspect a frame</span></span>
         <span class="sig-mono"><span id="rhythm-time"></span> / ${(P.num_frames/P.fps).toFixed(2)} s</span></div>
     </div>
     <div class="sig-rail">
       <div class="sig-r">
-        <div class="sig-title">韵律和表情的相关性</div>
-        <div class="sig-note">单段示例 · Pearson r</div>
-        ${correlation('原版',P.pearson_r_vanilla)}
-        ${correlation('加入门控',P.pearson_r_cmetpp)}
+        <div class="sig-title">Prosody vs. expression</div>
+        <div class="sig-note">One clip · Pearson’s r</div>
+        ${correlation('C-MET',P.pearson_r_vanilla)}
+        ${correlation('Gated',P.pearson_r_cmetpp)}
         <div class="sig-scale" aria-hidden="true"><span>−1</span><span>0</span><span>+1</span></div>
       </div>
       <div>
-        <div class="sig-title">原版 → 仅加后处理</div>
-        <div class="sig-note">全量 · 10-shot · 1,546 对</div>
-        ${aggregate('时序抖动 ↓','Temporal_Jitter_Acc', n=>n.toFixed(4),'--blue')}
-        ${aggregate('情绪准确率 ↑','Acc_emo_overall', n=>n.toFixed(2)+'%','--orange')}
+        <div class="sig-title">C-MET → Post-processing</div>
+        <div class="sig-note">Full set · 10-shot · 1,546 pairs</div>
+        ${aggregate('Temporal jitter ↓','Temporal_Jitter_Acc', n=>n.toFixed(4),'--blue')}
+        ${aggregate('Emotion accuracy ↑','Acc_emo_overall', n=>n.toFixed(2)+'%','--orange')}
       </div>
     </div>
   </div>`;
@@ -179,8 +179,8 @@
     });
     esp.querySelector('#sig-sample').textContent=pinned
       ? classes[pinned.d.emotion][0]+' · '+pinned.d.clip_id : active
-      ? classes[active][0]+' · '+points.filter(p=>p.emotion===active).length+' 条语音'
-      : points.length+' 条语音 · 点击图例高亮';
+      ? classes[active][0]+' · '+points.filter(p=>p.emotion===active).length+' clips'
+      : points.length+' clips · Pick an emotion';
     drawCloud();
   }
   keys.forEach(btn=>{
@@ -209,7 +209,7 @@
     focusDot=nearestSample(e);
     if(focusDot){
       const {x,y,d}=focusDot;
-      cloud.show(x,y,`<b style="color:${colors[d.emotion]}">${classes[d.emotion][0]}</b> · 说话人 ${d.speaker}<br><span class="sig-mono">${d.clip_id}</span>`);
+      cloud.show(x,y,`<b style="color:${colors[d.emotion]}">${classes[d.emotion][0]}</b> · Speaker ${d.speaker}<br><span class="sig-mono">${d.clip_id}</span>`);
     }else cloud.tip.hidden=true;
     drawCloud();
   });
@@ -221,7 +221,7 @@
     esp.querySelector('#esp-video').innerHTML=espOn
       ? `<small>${rawCount} →</small><span class="sig-current">${newCount}</span>` : `${rawCount} <small>/ ${total}</small>`;
     esp.querySelector('#esp-outcome').innerHTML=espOn
-      ? `加入 ESP 后，<b>净增 ${newCount-rawCount} 条</b>` : '每格代表一对样本';
+      ? `<b>${newCount-rawCount} more correct</b> with ESP` : 'One square per pair';
     for(let i=rawCount;i<newCount;i++){
       cells[i].style.animationDelay=(i-rawCount)*80+'ms';
       cells[i].classList.toggle('sig-extra',espOn);
@@ -259,7 +259,7 @@
     const x=s=>lerp(l,r,s/duration), px=x(t), spacing=(r-l)/n;
     c.textBaseline='middle';
     const sec=t.toFixed(2);
-    for(const [row,values,color,label] of [[0,base,orange,'原版表情'],[1,ours,blue,'加入门控']]){
+    for(const [row,values,color,label] of [[0,base,orange,'C-MET'],[1,ours,blue,'Gated']]){
       const y=v=>top+height+row*(height+gap)-height*v;
       c.textAlign='left';c.fillStyle=color;c.font=`550 ${font+1}px ${sans}`;
       c.fillText(label,l,y(1)-font*1.15);
@@ -292,8 +292,8 @@
     wave.axis=[l,r];
     timeOut.textContent=sec;
     canvas.setAttribute('aria-valuenow',String(frame));
-    canvas.setAttribute('aria-valuetext',`${sec} 秒，重音 ${audio[frame].toFixed(2)}，原版表情 ${base[frame].toFixed(2)}，门控后 ${ours[frame].toFixed(2)}`);
-    if(cursor!==null)wave.show(px,h*.48,`第 ${frame+1} 帧<br>重音 ${audio[frame].toFixed(2)}<br>原版 ${base[frame].toFixed(2)}<br>门控 ${ours[frame].toFixed(2)}`);
+    canvas.setAttribute('aria-valuetext',`${sec} seconds, stress ${audio[frame].toFixed(2)}, C-MET ${base[frame].toFixed(2)}, gated ${ours[frame].toFixed(2)}`);
+    if(cursor!==null)wave.show(px,h*.48,`Frame ${frame+1}<br>Stress ${audio[frame].toFixed(2)}<br>C-MET ${base[frame].toFixed(2)}<br>Gated ${ours[frame].toFixed(2)}`);
     else wave.tip.hidden=true;
   }
   function play(now){
@@ -308,7 +308,8 @@
   function setPlaying(value) {
     cancelAnimationFrame(waveFrame);running=value;previous=performance.now();
     const path=value?'M4 3H10V21H4ZM14 3H20V21H14Z':'M5 3L21 12L5 21Z';
-    playBtn.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${value?'暂停':'播放'}`;
+    playBtn.setAttribute('aria-label',value?'Pause animation':'Play animation');
+    playBtn.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${value?'Pause':'Play'}</span>`;
     if(value)waveFrame=requestAnimationFrame(play);
   }
   playBtn.addEventListener('click',()=>{cursor=null;setPlaying(!running);drawWave()});

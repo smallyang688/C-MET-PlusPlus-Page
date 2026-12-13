@@ -49,8 +49,13 @@
     if (parent) parent.appendChild(e);
     return e;
   };
-  V.canvas = (parent, w, h, label) =>
-    V.svg("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": label || "" }, parent);
+  V.canvas = (parent, w, h, label) => {
+    const frame = V.el("div", { class: "chart-scroll" }, parent);
+    return V.svg("svg", {
+      viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": label || "",
+      style: `--chart-width:${w * 0.86}px`,
+    }, frame);
+  };
   V.lerp = (a, b, t) => a + (b - a) * t;
   V.clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   V.scale = (d0, d1, r0, r1) => (x) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);

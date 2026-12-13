@@ -14,7 +14,7 @@ html[data-theme=dark] {--teal:#5dceba}
 #pipeline-viz button {
   cursor:pointer;gap:7px;border:1px solid transparent;border-radius:30px;
   font:500 clamp(13px,1.45cqw,16px)/1.35 var(--sans);white-space:nowrap;
-  color:var(--sub);background:none;padding:6px 14px;justify-content:center;
+  color:var(--sub);background:none;padding:6px clamp(8px,1.15cqw,13px);justify-content:center;
   transition:color .2s, background .2s
 }
 #pipeline-viz .ic {width:1.05em;height:1.05em}
@@ -45,11 +45,11 @@ html[data-theme=dark] {--teal:#5dceba}
 #pipeline-viz .pm-listen:hover {background:color-mix(in srgb,currentColor 6%,var(--paper))}
 #pipeline-viz .pm-listen[aria-pressed=true] {background:var(--voice);color:var(--paper)}
 .pm-caption {border-top:1px solid var(--rule);padding:13px 0 0;align-items:baseline;gap:24px}
-.pm-key {min-width:27%;font-weight:600;color:var(--ink);font-size:clamp(16px,1.75cqw,20px)}
+.pm-key {flex:0 0 25%;font-weight:600;color:var(--ink);font-size:clamp(16px,1.75cqw,20px)}
 .pm-explain {min-height:3.2em;line-height:1.6;font-size:clamp(14px,1.46cqw,17px)}
 .pm-caption .blue,.pm-caption .violet {font-weight:600}
-@container (max-width:830px) {
- #pipeline-viz button {padding-inline:10px;gap:5px}
+@container (max-width:890px) {
+ #pipeline-viz button {padding-inline:8px;gap:5px}
  .pm-toolbar {gap:10px}
  .pm-caption {gap:14px}
  .pm-clock {font-size:12px}
@@ -96,7 +96,7 @@ dialog.pm-spec-panel {width:min(calc(100vw - 24px),770px);padding:0;max-height:9
 .pm-spec section {padding:16px 0;border-bottom:1px solid var(--rule)}
 .pm-spec h4 {display:flex;gap:12px;align-items:center;margin:0 0 6px;font-size:16px;font-weight:630}
 .pm-spec h4 span {font:14px var(--mono);color:var(--sub)}
-.pm-spec dl {display:grid;grid-template-columns:max-content minmax(10em,max-content) 1fr;gap:3px 18px;margin:4px 0 7px}
+.pm-spec dl {display:grid;grid-template-columns:minmax(8em,11em) minmax(9em,max-content) 1fr;gap:3px 18px;margin:4px 0 7px}
 .pm-spec dd {margin:0}
 .pm-spec dt+dd,.pm-spec code {font:13px/1.75 var(--mono);color:var(--sub)}
 .pm-spec .pm-equation {background:var(--soft);padding:5px 12px;margin-top:8px;font-weight:550;color:var(--blue);border-radius:4px;font-variant-numeric:tabular-nums}
@@ -109,12 +109,29 @@ dialog.pm-spec-panel {width:min(calc(100vw - 24px),770px);padding:0;max-height:9
  .pm-spec {padding:0 15px}
  .pm-spec-panel .panel-title {padding:12px 15px}
  .pm-spec-panel .panel-title h3 {font-size:17px}
- .pm-spec h4 {font-size:15px;gap:7px}
- .pm-spec dl {display:grid;grid-template-columns:auto 1fr;gap:0 12px}
+ .pm-spec h4 {display:grid;grid-template-columns:auto 1fr;align-items:baseline;font-size:15px;gap:7px;text-wrap:balance}
+ .pm-spec dl {display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:0 12px}
  .pm-spec dt {font-weight:600}
+ .pm-spec dt+dd {font-size:12px}
+ .pm-spec .pm-equation {font-size:13px;padding-inline:6px;text-wrap:balance}
+ .pm-spec .pm-equation span {white-space:nowrap}
  .pm-spec dd+dd {grid-column:1/-1;margin-bottom:6px}
 }
 @container(max-width:775px){
  #pipeline-viz .pm-tools {gap:5px}
  #pipeline-viz .pm-tools button {padding-inline:8px}
+}
+
+@container (max-width:350px){
+ #pipeline-viz .pm-steps button {flex:auto;padding:6px 3px}
+ #pipeline-viz .pm-tools {justify-content:space-between;gap:3px}
+ #pipeline-viz .pm-tools button {padding-inline:6px;gap:4px}
+}
+@media (max-width:774px) {
+ .presenting #fig-pipeline h2 {margin-bottom:10px}
+ .presenting #fig-pipeline figcaption {margin-top:8px;font-size:12px;line-height:1.5}
+ .presenting #pipeline-viz .pm-explain {font-size:13px;line-height:1.45}
+ .presenting #pipeline-viz .pm-caption {padding-top:4px}
+ .presenting #pipeline-viz .pm-strip {margin-bottom:4px}
+ .presenting #pipeline-viz .pm-scene {width:min(100%,max(370px,calc(100svh - 500px)));margin-inline:auto}
 }

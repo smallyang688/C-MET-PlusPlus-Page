@@ -83,9 +83,9 @@
         const e = EMOS[hovered];
         V.tip.show(ev, `<b>${e.label} (${e.key})</b><br>` +
           `<span class="mono">Vanilla:</span> ${e.accVan} &nbsp;→&nbsp; <span class="mono">C-MET++:</span> <b>${e.accPP}</b><br>` +
-          (e.key === "ANG" ? "原版方向偏转 86.7° 且模长过冲 2.16×，微调后旋转对齐至真实愤怒轴。" :
-           e.ext ? "开放集零样本扩展情绪：靠原版教师 0.90× 防遗忘蒸馏保留 97.7% 方向一致。" :
-           "微调 + 流形软围栏将 10 维表情拉回 EDTalk 舒适区，兼得清晰情绪与低 FID。"));
+          (e.key === "ANG" ? "The baseline misses the anger direction by 86.7° and overshoots the magnitude by a factor of 2.16. Fine-tuning brings the directions closer." :
+           e.ext ? "For unseen emotions, distillation from the original teacher with weight 0.90 preserves 97.7% directional agreement." :
+           "Fine-tuning and a soft constraint bring the ten expression coefficients closer to the range seen by EDTalk."));
       } else {
         V.tip.hide();
       }

@@ -1,43 +1,43 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>C-MET++：把“连续情绪空间”真正带出实验室 · 《多模态学习》中期汇报</title>
-<meta name="description" content="《多模态学习》课程大作业中期汇报：紧扣第 6 讲 Fission · Coordination · Fusion 与第 8 讲知识蒸馏，将 C-MET (CVPR 2026) 从 10-shot 棚拍真人升级为 1-shot 野生语气、韵律呼吸与跨角色情绪编辑系统 C-MET++。">
-<link rel="stylesheet" href="css/post.css">
+<title>C-MET++ · Supplementary experiments in cross-modal emotion transfer</title>
+<meta name="description" content="Explore one-shot speech references, expression geometry, prosody, and cross-character animation in C-MET++. Includes interactive figures, videos, and results on 1,546 CREMA-D pairs.">
+<link rel="stylesheet" href="css/post.css?v=8">
 </head>
 <body>
-<a href="index.html" style="display:block;text-align:center;padding:12px;background:#f5f6f8;color:#232428;font:600 14px sans-serif">← 返回 C-MET++ 交互文章</a>
+<a href="index.html?v=8" class="back-link">← Back to the C-MET++ article</a>
 <div class="progress-bar" id="progressBar"></div>
 
 <header class="site-header">
-  <a class="wordmark" href="#top"><span class="dot"></span>C-MET++ · 《多模态学习》中期汇报</a>
-  <nav class="site-nav">
-    <a href="#s-act0">🎧 第 0 幕听力</a>
-    <a href="#s-act1">原论文与零样本</a>
-    <a href="#s-act2-a">双线探索与翻车</a>
-    <a href="#s-act3">6 角色与豆包回收</a>
-    <a href="#s-act4">调酒台 &amp; 后 1 月</a>
-    <button class="hdr-btn" id="presentToggle" type="button" title="快捷键 P 开启演讲步进模式（← / → 翻页）">Present (←/→)</button>
-    <button class="hdr-btn" id="themeToggle" type="button" aria-label="切换明暗主题">Dark / Light</button>
+  <a class="wordmark" href="#top"><span class="dot"></span>C-MET++ · Appendix</a>
+  <nav class="site-nav" aria-label="Experiments">
+    <a href="#s-act0">Quiz</a>
+    <a href="#s-act1">C-MET</a>
+    <a href="#s-act2-a">Experiments</a>
+    <a href="#s-act3">Characters</a>
+    <a href="#s-act4">Mixer</a>
+    <button class="hdr-btn" id="presentToggle" type="button" title="Press P to present and use the arrow keys to navigate">Present (←/→)</button>
+    <button class="hdr-btn" id="themeToggle" type="button" aria-label="Toggle light and dark themes">Dark / Light</button>
   </nav>
 </header>
 
 <div class="post-head" id="top">
-  <div class="post-kicker">《多模态学习》课程大作业 · 中期探索报告 · 基于 C-MET (CVPR 2026)</div>
-  <h1>把“连续情绪空间”真正带出实验室</h1>
-  <p class="dek">从第 6 讲的 <strong>Fission（分解）· Coordination（协调）· Fusion（融合）</strong>与第 8 讲的<strong>知识蒸馏</strong>出发：我们补全了原论文 1-Shot 野生语气迁移的最后一公里、解剖了双线合体翻车的十维几何真相，并把跨模态情绪编辑推向了豆包、特朗普、孙宇晨、奶龙、奶蛙与奶蛋。</p>
+  <div class="post-kicker">Multimodal Learning · Supplementary experiments · Based on C-MET (CVPR 2026)</div>
+  <h1>Emotion transfer beyond the lab</h1>
+  <p class="dek">What can a single voice clip tell us about a facial expression? We test how C-MET handles everyday speech, examine its mistakes in a ten-dimensional expression space, and try the same edits on six very different faces. The experiments draw on <strong>fission, coordination, and fusion</strong> from Lecture 6 and <strong>knowledge distillation</strong> from Lecture 8.</p>
   <div class="byline">
-    <span class="track-badge"><i style="background:var(--c-a)"></i>成员 A · 语音端 Fission (ESP 1-Shot)、双语文本桥接与跨角色审计</span>
-    <span class="track-badge"><i style="background:var(--c-b)"></i>成员 B · 韵律动态门控、流形舒适区与 2 分钟防遗忘几何微调</span>
+    <span class="track-badge"><i style="background:var(--c-a)"></i>Track A · One-shot audio, bilingual text prompts, and character tests</span>
+    <span class="track-badge"><i style="background:var(--c-b)"></i>Track B · Prosody, expression geometry, and fine-tuning with distillation</span>
   </div>
-  <div class="date">2026 年 12 月 · 单卡 RTX 4080 12GB 独立实测 · 交互演示版 · <a href="https://github.com/smallyang688/C-MET-PlusPlus">研究代码 ↗</a> · <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">网页源码 ↗</a></div>
-  <div class="date"><strong>AI 合成内容说明</strong>　演示包含合成语音和经编辑的肖像视频。示例台词为课程演示创作，不代表相关人物的真实发言或立场。</div>
+  <div class="date">December 2026 · Single RTX 4080, 12 GB · <a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code ↗</a> · <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a></div>
+  <div class="date"><strong>Synthetic media.</strong> The demos contain synthesized voices and digitally edited portraits. We wrote the scripts for class. They do not represent the people’s actual statements or views.</div>
 </div>
 
 <main class="layout">
-<nav class="toc" aria-label="章节目录">
+<nav class="toc" aria-label="Contents">
   <div class="toc-title">Contents</div>
   <ol></ol>
 </nav>
@@ -45,190 +45,191 @@
 <article>
 
 <!-- =======================================================================
-     ACT 0: COLD OPEN — 《多模态学习》随堂听力测验 (Plan A)
+     0. Listening quiz
      ======================================================================= -->
-<h2 id="s-act0" data-toc="0. 课堂听力开场">第 0 幕｜开场倒叙：一场“不太正经”的随堂听力测验</h2>
-<p>正式开始汇报之前，先花一分钟做一道非常轻松的《多模态学习》随堂听力题——播音采用课程回放提取的<strong>老师原声克隆</strong>（<code>CosyVoice2-0.5B</code>），考点直击咱们第 6 讲核心框架。请听题，并有请助教老师代表全场抢答！</p>
+<h2 id="s-act0" data-toc="0. Listening quiz">0. A listening quiz</h2>
+<p>Start with a question from Lecture 6. With our instructor’s permission, we used <code>CosyVoice2-0.5B</code> and a lecture recording to clone their voice. Play the question in Mandarin or read the English version, then ask the teaching assistant to choose an answer.</p>
 
 <figure class="fig wide" id="fig-act0-exam">
   <div class="fig-body"></div>
-  <figcaption><b>Act 0 · Interactive Hook</b><strong>开场倒叙考场。</strong>播放老师原声听力题后点击助教作答选项：答对触发 <strong>C-MET++ 高清豆包微笑夸奖</strong>，答错触发 <strong>C-MET++ 真·奶龙原声委屈大哭</strong>。两段视频的脸部微表情全部由我们最终改进的模型生成——下面带你从头还原一路踩坑破局的全过程。</figcaption>
+  <figcaption><b>Opening quiz</b><strong>Two possible reactions.</strong> A correct answer earns a smile from Doubao. A wrong answer brings Nailong to tears. Both responses use C-MET++ expression signals. The following experiments show how we generated them.</figcaption>
 </figure>
 
 <!-- =======================================================================
      ACT 1: ORIGINAL C-MET PAPER & ZERO-SHOT CONTINUOUS SPACE PROOF
      ======================================================================= -->
-<h2 id="s-act1" data-toc="1. 原论文与零样本实锤">第 1 幕｜先看原论文：C-MET 在做什么，为什么它的 Insight 很绝？</h2>
-<p>我们的底座论文是 CVPR 2026 的 <strong>C-MET</strong>（<em>Cross-Modal Emotion Transfer for Emotion Editing in Talking Face Video</em>）：给你一段面无表情的说话视频和一段带情绪的参考音频，在不改变人物身份、头部姿态和说话口型的前提下，把音频里的情绪精准编辑到说话人的脸上。</p>
+<h2 id="s-act1" data-toc="1. C-MET">1. How does C-MET transfer an emotion?</h2>
+<p>Our starting point is <strong>C-MET</strong> (<em>Cross-Modal Emotion Transfer for Emotion Editing in Talking Face Video</em>, CVPR 2026). Given a video of someone speaking with a neutral expression and an expressive audio reference, C-MET edits the face to convey the emotion in the reference. The goal is to preserve identity, head pose, and lip movements.</p>
 
-<aside class="sidenote"><strong>呼应第 6 讲两条经典路线</strong>：① <strong>视觉侧 Fission</strong>：冻结 EDTalk 将人脸拆成身份、姿态、口型与 10 维表情，只动表情；② <strong>跨模态 Coordination</strong>：入口对比损失 <code>L_cnt</code> 本质上是「音-视情绪版 CLIP」，只更新前端适配器 <code>speaker_encoder</code> 与 <code>exp_encoder</code>。</aside>
+<aside class="sidenote"><strong>Two ideas from Lecture 6.</strong> For visual <strong>fission</strong>, EDTalk separates identity, pose, lip motion, and a ten-dimensional expression vector. For cross-modal <strong>coordination</strong>, a CLIP-like contrastive loss, <code>L_cnt</code>, updates only the audio and expression adapters, <code>speaker_encoder</code> and <code>exp_encoder</code>.</aside>
 
-<p>C-MET 冻结了庞大的 <code>emotion2vec+large</code>、<code>Audio2Lip</code> 和 <code>EDTalk</code>，只训练中间一个极轻量的桥梁 <code>Connector_exp</code>。点击下方按钮可以透视前向推理数据流与梯度回传路径——注意源视频自己的说话音频<strong>只管嘴型、不进情绪编码器</strong>，而 <code>L_cnt</code> 和 <code>L_dir</code> 都只约束方向、不约束模长，为后面的翻车埋下了伏笔。</p>
+<p>C-MET freezes <code>emotion2vec+ large</code>, <code>Audio2Lip</code>, and <code>EDTalk</code>. It trains a small network called <code>Connector_exp</code> to predict expression changes. The video’s own audio drives the lips. The emotion comes from the difference between expressive and neutral speech embeddings. Two losses, <code>L_cnt</code> and <code>L_dir</code>, constrain direction but leave magnitude unspecified. That distinction matters later.</p>
 
 <figure class="fig wide" id="fig-pipeline">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 1</b><strong>C-MET 内部架构与梯度流显微镜。</strong>点击切换「前向推理」「追踪 L_cnt（截在 Transformer 之前，即音-视 CLIP 协调）」与「追踪 L_recon + L_dir（只管方向不管模长）」。</figcaption>
+  <figcaption><b>Figure 1</b><strong>Forward pass and gradient flow.</strong> Trace the inputs through C-MET, then switch between the losses. The gradient from <code>L_cnt</code> stops before the Transformer. The reconstruction and direction losses reach the prediction network.</figcaption>
 </figure>
 
-<p>这篇论文最令人拍案叫绝的 <strong>Core Insight</strong> 在于：传统情绪编辑只能死板地选 <strong>7 个离散类别标签</strong>，而 C-MET 用 <code>emotion2vec+large</code> <strong>连续语义空间里的差向量</strong>取代离散标签——因此它训练时只见过 MEAD 的 <strong>8 种基础离散情绪</strong>，推理时却能<strong>零样本泛化</strong>到从未见过视频的 <strong>6 种高阶复合情绪</strong>（讽刺 <code>sarcastic</code>、魅力 <code>charismatic</code>、共情 <code>empathetic</code> 等）！</p>
+<p>How could a model learn to show sarcasm without seeing a single sarcastic face? A menu of seven emotion labels would leave little room for subtlety. C-MET represents each edit as a <strong>continuous direction in speech embedding space</strong>. Training covers eight basic MEAD categories including neutral. At inference, we can also supply examples of six unseen tones such as sarcasm, charisma, and empathy.</p>
 
-<p>为了搞清“没见过讽刺视频，模型凭什么能画出来”，我们拿真实权重与特征做了一次解剖实验，算出两份震撼实锤：① 在 1024 维音频空间里，未见过的 OOD 情绪与 7 种基础情绪张成子空间的重合度高达 <strong>92.7%–99.1%</strong>（魅力 99.1%、讽刺 96.4%、共情 92.7%）；② 在 40 张真实中性脸的 10 维视觉输出上，模型把「讽刺」自动拼成了<strong>微笑 (+0.95) + 轻蔑 (+0.79) + 嫌弃 (+0.52) + 挑眉 (+0.32)</strong>！</p>
+<p>We examined the pretrained model in both modalities. In the 1,024-dimensional speech space, the six new directions had <strong>92.7% to 99.1% overlap</strong> with the subspace spanned by the seven basic emotion directions. Charisma reached 99.1%, sarcasm 96.4%, and empathy 92.7%. On 40 neutral faces, the ten-dimensional expression changes for sarcasm aligned with several familiar expressions, including <strong>happiness (+0.95), contempt (+0.79), disgust (+0.52), and surprise (+0.32)</strong>.</p>
 
 <figure class="fig wide" id="fig-zeroshot-anatomy">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 2</b><strong>零样本 OOD 泛化的连续空间实锤。</strong>点击切换 6 种未见过的复杂情绪，并可对比原版 <code>Original Connector</code> 与经防遗忘蒸馏后的 <code>C-MET++ (B3)</code>（方向保留率 98.6%–99.4%）。</figcaption>
+  <figcaption><b>Figure 2</b><strong>Six unseen emotions.</strong> Pick an emotion and compare C-MET with the fine-tuned connector (B3). After distillation, cosine similarity to the original output direction ranges from 0.986 to 0.994. Each bar is an independent cosine similarity.</figcaption>
 </figure>
 
 <!-- =======================================================================
      ACT 2.1: MEMBER A — 1-SHOT CONTRADICTION, 4-TERM DECOMP & ESP
      ======================================================================= -->
-<h2 id="s-act2-a" data-toc="2.1 成员 A：1-Shot 破壁">第 2 幕（上）｜成员 A：补全连续空间的最后一公里——真·1-Shot 野生语气</h2>
-<p>原论文的连续空间愿景如此迷人，可我们把官方代码拉下来实测时，却撞上了一个极其讽刺的<strong>内在矛盾</strong>：官方 <code>README</code> 明确要求多样本（<code>--num_samples recommend_more_than_three</code>，默认 10），源码 <code>inference.py</code> 第 177 行甚至把 <code>random.sample(..., 10)</code> <strong>直接写死成了 10</strong>！连官方仓库里的扩展情绪「讽刺」，作者都被迫用 Gemini 合成了 25 条、从美剧 MELD 凑了 12 条，中性参考更准备了 160 条！</p>
+<h2 id="s-act2-a" data-toc="2A. One-shot audio">2A. What if we only have one recording?</h2>
+<p>The original implementation relies on several examples for each tone. Its README recommends more than three samples, and line 177 of the version of <code>inference.py</code> we tested calls <code>random.sample(..., 10)</code>. For sarcasm alone, the reference collection includes 25 Gemini-generated utterances and 12 clips from MELD. The neutral pool contains 160 recordings.</p>
 
-<p>为什么原版非得凑 10 条音频求平均？看清下面这条<strong>四项分解式</strong>就瞬间透彻了：</p>
+<p>Why average ten pairs? Consider a simple model of the difference between an expressive and a neutral recording. We separate it into four terms.</p>
 
 <div class="formula">
   <span>Δf<sub>k</sub> = f<sub>emo</sub><sup>(k)</sup> − f<sub>neu</sub><sup>(k)</sup> =</span>
-  <span class="hl-o">Δe (情绪差)</span>
+  <span class="hl-o">Δe (emotion)</span>
   <span>+</span>
-  <span class="hl-bad">Δs<sub>k</sub> (音色差)</span>
+  <span class="hl-bad">Δs<sub>k</sub> (voice)</span>
   <span>+</span>
-  <span class="hl-bad">Δl<sub>k</sub> (文字内容差)</span>
+  <span class="hl-bad">Δl<sub>k</sub> (words)</span>
   <span>+</span>
-  <span class="hl-bad">Δε<sub>k</sub> (环境噪声差)</span>
+  <span class="hl-bad">Δε<sub>k</sub> (noise)</span>
 </div>
 
-<p>当你从不同说话人、不同台词里随机抽样时，后面三项无关扰动近似服从<strong>均值为 0 的随机分布</strong>——因此取 <code>K = 10</code> 对求平均，零均值残差正负抵消、方差被压小到 <code>1/10</code>，只留下共有的情绪差 <code>Δe</code>。可一旦压到 <strong><code>K = 1</code>（目标和中性参考各 1 条）</strong>，大数抵消彻底失效，三项残差原封不动灌进下游，全量 1,546 条 CREMA-D 上原版准确率直接暴跌 <strong>8.34 个百分点</strong>（<code>44.89% → 36.55%</code>）！</p>
+<p>If the last three terms vary independently across pairs and have mean zero, averaging ten pairs reduces their variance to roughly one tenth. With <strong>one expressive clip and one neutral clip</strong>, those differences remain. Across 1,546 CREMA-D pairs, C-MET’s emotion accuracy fell from <strong>44.89% to 36.55%</strong> when we reduced the reference count from ten to one.</p>
 
-<aside class="sidenote"><strong>我们的核心动机</strong>：常规的“开心/悲伤”当然可以提前从数据集存 10 条平均好；但<strong>越独特、越微妙、越能体现连续空间价值的野生语气，现实里往往就只有那 1 条样本！</strong>比如孙宇晨全网爆火的那 1.5 秒<strong>「哦~ 你讲得太对了！」</strong></aside>
+<aside class="sidenote"><strong>Why one shot?</strong> It is easy to collect ten generic examples of happiness. It is much harder to find ten versions of the precise inflection in Justin Sun’s 1.5-second remark, <strong>“Oh, you’re so right!”</strong></aside>
 
-<p>既然 <code>K = 1</code> 时无法在<strong>样本维度</strong>靠求平均消残差，成员 A 换了一个维度——<strong>转到特征子空间里去消！</strong>基于 5,373 条排除测试片段的语音，统计出情绪子空间 <code>Σ<sub>B</sub></code> 与说话人/台词噪声子空间 <code>Σ<sub>W</sub></code>，构造了 0.1 毫秒即插即用的 <strong>ESP 情绪子空间提纯滤网</strong>（稳健收缩中性锚点 + 维纳与正交双路去噪 + MEAD 模长校准），本质上替原论文补上了它漏掉的<strong>语音端 Fission</strong>！顺手还构建了<strong>中英双语零样本文本桥接（Track A2）</strong>，纯英文训练即可零样本映射中文描述（13 类平均余弦 <code>0.887</code>，Top-1 <code>80.5%</code>）。</p>
+<p>With only one pair, Track A filters the difference <strong>in feature space</strong>. We estimated between-emotion and within-emotion covariance matrices, <code>Σ<sub>B</sub></code> and <code>Σ<sub>W</sub></code>, from 5,373 recordings excluding the test clips. Our <strong>Emotion Subspace Purification (ESP) filter</strong> combines a neutral anchor estimated by shrinkage, Wiener filtering, orthogonal projection, and magnitude calibration against MEAD. This audio-side fission takes about 0.1 ms. We also trained a bilingual text adapter (A2) using English alone. On Chinese descriptions across 13 categories, it reached a mean cosine similarity of 0.887 and 80.5% top-1 accuracy.</p>
 
 <figure class="fig wide" id="fig-esp">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 3</b><strong>成员 A 语音端 Fission（ESP）提纯效果。</strong>切换「二维降噪直觉」与「真实 CREMA-D 341 条 1-Shot UMAP」，点击 <strong>ESP Filter</strong> 观看音色/台词杂音坍缩、1-shot 方向一致性跃升至 <span class="num">0.949</span>、轮廓系数暴涨 <span class="num">+47.3%</span>（<span class="num">+0.348 → +0.512</span>）。</figcaption>
+  <figcaption><b>Figure 3</b><strong>Filtering a single speech pair.</strong> Toggle ESP in the schematic or the UMAP projection of 341 CREMA-D examples. One-shot directional consistency reaches <span class="num">0.949</span>. The silhouette score increases from <span class="num">0.348</span> to <span class="num">0.512</span>, a relative gain of <span class="num">47.3%</span>.</figcaption>
 </figure>
 
-<p>原版模型如何处理孙宇晨那句 <strong>1.5 秒的「哦～你讲得太对了！」</strong>？左侧展示语音特征的变化，右侧保留原版单条参考生成的视频。</p>
+<p>Now try Justin Sun’s <strong>“Oh, you’re so right!”</strong> Listen to the reference, inspect the features, and watch the original one-shot output.</p>
 
 <figure class="fig wide" id="fig-justin-1shot">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 4</b><strong>一条参考语音的情绪方向。</strong>与包含输入句在内的五句参考相比，方向一致性从 0.215 升至 0.903。图中的情绪读数表示余弦相似度，可以同时与多个方向接近。右侧为原版效果，未使用 ESP。</figcaption>
+  <figcaption><b>Figure 4</b><strong>One clip against a five-clip reference.</strong> The five-clip average includes the input clip. ESP raises cosine similarity to that average from 0.215 to 0.903. A direction can align with multiple emotions at once. The video shows the original C-MET output without ESP.</figcaption>
 </figure>
 
 <!-- =======================================================================
      ACT 2.2: MEMBER B — PROSODY, MERGE COLLISION, CT AUTOPSY & B3 RESCUE
      ======================================================================= -->
-<h2 id="s-act2-b" data-toc="2.2 成员 B：翻车与破局">第 2 幕（下）｜成员 B：治好“面具感”与“糊脸”，却遭遇合体翻车 → 2 分钟破局</h2>
-<p>接过队友洗干净的 1-Shot 向量后，成员 B 一帧一帧排查视觉后端，揪出两大硬伤：一是原版把静态句级向量每 5 帧硬切自回归、首帧填全零冷启动，导致人物像戴了张<strong>静态面具</strong>（表情与说话重音呈负相关 <code>r = −0.079</code>，切块抖动暴涨 22%）；二是 <code>L_cnt / L_dir</code> 只管方向不管模长，导致输出被推离 EDTalk 舒适区、画质 <code>FID</code> 恶化近 10 分。</p>
+<h2 id="s-act2-b" data-toc="2B. Face editing">2B. Smoother motion, weaker emotion?</h2>
+<p>We found two problems on the visual side. C-MET applies a single utterance-level direction in autoregressive blocks of five frames, starting from a zero update. Expressions barely followed speech emphasis (<code>r = −0.079</code>), and jitter increased by 22% at block boundaries. The predicted edits also pushed faces away from the range of expressions EDTalk typically renders well, increasing FID by nearly ten points.</p>
 
-<p>成员 B 并行设计了两套免训练改造：用上第 6 讲 6.1.4 节的<strong>门控融合</strong>思想，以驱动语音的帧级能量包络动态门控表情强弱，配合 2-pass 暖启动与重叠滑窗融合（<strong>Track B1</strong>，抖动直降 <code>−30%</code>、韵律同步飙升至 <code>r = +0.85</code>）；再统计 129,530 帧真实人类表情，用马氏距离画出「EDTalk 舒适区」软围栏并引入 <strong>SLERP 球面情绪混合</strong>（<strong>Track B2</strong>）。</p>
+<p>Track B began with two changes that required no training. For <strong>B1</strong>, we used the energy of the driving speech to gate expression strength frame by frame, following Lecture 6 on gated fusion. A two-pass warm start and overlapping windows reduced jitter by 30%. For <strong>B2</strong>, we estimated a plausible expression range from 129,530 real frames, used Mahalanobis distance to soften extreme edits, and added spherical linear interpolation (SLERP) to blend emotions.</p>
 
 <figure class="fig wide" id="fig-prosody">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 5</b><strong>成员 B 韵律感知门控融合实测。</strong>原版 C-MET（红虚线）呈生硬阶梯状（<span class="num">r = −0.46</span>）；加入 B1 门控与重叠滑窗后，面部表情幅度（蓝实线）紧贴人声重音自然呼吸（<span class="num">r = +0.85</span>）。</figcaption>
+  <figcaption><b>Figure 5</b><strong>Prosody in one example.</strong> The dashed red line shows C-MET’s stepwise expression changes (<span class="num">r = −0.46</span>). With gating and overlapping windows, the blue line follows speech energy more closely (<span class="num">r = +0.85</span>).</figcaption>
 </figure>
 
 <div class="finding warn">
-  <div class="tag">The Real Exploration Twist · 合体翻车与十维 CT 体检</div>
-  <div class="claim">画质修好了、抖动没了，为什么 只加 Track B 后处理跑全量 1,546 评测，准确率反而从 44.89% 掉到了 39.39%？</div>
-  <p>我们没有盲目调参，而是给冻结的原版 <code>Connector_exp</code> 做了逐类十维 CT 体检，一下揪出三个真因：① 原版在夸张棚拍 MEAD 上训得<strong>用力过猛</strong>，预测增量模长普遍超标 <strong>2.1×–2.4×</strong>；② 跨到克制自然的 CREMA-D 时严重偏科，<strong>Angry 预测方向与真实方向几乎 90° 垂直（Cos = 0.058）</strong>；③ 冻结的 <code>Connector_exp</code> 从未见过成员 A 提纯后的新分布！此时事后围栏把歪向量的长度一收短，反而把它按回了中性脸！</p>
+  <div class="tag">An unexpected result · Track B without fine-tuning</div>
+  <div class="claim">Why did accuracy fall from 44.89% to 39.39% on 1,546 pairs when the videos looked smoother?</div>
+  <p>We inspected the frozen connector’s ten-dimensional predictions by class. Trained on expressive MEAD performances, it predicted changes <strong>2.1 to 2.4 times</strong> the observed magnitude for four of the five CREMA-D classes. For anger, the predicted and observed directions were nearly perpendicular (<strong>cosine 0.058</strong>). Shrinking a misdirected edit can move the face back toward neutral. We also needed to adapt the connector to the new distribution of ESP-filtered inputs.</p>
 </div>
 
 <figure class="fig wide" id="fig-autopsy">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 6</b><strong>十维几何分析（开发集 300 对样本）。</strong>依次点击 ① → ② → ③ 观察「2.2× 过冲与 90° 偏转 → 事后围栏误伤 → 2 分钟防遗忘几何微调破局」的完整因果链。</figcaption>
+  <figcaption><b>Figure 6</b><strong>Expression geometry on 300 development pairs.</strong> Step through a schematic of the original prediction, the effect of shrinking it, and the effect of fine-tuning. Anger illustrates the direction error. The accuracy scores cover all five classes.</figcaption>
 </figure>
 
-<p>找到病根后，我们仅在单卡 RTX 4080 上花了 <strong>2 分 20 秒</strong>、用排除测试片段的 <strong>3.74 MB</strong> 离线特征对轻量 <code>Connector_exp</code> 做了一次特征级适配微调（<strong>Track B3</strong>）：混喂 A1 洗过的 1-Shot / 多-Shot 特征、聚焦演员最入戏的 Top-35% 峰值帧、加入 10 维隐空间情绪监督头与可微马氏舒适区正则；最关键的是用上了<strong>第 8 讲 8.3 节的知识蒸馏</strong>——冻结原版 C-MET 当「老师」，每步抽未见过的扩展情绪音频让新模型紧贴教师 <code>0.90×</code> 输出（<em>像老厨师进修川菜时每天对照旧录像复习法餐甜点</em>），无需任何 OOD 视频即保住了 <strong>98.6%–99.4%</strong> 的扩展情绪输出方向一致性（余弦相似度）。</p>
+<p>For <strong>B3</strong>, we fine-tuned <code>Connector_exp</code> in <strong>2 minutes 20 seconds</strong> on a single RTX 4080 using 3.74 MB of cached features, excluding test clips. We mixed single and multiple ESP-filtered references, emphasized the most expressive 35% of frames, and added a classifier on the ten expression coordinates plus a differentiable Mahalanobis penalty. To retain unfamiliar tones, we used <strong>knowledge distillation</strong> from Lecture 8. At each step, we sampled audio from the extra emotion categories and trained the student to match 0.90 times the frozen teacher’s output. Without any corresponding videos, we retained cosine similarities of <strong>0.986 to 0.994</strong> to the original directions.</p>
 
 <div id="full1546TableWrap"></div>
 
 <div class="finding">
-  <div class="tag">Full-Scale CREMA-D Benchmark · N = 1,546 (Exact CVPR 2026 Table 8 Scale)</div>
-  <div class="claim">一举掀翻跷跷板：C-MET++ 仅用 1 条音频（50.19%, FID 32.34），准确率与画质全面反超原版 10 条音频（44.89%, FID 37.99）！</div>
-  <p>给满 10-Shot 时进一步冲至 <strong>54.01%</strong>，原论文 Table 8 彻底崩塌的 <strong>Angry 翻了 3.6 倍（7.4% → 26.5%）</strong>、<strong>Disgust 暴涨 +19.5 个百分点（26.0% → 45.5%）</strong>、Happy 高达 <strong>98.7%</strong>，时空 FVD 降至 <strong>15.48</strong>（优于中性基线 17.70）。</p>
+  <div class="tag">CREMA-D · All 1,546 pairs · Same sample count as Table 8 of C-MET</div>
+  <div class="claim">With a single reference, C-MET++ reached 50.19% accuracy and 32.34 FID. With ten, C-MET reached 44.89% and 37.99 FID.</div>
+  <p>With ten references, C-MET++ reached <strong>54.01%</strong> accuracy. Anger improved from 7.4% to 26.5%, disgust from 26.03% to 45.55%, and happiness reached 98.7%. Fear fell from 34.65% to 19.76%. FVD-R3D18 fell to <strong>15.48</strong>, compared with 17.70 for neutral reconstruction.</p>
 </div>
 
 <figure class="fig wide" id="fig-pareto">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 7</b><strong>全强度 Pareto 前沿、Fig. 8 样本数曲线与实时强度滑块。</strong>拖动 <strong>Intensity α</strong> 到 1.5，原版崩坏至 FID 62.3，C-MET++ 稳在 43.1（直降 19.2 分）且准确率反超。</figcaption>
+  <figcaption><b>Figure 7</b><strong>Accuracy and visual quality.</strong> Explore the trade-off across edit strengths and the effect of reference count. At intensity α = 1.5, C-MET++ has higher accuracy and a lower FID than C-MET (43.1 versus 62.3).</figcaption>
 </figure>
 
 <figure class="fig wide" id="fig-rescues">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 8</b><strong>标准真人数据集上的真实逆袭对比、中文 0-Shot 纯文本与 SLERP 四阶段渐变。</strong>点击顶部标签切换不同案例。</figcaption>
+  <figcaption><b>Figure 8</b><strong>Examples from the development set and additional demos.</strong> Compare the models on anger, disgust, and one-shot transfer. Then try a zero-shot Chinese text prompt or a four-stage transition between emotions.</figcaption>
 </figure>
 
 <!-- =======================================================================
      ACT 3: 6 CHARACTERS CROSS-TOPOLOGY AUDIT & DOUBAO x JUSTIN SUN PAYOFF!
      ======================================================================= -->
-<h2 id="s-act3" data-toc="3. 6 角色大考与豆包回收">第 3 幕｜走出实验室：6 位顶流角色大考 &amp; “豆包×孙宇晨”终极伏笔回收</h2>
-<p>标准真人数据集上实现 1-Shot 全面反超之后，我们终于可以回头兑现第 2 幕留下的终极挑战——<strong>把孙宇晨 1.5 秒「哦~你讲得太对了！」迁到 3D 豆包脸上</strong>，并一口气请来<strong>特朗普、孙宇晨、豆包、奶龙、奶蛙、奶蛋</strong>做跨画风、跨拓扑大考！</p>
+<h2 id="s-act3" data-toc="3. Six characters">3. Can the same edit work on six different faces?</h2>
+<p>We returned to the 1.5-second clip and tried transferring Justin Sun’s tone to <strong>Doubao</strong>, a 3D avatar. We also tested two human portraits, Donald Trump and Justin Sun, and three nonhuman characters, Nailong, Naiwa, and Naidan.</p>
 
-<p>压测立刻揭示出一条清晰的<strong>“三层视觉拓扑断崖”</strong>：原版绑死的 256px <code>EDTalk</code> 一碰复杂背景真人和 3D 卡通就惨烈糊脸（孙宇晨丢掉 TRON 标志、CLIP-I 摔到 <code>0.736</code>，豆包五官扭曲）。好在 C-MET++ 的表情编排可以与渲染器彻底解耦——我们采用直观的<strong>「标准替身中转」</strong>方案：先让 EDTalk 在标准棚拍替身脸上演活 C-MET++ 的微表情与韵律起伏，再把这段替身驱动视频交给 512px <strong>LivePortrait</strong>，高清抄写到特朗普、孙宇晨与 3D 豆包脸上，三者身份保真度立刻拉满至 <strong>0.985 / 0.973 / 0.964</strong>！</p>
+<p>The results varied with face structure. At 256 px, EDTalk blurred complex scenes, lost the TRON logo on Justin Sun’s shirt (CLIP-I 0.736), and distorted Doubao’s features. We separated expression prediction from rendering. EDTalk first animated a human stand-in using C-MET++ edits. We then used this video to drive <strong>LivePortrait at 512 px</strong>. CLIP-I similarity to the source image reached <strong>0.985 for Trump, 0.973 for Sun, and 0.964 for Doubao</strong>.</p>
 
 <figure class="fig wide" id="fig-doubao-payoff">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 9 · Grand Payoff</b><strong>终极伏笔回收：豆包脸 + 豆包平稳原声 + 孙宇晨 1-Shot《哦~你讲得太对了！》神韵。</strong>左侧为第 2 幕原版 1-Shot 直出 EDTalk 的崩坏惨案，右侧为完整合体 C-MET++（A1 提纯 + B1 韵律呼吸 + B3 适配 + 替身中转 LivePortrait 512px）的最终成品！</figcaption>
+  <figcaption><b>Figure 9</b><strong>Doubao’s face and voice, Justin Sun’s tone.</strong> Compare direct one-shot EDTalk rendering with ESP, prosody gating, the fine-tuned connector, and a human stand-in driving LivePortrait. Both the editing method and renderer change in this comparison.</figcaption>
 </figure>
 
-<p>而当我们把<strong>奶龙、奶蛙、奶蛋</strong>请上台时，我们撞上了现有通用人脸重演模型的<strong>真实科研边界</strong>：即便换上 LivePortrait 甚至做单图微调 PTI，因为缺乏人类鼻梁、眼眶和嘴唇拓扑，检测器直接失明或冻僵（奶龙 PTI 仅涨 <code>+0.005</code>，额头依然长出四只眼和人鼻）。中期阶段我们先用 C-MET++ 10 维表情信号驱动了一套轻量<strong>无拓扑卡通 AU 原型引擎</strong>，让三位活灵活现演了起来，并诚实地将其定位为中期规则原型——把真正的 Neural 非人拓扑迁移留作期末头号硬仗！</p>
+<p><strong>Nailong, Naiwa, and Naidan</strong> lack the facial landmarks human reenactment models expect. LivePortrait either missed their faces or produced little movement. On Nailong, single-image fine-tuning (PTI) improved CLIP-I by only 0.005, and extra eyes and a human nose remained. For this midterm prototype, we used a <strong>rule-based facial action unit (AU) renderer</strong> driven by the ten expression coordinates. Learning the transfer to nonhuman characters remains an open problem.</p>
 
 <figure class="fig wide" id="fig-topology">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 10</b><strong>六角色视觉拓扑断崖审计（CLIP-I ↑）与同屏对比画廊。</strong>点击头像切换查看特朗普「赴美读博禁止实习」热梗、孙宇晨访谈、豆包，以及奶龙/奶蛙/奶蛋的真实破防审计与中期 AU 原型展示。</figcaption>
+  <figcaption><b>Figure 10</b><strong>Six character tests.</strong> Select a portrait to compare image similarity (CLIP-I, higher is better) and rendering quality. Examples include a fictional skit about internships during a US PhD, an interview, a 3D avatar, and three rule-based character demos.</figcaption>
 </figure>
 
 <!-- =======================================================================
      ACT 4: SLERP COCKTAIL MIXER & 1-MONTH FINAL ROADMAP
      ======================================================================= -->
-<h2 id="s-act4" data-toc="4. 调酒台与后 1 月计划">第 4 幕｜现场“连续情绪调酒台”彩蛋 &amp; 期末 1 个月闭环规划</h2>
-<p>汇报最后回到整篇故事的原点——<strong>连续情绪空间</strong>。下方是我们用同一段豆包结语原声预渲染的 <strong>SLERP 连续情绪调酒台</strong>，欢迎老师和助教现场随便“点一杯”混合语气，让数字人点评今天的汇报！</p>
+<h2 id="s-act4" data-toc="4. Emotion mixer">4. Mixing emotions in a continuous space</h2>
+<p>What would the same closing remark look like with a little more confidence, irony, or warmth? We used SLERP to interpolate between emotion directions, then rendered several versions of Doubao’s delivery with the same voice track.</p>
 
 <figure class="fig wide" id="fig-slerp-bar">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 11 · Finale Toy</b><strong>现场 30 秒连续情绪调酒台。</strong>点击左侧任意连续配方，实时查看豆包（或特朗普）用截然不同的微表情演绎同一句结语点评。</figcaption>
+  <figcaption><b>Figure 11</b><strong>Emotion mixer.</strong> Choose a preset to switch between prerecorded expressions. Watch how Doubao’s eyebrows and mouth change, or try the guest portrait.</figcaption>
 </figure>
 
-<p>距离最终课程 DDL 还有一个月，我们也将接入更高算力（RTX 4090 / PRO 6000）。接下来这一个月，我们不零敲碎打加小补丁，而是<strong>精准回扣今天亲手暴露的三个真问题，把整套故事彻底闭环</strong>：</p>
+<p>Our midterm report proposed three directions for the final month of the project, using an RTX 4090 or PRO 6000.</p>
 
 <div class="roadmap-grid">
   <div class="roadmap-card">
-    <div class="wk">Goal 1 · 视觉拓扑破壁</div>
-    <h4>攻克 Tier 3 非人拓扑的真正 Neural 表情迁移</h4>
-    <p>告别中期给奶龙、奶蛙、奶蛋写的临时 AU 规则原型，研究基于神经关键点或扩散先验的跨物种、跨画风端到端表情迁移，真正打通从真人到抽象卡通的最后一堵墙。</p>
+    <div class="wk">Goal 1 · Face structure</div>
+    <h4>Can we learn to animate nonhuman faces?</h4>
+    <p>Test whether learned keypoints or diffusion priors can transfer expressions from people to stylized characters without hand-written AU rules.</p>
   </div>
   <div class="roadmap-card">
-    <div class="wk">Goal 2 · 音画双模态闭环</div>
-    <h4>音画同步情绪编辑 &amp; 真实中文野生对话基准</h4>
-    <p>今天“豆包声线 + 孙宇晨语气”里，豆包的脸已经活灵活现但声音语调仍是平的；下个月联动语音情绪转换与视觉编辑，实现「既改脸、也改声调」，并在更大算力上建立真实中文野生对话基准。</p>
+    <div class="wk">Goal 2 · Audio and video</div>
+    <h4>Can we edit the voice and face together?</h4>
+    <p>Doubao’s voice stays neutral in the current demo. Pair visual editing with emotional voice conversion and build a benchmark of natural Mandarin conversations.</p>
   </div>
   <div class="roadmap-card">
-    <div class="wk">Goal 3 · 交互落地与精修</div>
-    <h4>低延迟流式推理与长视频嘴型-表情精修</h4>
-    <p>把目前的离线管线压缩为低延迟流式推理，提升长视频的嘴型同步与微表情连贯度，并结合人类主观盲测（MOS）交付论文级最终报告。</p>
+    <div class="wk">Goal 3 · Streaming</div>
+    <h4>Can the system work in real time?</h4>
+    <p>Reduce latency, improve lip sync and expression continuity in long videos, and collect mean opinion scores in a blinded listening and viewing study.</p>
   </div>
 </div>
 
 <hr class="end-rule">
-<p class="colophon"><strong>实验说明</strong>　全量表使用 CREMA-D 的 1,546 对测试片段，情绪准确率由 Emotion-FAN 自动评估。ESP 拟合与 B3 微调按片段排除测试样本，训练与测试可能包含同一说话人。页面展示预先生成的音视频，开场考题使用经授权的合成语音。<a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json">查看实验数据</a> · <a href="https://github.com/ChanHyeok-Choi/C-MET">原版 C-MET</a></p>
+<p class="colophon"><strong>Evaluation.</strong> Emotion-FAN scores the 1,546 CREMA-D test pairs automatically. ESP fitting and B3 fine-tuning exclude test clips, although speakers can overlap. Development examples and expression statistics draw on the evaluation data. The demos use prerecorded media. The instructor authorized the synthesized voice in the opening quiz. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json">Benchmark data</a> · <a href="https://github.com/ChanHyeok-Choi/C-MET">Original C-MET</a></p>
 
 </article>
 </main>
 
 <!-- Keyboard Presenter HUD -->
-<div class="present-hud" aria-label="演讲步进控制">
-  <button id="hudPrev" type="button">← 上一幕</button>
+<div class="present-hud" aria-label="Presentation controls">
+  <button id="hudPrev" type="button">← Previous</button>
   <span id="hudStopLabel" style="font-family:var(--font-mono); min-width:48px; text-align:center;">1 / 16</span>
-  <button id="hudNext" type="button">下一幕 →</button>
+  <button id="hudNext" type="button">Next →</button>
 </div>
 
-<script src="js/data.js"></script>
-<script src="js/common.js"></script>
-<script src="js/figs_story.js"></script>
-<script src="js/figs_frontier.js"></script>
-<script src="js/quiz_stage.js?v=5"></script>
+<script src="js/data.js?v=8"></script>
+<script src="js/common.js?v=8"></script>
+<script src="js/figs_story.js?v=8"></script>
+<script src="js/figs_frontier.js?v=8"></script>
+<script src="js/captions.js?v=8"></script>
+<script src="js/quiz_stage.js?v=8"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   const wrap = document.getElementById("full1546TableWrap");
@@ -240,20 +241,20 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
   const rows = [
-    { key: "gt",                 name: "GT Upper Bound (Real CREMA-D)", d: src.gt_upper_bound, cls: "" },
-    { key: "edtalk_neu",         name: "1. EDTalk Neutral Reconstruction", d: src.methods.edtalk_neu, cls: "" },
-    { key: "cmet_1shot",         name: "2a. Vanilla C-MET (1-shot)", d: src.methods.cmet_1shot, cls: "" },
-    { key: "cmet_10shot",        name: "2b. Vanilla C-MET (10-shot · Table 8)", d: src.methods.cmet_10shot, cls: "" },
+    { key: "gt",                 name: "Ground truth (real video)", d: src.gt_upper_bound, cls: "" },
+    { key: "edtalk_neu",         name: "1. EDTalk neutral reconstruction", d: src.methods.edtalk_neu, cls: "" },
+    { key: "cmet_1shot",         name: "2a. C-MET (1-shot)", d: src.methods.cmet_1shot, cls: "" },
+    { key: "cmet_10shot",        name: "2b. C-MET (10-shot · Table 8)", d: src.methods.cmet_10shot, cls: "" },
     { key: "trackB_10shot_noft", name: "3. Track B only (10-shot, no fine-tuning)", d: src.methods.trackB_10shot_noft, cls: "warn-row" },
-    { key: "cmetpp_final_1shot", name: "4a. C-MET++ Ours (1-shot · Beats Vanilla 10-shot!)", d: src.methods.cmetpp_final_1shot, cls: "hl-row" },
-    { key: "cmetpp_final_10shot",name: "4b. C-MET++ Ours (10-shot · Full System)", d: src.methods.cmetpp_final_10shot, cls: "hl-row" },
+    { key: "cmetpp_final_1shot", name: "4a. C-MET++ (1-shot)", d: src.methods.cmetpp_final_1shot, cls: "hl-row" },
+    { key: "cmetpp_final_10shot",name: "4b. C-MET++ (10-shot)", d: src.methods.cmetpp_final_10shot, cls: "hl-row" },
   ];
   const f = (v, dec = 2) => (v === undefined || v === null ? "—" : Number(v).toFixed(dec));
   const fPct = (v) => (v === undefined || v === null ? "—" : Number(v).toFixed(1) + "%");
   let html = `<table class="data"><thead><tr>
-    <th>Method (CREMA-D Full Test · N = ${src.num_samples})</th>
-    <th class="n">Acc_emo ↑</th><th class="n">ANG ↑</th><th class="n">DIS ↑</th><th class="n">FEA ↑</th><th class="n">HAP ↑</th><th class="n">SAD ↑</th>
-    <th class="n">FID ↓</th><th class="n">FVD-R3D18 ↓</th><th class="n">Jitter ↓</th><th class="n">Pros_r ↑</th>
+    <th>Method · ${src.num_samples.toLocaleString("en-US")} pairs</th>
+    <th class="n">Accuracy ↑</th><th class="n">ANG ↑</th><th class="n">DIS ↑</th><th class="n">FEA ↑</th><th class="n">HAP ↑</th><th class="n">SAD ↑</th>
+    <th class="n">FID ↓</th><th class="n">FVD-R3D18 ↓</th><th class="n">Jitter ↓</th><th class="n">Prosody r ↑</th>
   </tr></thead><tbody>`;
   for (const r of rows) {
     if (!r.d) continue;

@@ -16,16 +16,16 @@
   const delta=D.target.map((a,i)=>subtract(a,D.neutral[i]));
   const edited=D.base.map((v,i)=>v.map((a,k)=>a+D.increment[i][k]));
   const steps=[
-    ['两路输入','参考管表情，原声管口型','<span class="blue">目标语音</span>和中性语音共用编码器。驱动视频提供原表情和姿态帧，豆包照片提供身份。成片只保留<span class="violet">视频原声</span>。',seconds],
-    ['语音作差','emotion2vec+ large','同一个编码器 E 把两段语音各压成 1,024 维，再逐维相减。整段视频共用这个差向量。点选方格看数值，蓝色为正，橙色为负。',7.5],
-    ['表情映射','Connector 的三路输入','整句语音差、当前五帧原表情和上一组增量一起预测本组增量。加回原表情后，灰点移到蓝点。前 20 帧以 0.1 倍速演示。',8],
-    ['同步合成','EDTalk 的四路输入','身份图固定，每帧换入新表情、口型和姿态帧。绿色显示 EDTalk 从姿态帧提取的 6 个系数。拖动时间轴或点选色块查看数值。',seconds]
+    ['Overview','Two audio paths','The <span class="blue">target voice</span> guides expression. Doubao’s <span class="violet">dialogue</span> drives lip motion and is all you hear. A photo sets identity. A video provides pose and source expression.',seconds],
+    ['Subtract','emotion2vec+ large','One encoder maps both voices to 1,024 values each. Subtract the neutral vector from the target vector once per clip. Tap any cell. Blue means positive and orange means negative.',7.5],
+    ['Map','Three connector inputs','The voice shift, source expression and previous residual guide five edits at a time. Gray shows the source and blue shows the edit. The first 20 frames play at 0.1× speed.',8],
+    ['Render','Four inputs to EDTalk','The photo stays fixed. Expression, lip motion and pose change each frame. Teal shows the six pose values EDTalk extracts. Drag to scrub or tap a cell for its value.',seconds]
   ];
   const icon=name=>'<svg class="ic" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
-  const voices=['参考语音','视频原声'];
-  root.innerHTML='<div class="pm-toolbar"><div class="pm-steps" role="group" aria-label="选择演示步骤">'+
+  const voices=['Target voice','Dialogue'];
+  root.innerHTML='<div class="pm-toolbar"><div class="pm-steps" role="group" aria-label="Choose a step in the C-MET animation">'+
     steps.map(([name],i)=>'<button type="button"><span>0'+(i+1)+'</span>'+name+'</button>').join('')+
-    '</div><div class="pm-tools"><button class="pm-inputs" aria-haspopup="dialog" type="button">输入清单</button><button class="pm-play" type="button"></button><button class="pm-replay" type="button">'+icon('replay')+'从头连播</button></div></div>'+
+    '</div><div class="pm-tools"><button class="pm-inputs" aria-haspopup="dialog" type="button">Input details</button><button class="pm-play" type="button"></button><button class="pm-replay" type="button">'+icon('replay')+'Replay all</button></div></div>'+
     '<div class="pm-scene"><canvas class="pm-stage" role="img"></canvas></div>'+
     '<div class="pm-strip"><div class="pm-audition">'+voices.map((name,i)=>'<button type="button" class="pm-listen" aria-pressed="false">'+icon('play')+name+'</button>').join('')+
     '</div><div class="pm-transport"><input type="range" min="0" value="0"><output class="pm-clock"></output></div></div>'+
@@ -144,7 +144,7 @@
       rect(x+dx*i+1,y-d,dx-2,d||.5,tone(c,d<0?.58:.95));
     });
   }
-  const tracks=[edited,D.lip,D.pose],names=['表情','口型','姿态'];
+  const tracks=[edited,D.lip,D.pose],names=['Expr.','Lips','Pose'];
   const colour=j=>[blue,purple,teal][j];
   // Trace coefficient blocks in the same order as the three heatmaps.
   function stack(x,y,w,h,f,q){
@@ -241,11 +241,14 @@
     // spectrum below illustrates the separate, frame-synchronous speech path.
     const ex=compact?175:202,ey=compact?43:57,size=compact?36:45;
     const cy=y+s/2,op=x-29;
-    title(ex+size/2,20,'emotion2vec+ large',ink,compact?16:15);
+    title(ex+size/2+(compact?24:4),20,'emotion2vec+ large',ink,compact?16:14);
     for(let i=0;i<2;i++){
       const yy=i?cy*2-ey:ey,c=i?sub:blue,w=compact?106:125;
-      label(2,yy-(compact?25:30),i?'中性语音':'目标语音',c,16);
-      if(!compact)num(134,yy-30,i?'3.71 s':'1.50 s',sub,12,'right');
+      label(2,yy-(compact?25:30),i?'Neutral voice':'Target voice',c,compact?16:15);
+      if(!compact){
+        if(i===0&&active===0)text(2,yy+37,'Oh, you’re so right!',blue,14);
+        else num(65,yy+37,i?'3.71 s':'1.50 s',sub,12,'center');
+      }
       waveform(3,yy,w,compact?30:39,i?D.neutralSound:D.sounds[0],c,i?min(1,t/3.712):p);
       fibres(w+8,yy,21,ex-4,yy,size*.88,c,t,12);
       audioGrid([ex,yy-size/2,size],i?D.neutral:D.target);
@@ -254,79 +257,81 @@
     operator(op,cy,false);
     arrow([[op+12,cy],[x-3,cy]],blue,t);
     if(!skip)audioGrid([x,y,s],delta,-1,active<0&&t<1.5?t/1.5+.2:-1);
-    title(x+s/2,y-14,'语音差 Δa',blue,16);
+    title(x+s/2,y-14,compact?'Voice Δa':'Voice shift Δa',blue,compact?16:15);
     if(compact){
       // Fold the pipeline on small screens. The three arrows enter
       // Connector from the right, top and bottom.
       arrow([[388,117],[388,193],[301,193]],blue,t);
-      title(247,146,'驱动视频原表情',sub,16);
+      title(247,146,'Source expression',sub,16);
       arrow([[247,153],[247,176]],sub,t);
       arrow([[192,153],[142,153],[142,180]],sub,t);
       title(247,199,'Connector',ink,17);
-      title(247,251,'上一组增量',blue,16);
+      title(247,251,'Previous residual',blue,15);
       num(177,183,'Δv',blue,14,'center');
       arrow([[247,232],[247,210]],blue,t);
       arrow([[193,193],[157,193]],blue,t);
-      arrow([[178,194],[178,245],[200,245]],blue,t);
+      arrow([[167,194],[167,245],[177,245]],blue,t);
       operator(142,193,true);
       arrow([[129,193],[104,193]],blue,t);
-      title(55,154,'新表情 10 维',blue,16);
+      title(58,154,'Edited · 10D',blue,16);
       voiceBars(4,193,96,49,edited[f],blue,5.5);
       arrow([[52,222],[52,238],[121,238],[121,388],[159,388]],blue,t);
-      label(4,281,'视频原声',purple,16);
+      label(4,281,'Dialogue',purple,16);
       waveform(5,311,96,29,D.sounds[1],purple,r);
       fibres(107,311,21,158,311,37,purple,t,12);
       ruleLine(121,292,121,334,paper,7);ruleLine(121,292,121,334,tone(blue,.64),1.25);
       title(205,282,'Audio2Lip',ink,16);
       spectrum(162,293,86,38,r);
       fibres(253,311,35,318,311,25,purple,t,12);
-      title(373,282,'口型 20 维',purple,16);
+      title(373,282,'Lips · 20D',purple,16);
       voiceBars(322,311,105,49,D.lip[f],purple,3.9);
       arrow([[374,336],[374,388],[267,388]],purple,t);
-      title(212,355,'豆包身份图',sub,16);
+      title(212,355,'Doubao photo',sub,16);
       arrow([[212,359],[212,373]],sub,t);
       title(212,394,'EDTalk',ink,19);
       arrow([[212,420],[212,401]],teal,t);
-      title(212,437,'驱动视频姿态帧',teal,16);
+      title(212,437,'Pose frame',teal,16);
     }else{
-      num(x+s/2,164,'1,024 维',sub,14,'center');
+      num(x+s/2,164,'1,024D',sub,14,'center');
       fibres(402,cy,66,460,cy,24,blue,t,18);
       title(510,cy+6,'Connector',ink,17);
-      title(510,20,'驱动视频 · 原表情',sub,15);
+      title(510,20,'Source expression',sub,15);
       contextWindow(470,30,80,26,q,false);
       arrow([[510,58],[510,82]],sub,t);
       arrow([[555,43],[617,43],[617,88]],sub,t);
       contextWindow(470,148,80,26,q,true);
-      title(510,195,q?'上一组增量':'上一组增量 · 全零',blue,15);
+      title(510,195,q?'Previous residual':'Previous residual = 0',blue,15);
       arrow([[510,145],[510,122]],blue,t);
       arrow([[560,cy],[602,cy]],blue,t);
       num(580,88,'Δv',blue,14,'center');
       arrow([[580,cy],[580,161],[555,161]],blue,t);
       operator(617,cy,true);
       fibres(632,cy,8,659,cy,32,blue,t,9);
-      title(710,54,'新表情 · 10 维',blue);
+      title(710,49,'Edited expression',blue,15);
+      num(710,159,'10D',sub,14,'center');
       voiceBars(661,cy,100,75,edited[f],blue,5.5);
       fibres(766,cy,42,867,119,45,blue,t,19);
-      label(2,210,'视频原声',purple,17);
+      label(2,210,'Dialogue',purple,17);
       num(173,210,'8.96 s',sub,14,'right');
       waveform(3,256,170,55,D.sounds[1],purple,r);
-      const words=[[0,'同学们，'],[.72,'想要多模态学习期末拿满分，'],[3,'秘诀其实全藏在这个'],[4.88,'连续情绪空间里。'],[7,'快拿小本本记下来吧！']];
-      text(2,311,words.filter(([time])=>time<=t).pop()[1],sub,14);
+      const words=[[0,'Want full marks'],[1.25,'on the multimodal learning final?'],
+        [3,'The secret lies in this'],[4.88,'continuous emotion space.'],[7,'Write that down!']];
+      if(active!==0)text(2,311,words.filter(([time])=>time<=t).pop()[1],sub,14);
       fibres(179,256,34,267,256,71,purple,t,18);
-      title(336,210,'Mel 频谱',purple);
+      title(336,210,'Mel spectrogram',purple);
       spectrum(273,218,126,76,r);
       fibres(404,256,69,656,256,42,purple,t,25);
       title(519,221,'Audio2Lip',ink,17);
-      text(519,303,'三帧平滑',sub,14,'center');
-      title(710,210,'口型 · 20 维',purple);
+      text(519,303,'3-frame smoothing',sub,14,'center');
+      title(710,210,'Lip motion · 20D',purple);
       voiceBars(661,256,100,74,D.lip[f],purple,3.9);
       fibres(766,256,47,867,183,68,purple,t,17);
-      title(920,20,'身份图 · 豆包',sub,15);
+      title(920,20,'Doubao photo',sub,15);
       arrow([[920,26],[920,49]],sub,t);
       title(920,70,'EDTalk',ink,18);
       stack(872,99,72,147,f,(t*D.fps%4)/4);
       arrow([[920,286],[920,255]],teal,t);
-      title(920,309,'姿态帧 · 驱动视频',teal,15);
+      title(920,309,'Pose frame',teal,15);
     }
     if(active!==-1&&!compact){
       opacity(.63,()=>active===0?rect(0,199,794,119,paper):rect(0,0,794,198,paper));
@@ -335,7 +340,7 @@
   function difference(skip=false){
     const boxes=grids(),k=dimIndex();
     const values=[D.target[k],D.neutral[k],delta[k]];
-    const dims=['E(目标语音)','E(中性语音)','情绪差向量 Δa'];
+    const dims=['E(target voice)','E(neutral voice)','Voice shift Δa'];
     const p=focus===null&&playing?clamp(phase*3%1*2.6):1;
     const tint=v=>v<0?orange:blue;
     for(let i=0;i<3;i++){
@@ -359,8 +364,8 @@
     if(compact){
       text(220,126,'−',ink,30,'center');
       text(94,351,'=',ink,28,'center');
-      text(365,324,'第 '+(k+1)+' 维',sub,14,'center');
-      text(366,350,'点选方格',sub,14,'center');
+      text(365,324,'Dim. '+(k+1),sub,14,'center');
+      text(366,350,'Tap a cell',sub,14,'center');
     }else{
       for(const [i,v] of ['−','='].entries()){
         const a=boxes[i][0]+210+61;
@@ -376,8 +381,8 @@
     const k=shortFrame(),q=floor(k/5)*5,u=phase*20%1,t=elapsed();
     const box=connectorGrid(),mid=compact?223:310,b=compact?107:160;
     if(!skip)audioGrid(box);
-    text(box[0]+box[2]*.5,box[1]-17,'情绪差向量',blue,compact?16:17,'center',sans,650);
-    num(box[0]+box[2]*.5,box[1]+box[2]+24,'1,024 维',sub,14,'center');
+    text(box[0]+box[2]*.5,box[1]-17,'Voice shift Δa',blue,compact?16:17,'center',sans,650);
+    num(box[0]+box[2]*.5,box[1]+box[2]+24,'1,024D',sub,14,'center');
     const xx=compact?323:493,yy=compact?41:54,ww=compact?105:163,hh=compact?147:212;
     const dx=ww/5,dy=hh/10;
     fibres(box[0]+box[2]+5,box[1]+box[2]/2,box[2]*.76,xx-8,yy+hh*.5,hh*.9,blue,t,compact?18:32);
@@ -385,9 +390,9 @@
     for(let i=0;i<2;i++){
       const Y=compact?(i?157:35):(i?237:38);
       contextWindow(mid-iw/2,Y,iw,ih,q,i);
-      const caption=i?(q?'上一组增量':compact?'上组增量为零':'上一组增量全零'):'当前原表情';
+      const caption=i?(q?'Previous residual':'Previous residual = 0'):'Source expression';
       if(compact){
-        title(mid,i?199:25,caption,sub,15);
+        title(mid,i?199:25,caption,sub,14);
       }else{
         title(mid,Y+(i?62:-13),caption+'  ·  5 × 10',sub,15);
       }
@@ -397,24 +402,24 @@
     // The current increment (not the edited expression) becomes next state.
     const loopY=compact?168:257,stateX=mid+iw/2+6;
     arrow([[xx-3,loopY],[stateX,loopY]],blue,t);
-    if(!compact)text((xx+stateX)/2,loopY+24,'传给下一组',sub,14,'center');
+    if(!compact)text((xx+stateX)/2,loopY+24,'Next window',sub,14,'center');
     const gap=compact?53:62;
     rect(mid-gap,b-18,gap*2,36,paper);
     title(mid,b+6,'Connector',ink,compact?16:18);
-    title(xx+ww/2,yy-16,compact?'增量 5 × 10':'表情增量  ·  5 × 10',blue,compact?16:17);
+    title(xx+ww/2,yy-16,compact?'Residual 5 × 10':'Residual  ·  5 × 10',blue,compact?14:17);
     for(let j=0;j<5;j++){
       const f=q+j;
       opacity(k===f?1:.62,()=>cellGrid(D.increment[f],1,10,xx+j*dx+1,yy+1,dx-1,hh,z=>heat(z,3.9),1.4));
     }
     outline(xx+(k%5)*dx-.8,yy-2,dx+1,hh+4,ink,1.65);
-    num(xx+ww/2,yy+24+hh,'第 '+(q+1)+'–'+(q+5)+' 帧',sub,compact?13:14,'center');
+    num(xx+ww/2,yy+24+hh,'Frames '+(q+1)+'–'+(q+5),sub,compact?13:14,'center');
     const left=compact?50:746,top=compact?265:61,right=compact?404:968;
     const X=v=>mix(left,right,(v+6)/11);
     const dh=compact?16:22;
     const end=top+dh*9;
     const connect=playing?smooth(u*2.5):1;
     if(!compact)fibres(xx+ww+4,yy+hh/2,hh*.91,left-37,top+dh*4.5,dh*9,blue,t,10);
-    text((left+right)/2,top-(compact?20:34),'第 '+pad(k+1)+' 帧　原表情 + 增量',ink,16,'center',sans,600);
+    text((left+right)/2,top-(compact?20:34),'Frame '+pad(k+1)+'  ·  Source + residual',ink,compact?16:15,'center',sans,600);
     for(const v of [-5,0,4]){
       ruleLine(X(v),top-dh*.54,X(v),end+dh*.54,v===0?sub:rule);
       num(X(v),end+dh*.5+(compact?15:21),String(v),sub,12,'center');
@@ -428,7 +433,7 @@
       dot(x,y,3.8,sub);dot(xn,y,4.8,blue);
     }
   }
-  const traceRange=()=>compact?[15,424]:[128,710];
+  const traceRange=()=>compact?[15,424]:[162,710];
   const trackBoxes=()=>compact?[[35,56],[126,90],[253,42]]:[[15,66],[95,97],[206,46]];
   function raster(rows){
     const extents=rows[0].map((_,j)=>{
@@ -442,16 +447,16 @@
   function compose(){
     const [x,X]=traceRange(),w=X-x,dx=w/count,fi=frame(),cx=x+(fi+.5)*dx;
     const t=phase*seconds,dims=trackBoxes();
-    const labels=['新表情','口型','姿态帧'];
+    const labels=['Edited expression','Lip motion','Pose frame'];
     // The model takes the driving RGB frame, not an external pose vector.
     // Display the six coefficients it infers alongside the two direct codes.
     for(let j=0;j<3;j++){
       const [y,h]=dims[j],v=series[j],c=colour(j),n=v[0].length;
-      const dy=h/n,detail=j===2?'内部编码 6 维':n+' 维';
+      const dy=h/n,detail=j===2?'6D inside EDTalk':n+'D';
       if(compact){
         label(x,y-11,labels[j]+' · '+detail,c,16);
       }else{
-        text(2,y+h*.5-3,labels[j],c,17,'left',sans,650);
+        text(2,y+h*.5-3,labels[j],c,16,'left',sans,650);
         text(2,y+h*.5+18,detail,sub,14);
       }
       for(let i=0;i<count;i++)for(let k=0;k<n;k++){
@@ -464,7 +469,7 @@
     }
     const y=compact?325:278;
     waveform(x,y,w,compact?32:26,D.sounds[1],purple,phase);
-    if(!compact)text(2,y+5,'视频原声',sub,14);
+    if(!compact)text(2,y+5,'Dialogue',sub,14);
     for(let k=0;k<=8;k+=2){
       const a=x+k/seconds*w;
       num(a,y+33,k+' s',sub,13,k?'center':'left');
@@ -478,19 +483,19 @@
     const headY=dims[0][0]-4;
     g.beginPath();g.moveTo(cx-5,headY-5);g.lineTo(cx+5,headY-5);g.lineTo(cx,headY+3);g.fillStyle=ink;g.fill();
     if(compact){
-      num(X,22,'第 '+pad(fi+1)+' 帧',ink,15,'right');
-      title(58,395,'豆包身份图',sub,16);
-      arrow([[107,389],[163,389]],sub,t);
+      num(X,22,'Frame '+pad(fi+1),ink,15,'right');
+      title(62,395,'Doubao photo',sub,15);
+      arrow([[120,389],[163,389]],sub,t);
       title(211,396,'EDTalk',ink,18);
       arrow([[258,389],[318,389]],blue,t);
-      title(375,395,'第 '+pad(fi+1)+' 帧',ink,16);
-      text(211,428,'身份图固定，三条轨迹按帧对齐',sub,16,'center');
+      title(375,395,'Frame '+pad(fi+1),ink,16);
+      text(211,428,'One fixed photo, three synchronized tracks',sub,16,'center');
     }else{
-      title(912,19,'身份图 · 豆包',sub,16);
+      title(912,19,'Doubao photo',sub,16);
       arrow([[912,24],[912,43]],sub,t);
       title(912,63,'EDTalk',ink,18);
       stack(843,90,89,166,fi,(t*D.fps%4)/4);
-      title(910,289,'第 '+pad(fi+1)+' 帧',ink,17);
+      title(910,289,'Frame '+pad(fi+1),ink,17);
       num(910,311,(fi/D.fps).toFixed(2)+' s   /   25 fps',sub,13,'center');
     }
     if(probe&&!playing){
@@ -501,7 +506,7 @@
       const y0=max(1,cy-18);
       rect(x0,y0,187,36,paper);
       outline(x0,y0,187,36,rule,1);
-      num(x0+12,y0+23,names[lane]+' '+pad(row+1,2)+'   '+decimal(s[fi][row]),c,15);
+      num(x0+12,y0+23,names[lane]+' '+pad(row+1,2)+'  '+decimal(s[fi][row]),c,15);
       dot(cx,cy,6,paper);dot(cx,cy,4,c);
     }
   }
@@ -529,7 +534,7 @@
         rect(x,y,w,w,paper);
         audioGrid(box);
         opacity(sin(PI*p)**4,()=>{
-          text(x+w/2,y-12,'情绪差向量',blue,16,'center',sans,600);
+          text(x+w/2,y-12,'Voice shift Δa',blue,16,'center',sans,600);
           num(x+w/2,y+w+21,'32 × 32',sub,13,'center');
         });
       }
@@ -540,10 +545,10 @@
       readout='<b>'+min(1.5,sounds[0].currentTime).toFixed(2)+'</b> / 1.50 s';
     }else if(step===1){
       value=dimIndex()+1;
-      readout='第 <b>'+pad(value,4)+'</b> / 1024 维';
+      readout='Dim. <b>'+pad(value,4)+'</b> / 1024';
     }else{
       value=(step===2?shortFrame():frame())+1;
-      readout='第 <b>'+pad(value)+'</b> / '+(step===2?'020':count)+' 帧';
+      readout='Frame <b>'+pad(value)+'</b> / '+(step===2?'020':count);
     }
     if(bar.valueAsNumber!==value)bar.value=value;
     bar.style.setProperty('--elapsed',100*(value-1)/(bar.max-1)+'%');
@@ -566,14 +571,15 @@
     root.dataset.stage=step+1;
     const entry=steps[step];
     $('key').textContent=entry[1];$('explain').innerHTML=entry[2];
-    cv.setAttribute('aria-label',entry[0]+'。'+entry[1]+'。'+$('explain').textContent);
+    cv.setAttribute('aria-label',entry[0]+'. '+entry[1]+'. '+$('explain').textContent);
     cv.dataset.mode=step===1?'sample':'seek';
     bar.min='1';bar.max=step===1?1024:step===2?20:count;
-    bar.setAttribute('aria-label',step===1?'选择一个语音特征维度':'查看指定帧');
+    bar.setAttribute('aria-label',step===1?'Select a voice feature dimension':'Select a video frame');
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',step===i));
-    $('play').innerHTML=playing?icon('pause')+'暂停':icon('play')+'播放';
+    $('play').innerHTML=playing?icon('pause')+'Pause':icon('play')+'Play';
     auditions.forEach((b,i)=>{
       b.setAttribute('aria-pressed',i===active);
+      b.setAttribute('aria-label',(i===active?'Stop ':'Play ')+voices[i].toLowerCase());
       b.innerHTML=icon(i===active?'pause':'play')+voices[i];
     });
   }
@@ -673,7 +679,7 @@
       const target=step===3&&i===1?3:0;
       goto(target,false,true,false);
       active=i;m.currentTime=0;updateUI();
-      m.play().catch(()=>{if(active===i){freeze();$('explain').textContent='音频未能加载，请重试或打开离线版。'}});
+      m.play().catch(()=>{if(active===i){freeze();$('explain').textContent='Audio unavailable. Try again or open the offline version.'}});
     };
     m.onpause=()=>{
       if(active!==i||!m.paused)return;

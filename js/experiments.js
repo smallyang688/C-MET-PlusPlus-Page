@@ -40,8 +40,8 @@
       <div class="xp-grid">
         <div>
           <div class="xp-head">
-            <strong>与类平均方向的余弦相似度</strong>
-            <span class="xp-legend"><span class="xp-key">原始</span><span class="xp-key xp-b">ESP 提纯</span></span>
+            <strong>Cosine similarity to the class mean direction</strong>
+            <span class="xp-legend"><span class="xp-key">Raw</span><span class="xp-key xp-b">ESP</span></span>
           </div>
           <div class="xp-shotbox" aria-hidden="true">
             ${[1,.95,.90,.85].map(v=>`<div class="xp-iy" style="top:${pct(y(v))}"><span>${fmt(v,2)}</span></div>`).join('')}
@@ -52,18 +52,18 @@
           </div>
           <div class="xp-slider">
             <input id="xp-k" type="range" min="0" max="4" step="1" value="0">
-            <div class="xp-ticks">${shots.map((n,i)=>`<button type="button" aria-label="各抽 ${n} 条参考" style="left:${pct(x(i))}">${n}</button>`).join('')}</div>
+            <div class="xp-ticks">${shots.map((n,i)=>`<button type="button" aria-label="Use ${n} ${n===1?'clip':'clips'} per class" style="left:${pct(x(i))}">${n}</button>`).join('')}</div>
           </div>
-          <div class="xp-current"><label for="xp-k">拖动滑块，改变参考条数</label><output for="xp-k"></output></div>
+          <div class="xp-current"><label for="xp-k">Drag to change the shot count</label><output for="xp-k"></output></div>
         </div>
         <div class="xp-note">
           <strong></strong>
           <div class="xp-values">
-            <div><span class="xp-key">原始</span><b></b></div>
-            <div><span class="xp-key xp-b">ESP 提纯</span><b></b></div>
-            <div><span>差值</span><b></b></div>
+            <div><span class="xp-key">Raw</span><b></b></div>
+            <div><span class="xp-key xp-b">ESP</span><b></b></div>
+            <div><span>Difference</span><b></b></div>
           </div>
-          <div class="xp-explain">每次各抽同样多的目标语音和中性语音，比较两种方法得到的情绪方向。</div>
+          <div class="xp-explain">Each trial uses equal numbers of target and neutral clips to estimate the emotion direction.</div>
         </div>
       </div>`;
     const slider=root.querySelector('input'), hit=root.querySelector('.xp-hit');
@@ -76,16 +76,16 @@
       if(selected===i)return;
       selected=i;
       slider.value=String(i);
-      const label='目标和中性各 '+shots[i]+' 条';
+      const label=shots[i]+' target + '+shots[i]+' neutral';
       const [a,b]=values.map(row=>row[i]);
-      slider.setAttribute('aria-valuetext',label+'，原始 '+fmt(a)+'，ESP '+fmt(b));
+      slider.setAttribute('aria-valuetext',label+', raw '+fmt(a)+', ESP '+fmt(b));
       root.querySelector('output').textContent=label;
       ticks.forEach((btn,k)=>btn.setAttribute('aria-pressed',String(k===i)));
       nums[0].textContent=fmt(a);nums[1].textContent=fmt(b);
       nums[2].textContent=(b>a?'+':'')+fmt(b-a);
       root.querySelector('.xp-note strong').textContent=[
-        '单条参考的增益最大','两条参考，差距缩小','三条参考，提纯仍有帮助',
-        '五条参考，两者趋近','十条参考，原始略高'
+        'ESP helps most at one shot','The gap narrows at two shots','ESP still helps at three shots',
+        'The estimates converge at five shots','Raw features lead at ten shots'
       ][i];
       const from=index;
       animate(u=>{
@@ -112,23 +112,23 @@
 
   function retention(root,data){
     const words={
-      angry:'愤怒',contempt:'轻蔑',disgusted:'厌恶',fear:'恐惧',happy:'开心',sad:'悲伤',surprised:'惊讶',
-      sarcastic:'讽刺',charismatic:'魅力',empathetic:'共情',envious:'嫉妒',romantic:'浪漫',desirous:'渴望'
+      angry:'Anger',contempt:'Contempt',disgusted:'Disgust',fear:'Fear',happy:'Happiness',sad:'Sadness',surprised:'Surprise',
+      sarcastic:'Sarcasm',charismatic:'Charisma',empathetic:'Empathy',envious:'Envy',romantic:'Romance',desirous:'Desire'
     };
     const basic=data.basic_emotions, keys=data.ood_order.filter(k=>data.ood_emotions[k]);
     const ticks=[-.5,0,.5,1];
     const x=value=>pct((value+.5)/1.5);
     root.innerHTML=`
-      <div class="seg" role="group" aria-label="选择一种扩展语气">
-        ${keys.map(k=>`<button type="button" lang="zh" title="${k}">${words[k]}</button>`).join('')}
+      <div class="seg" role="group" aria-label="Choose a tone of voice">
+        ${keys.map(k=>`<button type="button">${words[k]}</button>`).join('')}
       </div>
       <div class="xp-grid">
-        <div class="xp-matrix" role="table" aria-label="与七种基本表情的余弦相似度">
+        <div class="xp-matrix" role="table" aria-label="Cosine similarity to seven basic expressions before and after fine-tuning">
           <div class="xp-row" role="row">
-            <span role="columnheader">表情</span>
+            <span role="columnheader">Emotion</span>
             <div class="xp-scale" aria-hidden="true">${ticks.map(t=>`<i style="left:${x(t)}">${t===0?'0':fmt(t,1)}</i>`).join('')}</div>
-            <span class="xp-key" role="columnheader">微调前</span>
-            <span class="xp-key xp-b" role="columnheader">微调后</span>
+            <span class="xp-key" role="columnheader">Before</span>
+            <span class="xp-key xp-b" role="columnheader">After</span>
           </div>
           ${basic.map(k=>`<div class="xp-row" role="row">
             <span role="rowheader">${words[k]}</span>
@@ -142,7 +142,7 @@
         </div>
         <div class="xp-note">
           <div class="xp-ret-value">
-            <span>微调前后的方向余弦</span>
+            <span>Cosine similarity before vs. after tuning</span>
             <strong class="xp-score"></strong>
           </div>
           <svg class="xp-angle" viewBox="0 0 230 66" aria-hidden="true">
@@ -153,8 +153,8 @@
             </g>
             <circle cx="7" cy="45" r="3" fill="var(--ink)"/>
             <text x="8" y="24" fill="var(--sub)" font-family="var(--mono)" font-size="13"></text>
-            <text x="170" y="12" fill="var(--blue)" font-family="var(--sans)" font-size="12" text-anchor="end">微调后</text>
-            <text x="219" y="63" fill="var(--violet)" font-family="var(--sans)" font-size="12" text-anchor="end">微调前</text>
+            <text x="170" y="12" fill="var(--blue)" font-family="var(--sans)" font-size="12" text-anchor="end">After</text>
+            <text x="219" y="63" fill="var(--violet)" font-family="var(--sans)" font-size="12" text-anchor="end">Before</text>
           </svg>
           <div class="xp-explain" aria-live="polite"></div>
         </div>
@@ -177,7 +177,7 @@
       const angle=Math.acos(cosine)*180/Math.PI;
       const sorted=basic.slice().sort((a,b)=>d.visual_sims_cmetpp[b]-d.visual_sims_cmetpp[a]);
       root.querySelector('.xp-score').textContent=fmt(cosine);
-      root.querySelector('.xp-explain').textContent=`微调后，“${words[key]}”与${words[sorted[0]]}、${words[sorted[1]]}的方向最接近。两根箭头表示“${words[key]}”本身在微调前后的方向，夹角约 ${fmt(angle,1)}°。`;
+      root.querySelector('.xp-explain').textContent=`Fine-tuning rotates the direction for ${words[key].toLowerCase()} by ${fmt(angle,1)}°. Its closest matches are ${words[sorted[0]].toLowerCase()} and ${words[sorted[1]].toLowerCase()}.`;
       buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===j)));
       rows.forEach(({row,nums},i)=>{
         row.classList.toggle('xp-best',basic[i]===sorted[0]);

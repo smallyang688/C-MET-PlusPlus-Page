@@ -11,18 +11,18 @@
     const row = V.el("div", { class: "ctrl-row" }, body);
     const seg = V.el("div", { class: "seg" }, row);
     const opts = [
-      { id: "forward", label: "Inference Forward Pass" },
-      { id: "lcnt",    label: "Trace L_cnt (Stops Before Transformer!)" },
-      { id: "lrecon",  label: "Trace L_recon + L_dir (End-to-End)" },
+      { id: "forward", label: "Forward pass" },
+      { id: "lcnt",    label: "Trace L_cnt" },
+      { id: "lrecon",  label: "Trace L_recon + L_dir" },
     ];
     opts.forEach((o) => {
       const b = V.el("button", { type: "button", class: state.view === o.id ? "active" : "" }, seg, o.label);
       b.addEventListener("click", () => { state.view = o.id; V.mountAll(); });
     });
     const notePill = V.el("span", { class: "pill " + (state.view === "lcnt" ? "warn" : "ours") }, row,
-      state.view === "lcnt" ? "L_cnt updates ONLY speaker_encoder & exp_encoder" :
-      state.view === "lrecon" ? "L_dir constrains direction only -> 2.2x overshoot!" :
-      "Driving audio -> Audio2Lip only; Ref audios -> e2v delta");
+      state.view === "lcnt" ? "L_cnt updates the speech and expression encoders" :
+      state.view === "lrecon" ? "L_dir constrains direction only" :
+      "Source audio drives the lips · References supply the emotion");
 
     const c = V.color;
     const svg = V.canvas(body, 880, 310, "C-MET architecture and gradient flow");
@@ -57,18 +57,18 @@
 
     // Frozen Zone (left)
     V.svg("rect", { x: 12, y: 16, width: 225, height: 278, rx: 10, fill: "none", stroke: c.rule, "stroke-dasharray": "4 4" }, svg);
-    V.text(svg, 24, 34, "FROZEN BACKBONES ❄️", { fill: c.fg3, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600 });
+    V.text(svg, 24, 34, "FROZEN NETWORKS", { fill: c.fg3, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600 });
 
-    box(26, 48, 196, 54, "emotion2vec+large", "mean(emo) - mean(neu) ∈ R^1024", c.bg, c.base);
-    box(26, 122, 196, 54, "EDTalk Encoder", "Neutral face exp ED_neu (5×10)", c.bg, c.base);
-    box(26, 224, 196, 54, "Audio2Lip + Pose", "Driving audio -> Lip(20) + Pose(6)", c.bg, c.base);
+    box(26, 48, 196, 54, "emotion2vec+ large", "Target − neutral · 1,024D", c.bg, c.base);
+    box(26, 122, 196, 54, "EDTalk encoder", "Source expression · 5 × 10", c.bg, c.base);
+    box(26, 224, 196, 54, "Audio2Lip + Pose", "Lips (20D) · Video pose", c.bg, c.base);
 
     // Trainable Connector_exp Container (center)
     V.svg("rect", {
       x: 266, y: 16, width: 422, height: 212, rx: 10,
       fill: "color-mix(in srgb, var(--c-a) 5%, transparent)", stroke: c.a, "stroke-width": 1.6,
     }, svg);
-    V.text(svg, 280, 34, "TRAINABLE Connector_exp (5 Submodules 🔥)", {
+    V.text(svg, 280, 34, "TRAINABLE · Connector_exp", {
       fill: c.a, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600,
     });
 
@@ -76,13 +76,13 @@
     const hiRec = state.view === "lrecon";
     box(282, 48, 146, 50, "speaker_encoder", "1024 → 1024", c.bg, hiCnt || hiRec ? c.a : c.rule);
     box(282, 114, 146, 50, "exp_encoder", "13-layer 1D-CNN", c.bg, hiCnt || hiRec ? c.a : c.rule);
-    box(282, 172, 146, 42, "ref_encoder", "Prev 5-frame Δ", c.bg, hiRec ? c.ours : c.rule);
+    box(282, 172, 146, 42, "ref_encoder", "Previous Δ · 5 frames", c.bg, hiRec ? c.ours : c.rule);
 
-    box(468, 72, 112, 92, "4-Layer", "Transformer", c.bg, hiRec ? c.ours : c.rule);
+    box(468, 72, 112, 92, "4-layer", "Transformer", c.bg, hiRec ? c.ours : c.rule);
     box(600, 88, 74, 60, "Proj", "→ 10-d", c.bg, hiRec ? c.ours : c.rule);
 
     // Right: Frozen EDTalk Decoder
-    box(714, 108, 150, 92, "EDTalk Decoder ❄️", "Lip(20)+Pose(6)+Exp(10)", c.bg, c.base);
+    box(714, 108, 150, 92, "EDTalk decoder", "ID, pose, lips, edit", c.bg, c.base);
 
     // Forward arrows
     arrow(222, 75, 280, 75, c.fg3);
@@ -95,7 +95,7 @@
     // Driving audio bottom bypass straight to EDTalk Decoder!
     V.svg("path", { d: "M222,251 H789 V202", fill: "none", stroke: c.accent, "stroke-width": 1.8 }, svg);
     arrow(789, 212, 789, 202, c.accent, 2.0);
-    V.text(svg, 505, 268, "Driving speech audio NEVER enters emotion2vec — bypasses straight to Audio2Lip → EDTalk Decoder!", {
+    V.text(svg, 505, 268, "The video’s audio drives lip motion through Audio2Lip. The video frames supply pose.", {
       "text-anchor": "middle", fill: c.accent, "font-family": "var(--font-sans)", "font-size": 11.5, "font-weight": 500,
     });
 
@@ -104,9 +104,9 @@
       V.svg("rect", { x: 432, y: 42, width: 32, height: 122, rx: 6, fill: "color-mix(in srgb, var(--c-a) 22%, transparent)", stroke: c.a, "stroke-width": 1.8 }, svg);
       V.text(svg, 448, 107, "L_cnt", { "text-anchor": "middle", fill: c.a, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 700 });
       // Backward arrows ONLY into speaker_encoder & exp_encoder
-      arrow(432, 65, 360, 65, c.a, 2.6, true);
-      arrow(432, 134, 360, 134, c.a, 2.6, true);
-      V.text(svg, 575, 196, "No L_cnt gradient flows here!", { "text-anchor": "middle", fill: c.fg5, "font-family": "var(--font-mono)", "font-size": 10.5 });
+      arrow(432, 54, 395, 54, c.a, 2.6, true);
+      arrow(432, 120, 395, 120, c.a, 2.6, true);
+      V.text(svg, 575, 196, "No gradient from L_cnt", { "text-anchor": "middle", fill: c.fg5, "font-family": "var(--font-mono)", "font-size": 10.5 });
     } else if (hiRec) {
       V.svg("rect", { x: 604, y: 162, width: 78, height: 42, rx: 6, fill: "color-mix(in srgb, var(--c-bad) 15%, transparent)", stroke: c.bad, "stroke-width": 1.6 }, svg);
       V.text(svg, 643, 180, "L_recon", { "text-anchor": "middle", fill: c.ours, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 700 });
@@ -129,26 +129,26 @@
     const row = V.el("div", { class: "ctrl-row" }, body);
     const seg = V.el("div", { class: "seg" }, row);
     [
-      { id: "concept", label: "Intuition: 2D Noise Axis Collapse" },
-      { id: "umap",    label: "Real CREMA-D 1-Shot UMAP (N=341)" },
+      { id: "concept", label: "2D schematic" },
+      { id: "umap",    label: "CREMA-D · UMAP (341 clips)" },
     ].forEach((t) => {
       const b = V.el("button", { type: "button", class: state.tab === t.id ? "active" : "" }, seg, t.label);
       b.addEventListener("click", () => { state.tab = t.id; V.mountAll(); });
     });
 
     const toggleBtn = V.el("button", { type: "button", class: "hdr-btn " + (state.purified ? "active" : "") }, row,
-      state.purified ? "ESP Filter: ON (Click to compare Raw)" : "ESP Filter: OFF (Click to Apply ESP)");
+      state.purified ? "ESP on · Show raw" : "ESP off · Apply filter");
 
     const c = V.color;
     const emoCols = { ANG: c.bad, DIS: c.b, FEA: c.a, HAP: c.good, SAD: c.ours };
 
     if (state.tab === "concept") {
-      const svg = V.canvas(body, 860, 300, "2D Subspace Purification intuition");
+      const svg = V.canvas(body, 860, 300, "Two-dimensional schematic of filtering");
       // Axes
       V.svg("line", { x1: 60, y1: 150, x2: 810, y2: 150, stroke: c.fg3, "stroke-width": 1.3 }, svg);
       V.svg("line", { x1: 435, y1: 24, x2: 435, y2: 276, stroke: c.bad, "stroke-width": 1.3, "stroke-dasharray": "5 4" }, svg);
-      V.text(svg, 804, 142, "Emotion Axis (x: Angry ↔ Happy) →", { "text-anchor": "end", fill: c.fg1, "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600 });
-      V.text(svg, 444, 36, "↑ Speaker / Lexical Noise Axis (y: Male vs Female, Words)", { fill: c.bad, "font-family": "var(--font-sans)", "font-size": 11.5, "font-weight": 600 });
+      V.text(svg, 804, 142, "Emotion →", { "text-anchor": "end", fill: c.fg1, "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600 });
+      V.text(svg, 444, 36, "↑ Variation in speaker and wording", { fill: c.bad, "font-family": "var(--font-sans)", "font-size": 11.5, "font-weight": 600 });
 
       // Generate deterministic synthetic 1-shot points
       const pts = [];
@@ -179,7 +179,7 @@
         const next = !state.purified;
         state.purified = next;
         toggleBtn.classList.toggle("active", next);
-        toggleBtn.textContent = next ? "ESP Filter: ON (Click to compare Raw)" : "ESP Filter: OFF (Click to Apply ESP)";
+        toggleBtn.textContent = next ? "ESP on · Show raw" : "ESP off · Apply filter";
         V.tween(0, 1, 650, (t) => {
           pts.forEach((p, i) => {
             const x = next ? V.lerp(p.rx, p.px, t) : V.lerp(p.px, p.rx, t);
@@ -219,18 +219,18 @@
 
       // Right-hand live metric readout card
       V.svg("rect", { x: 618, y: 26, width: 226, height: 284, rx: 8, fill: c.bg, stroke: c.rule }, svg);
-      V.text(svg, 634, 52, "1-SHOT DISENTANGLEMENT", { fill: c.a, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600 });
+      V.text(svg, 634, 52, "ONE-SHOT FEATURES", { fill: c.a, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600 });
       const silTxt = V.text(svg, 634, 90, state.purified ? `+${D.metrics.emotion_silhouette_esp.toFixed(3)}` : `+${D.metrics.emotion_silhouette_raw.toFixed(3)}`, {
         fill: state.purified ? c.good : c.bad, "font-family": "var(--font-mono)", "font-size": 28, "font-weight": 600,
       });
-      V.text(svg, 634, 110, "Emotion Cosine Silhouette ↑", { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11.5 });
+      V.text(svg, 634, 110, "Emotion silhouette ↑", { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11.5 });
 
       const spkTxt = V.text(svg, 634, 152, state.purified ? `${D.metrics.speaker_silhouette_esp.toFixed(3)}` : `${D.metrics.speaker_silhouette_raw.toFixed(3)}`, {
         fill: c.fg, "font-family": "var(--font-mono)", "font-size": 20, "font-weight": 600,
       });
-      V.text(svg, 634, 170, "Speaker Silhouette ↓ (less leak)", { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11.5 });
+      V.text(svg, 634, 170, "Speaker silhouette ↓", { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11.5 });
 
-      V.text(svg, 634, 206, "EN-only → ZH 0-shot Text:", { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11.5 });
+      V.text(svg, 634, 206, "Zero-shot Chinese prompts", { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11.5 });
       V.text(svg, 634, 226, "Cos 0.887 · Top-1 80.5%", { fill: c.ours, "font-family": "var(--font-mono)", "font-size": 12.5, "font-weight": 600 });
 
       // Legend
@@ -244,7 +244,7 @@
         const next = !state.purified;
         state.purified = next;
         toggleBtn.classList.toggle("active", next);
-        toggleBtn.textContent = next ? "ESP Filter: ON (Click to compare Raw)" : "ESP Filter: OFF (Click to Apply ESP)";
+        toggleBtn.textContent = next ? "ESP on · Show raw" : "ESP off · Apply filter";
         silTxt.textContent = next ? `+${D.metrics.emotion_silhouette_esp.toFixed(3)}` : `+${D.metrics.emotion_silhouette_raw.toFixed(3)}`;
         silTxt.setAttribute("fill", next ? c.good : c.bad);
         spkTxt.textContent = next ? `${D.metrics.speaker_silhouette_esp.toFixed(3)}` : `${D.metrics.speaker_silhouette_raw.toFixed(3)}`;
@@ -271,8 +271,8 @@
     const c = V.color;
     const row = V.el("div", { class: "ctrl-row" }, body);
     V.el("div", { class: "rv-outcomes" }, row,
-      `<span class="pill fail">Vanilla C-MET · r = ${P.pearson_r_vanilla.toFixed(2)} (static blocks)</span>` +
-      `<span class="pill pass">C-MET++ Breathing · r = +${P.pearson_r_cmetpp.toFixed(2)} (-30% jitter)</span>`);
+      `<span class="pill fail">C-MET · r = ${P.pearson_r_vanilla.toFixed(2)} (static blocks)</span>` +
+      `<span class="pill pass">C-MET++ with gating · r = +${P.pearson_r_cmetpp.toFixed(2)} (-30% jitter)</span>`);
 
     const svg = V.canvas(body, 860, 265, "Speech prosody envelope vs facial expression amplitude");
     const padL = 52, padR = 24, padT = 24, padB = 34;
@@ -320,24 +320,24 @@
       const mVan = P.vanilla_maha ? P.vanilla_maha[idx].toFixed(2) : "—";
       const mPP  = P.cmetpp_maha  ? P.cmetpp_maha[idx].toFixed(2)  : "—";
       V.tip.show(ev, `<b>Frame ${idx} (${P.time_sec[idx].toFixed(2)}s)</b><br>` +
-        `Speech Energy: <span class="mono">${pEnv[idx].toFixed(2)}</span><br>` +
-        `Vanilla ||Δv||: <span class="mono">${P.vanilla_exp_delta_mag[idx].toFixed(2)}</span> (Maha ${mVan})<br>` +
-        `C-MET++ ||Δv||: <span class="mono">${P.cmetpp_exp_delta_mag[idx].toFixed(2)}</span> (Maha ${mPP})`);
+        `Speech energy <span class="mono">${pEnv[idx].toFixed(2)}</span><br>` +
+        `C-MET ||Δv|| <span class="mono">${P.vanilla_exp_delta_mag[idx].toFixed(2)}</span> (Maha ${mVan})<br>` +
+        `C-MET++ ||Δv|| <span class="mono">${P.cmetpp_exp_delta_mag[idx].toFixed(2)}</span> (Maha ${mPP})`);
     });
     hitRect.addEventListener("mouseleave", () => { cursor.setAttribute("opacity", "0"); V.tip.hide(); });
 
     // Legend top-right
     const leg = [
-      { col: c.a,    lbl: "Speech Energy Envelope (RMS + Formant)" },
-      { col: c.bad,  lbl: "Vanilla C-MET (5-frame hard blocks)" },
-      { col: c.ours, lbl: "C-MET++ (Prosody-Gated Overlap-Add)" },
+      { col: c.a,    lbl: "Speech energy" },
+      { col: c.bad,  lbl: "C-MET · Five-frame blocks" },
+      { col: c.ours, lbl: "C-MET++ · Gating and overlap" },
     ];
     leg.forEach((l, i) => {
       const x = padL + 10 + i * 265;
       V.svg("rect", { x, y: 7, width: 12, height: 3, rx: 1.5, fill: l.col }, svg);
       V.text(svg, x + 18, 12, l.lbl, { fill: c.fg3, "font-family": "var(--font-sans)", "font-size": 11 });
     });
-    V.text(svg, padL + pw / 2, 258, "Time (seconds) · Hover to inspect frame-level breathing sync", {
+    V.text(svg, padL + pw / 2, 258, "Time (s) · Hover to inspect a frame", {
       "text-anchor": "middle", fill: c.fg5, "font-family": "var(--font-sans)", "font-size": 11,
     });
   });
@@ -349,24 +349,24 @@
     state.step = state.step || 0;
     const steps = [
       {
-        label: "① Vanilla C-MET (44.0%)",
-        pill: "2.2× Overshoot + 86.7° ANG Error",
+        label: "1. C-MET · 44.0%",
+        pill: "Anger · 2.2× magnitude · 86.7° error",
         pillCls: "fail",
-        desc: "原版 Connector_exp 输出模长普遍超过真实人脸 2.1×–2.4×，把人脸踹出 EDTalk 舒适区（FID 43.38），且 CREMA-D 愤怒轴偏转近直角（Cos=0.058）。",
+        desc: "C-MET predicts edits 2.1 to 2.4 times the observed magnitude for four of five classes. For anger, the prediction is almost perpendicular to the target (cosine 0.058). FID is 43.38.",
         angAngle: -1.04, angLen: 1.24, disAngle: -1.18, disLen: 1.30, hapAngle: 0.58, hapLen: 1.25,
       },
       {
-        label: "② Track B Only (37.3% Drop!)",
-        pill: "Fence Pulls Wrong Axis Back to Neutral",
+        label: "2. Track B only · 37.3%",
+        pill: "Shorter edits move toward neutral",
         pillCls: "warn",
-        desc: "关键转折！单靠事后舒适区围栏把过冲拉回安全区后，FID 降了、抖动降了 30%，但因为原版指向本来就歪，缩短后反而更接近中性脸，准确率暴跌到 37.3%！",
+        desc: "Postprocessing reduces FID and cuts jitter by 30%. But shrinking a misdirected edit brings the face closer to neutral. Emotion accuracy falls to 37.3%.",
         angAngle: -1.05, angLen: 0.44, disAngle: -1.20, disLen: 0.48, hapAngle: 0.56, hapLen: 0.56,
       },
       {
-        label: "③ C-MET++ Aligned (55.3%!)",
-        pill: "Rotated On-Axis Inside Comfort Zone",
+        label: "3. C-MET++ · 55.3%",
+        pill: "Fine-tuning corrects the direction",
         pillCls: "pass",
-        desc: "2 分钟特征级几何对齐微调（峰值帧 + A1 混合 shot + 10 维分类器 + 可微马氏正则 + 原版老师 0.90× 蒸馏）：把歪轴掰正并稳稳落在舒适区内，1-shot 直接反超原版 10-shot！",
+        desc: "Fine-tuning adjusts both magnitude and direction. We train on expressive frames with mixed reference counts, a classification loss, a Mahalanobis penalty, and distillation. Accuracy reaches 55.3%.",
         angAngle: -2.42, angLen: 0.64, disAngle: -1.72, disLen: 0.68, hapAngle: 0.48, hapLen: 0.78,
       },
     ];
@@ -381,7 +381,7 @@
     V.el("span", { class: "pill " + cur.pillCls }, row, cur.pill);
 
     const c = V.color;
-    const svg = V.canvas(body, 860, 295, "10-d latent geometry autopsy");
+    const svg = V.canvas(body, 860, 295, "Schematic of expression vectors and observed magnitudes");
 
     // Left: Mahalanobis Comfort Zone diagram
     const cx = 195, cy = 148, R = 88;
@@ -390,7 +390,7 @@
       fill: "color-mix(in srgb, var(--c-ours) 7%, transparent)",
       stroke: c.ours, "stroke-width": 1.6, "stroke-dasharray": "5 4",
     }, svg);
-    V.text(svg, cx, 260, "EDTalk 10-d Comfort Zone (τ ≤ 4.2)", {
+    V.text(svg, cx, 260, "EDTalk expression range · τ ≤ 4.2", {
       "text-anchor": "middle", fill: c.fg3, "font-family": "var(--font-mono)", "font-size": 10.5,
     });
 
@@ -422,7 +422,8 @@
       const col = v.r > 1.0 ? c.bad : (state.step === 1 ? c.b : c.ours);
       V.svg("line", { x1: cx, y1: cy, x2: x, y2: y, stroke: col, "stroke-width": 2.6 }, svg);
       V.svg("circle", { cx: x, cy: y, r: 5.5, fill: col }, svg);
-      V.text(svg, x + (Math.cos(v.ang) > 0 ? 9 : -9), y - 6, v.k, {
+      const offsetY = v.k === "DIS" ? -17 : v.k === "HAP" ? -16 : state.step === 2 ? 24 : -1;
+      V.text(svg, x + (Math.cos(v.ang) > 0 ? 12 : -14), y + offsetY, v.k, {
         "text-anchor": Math.cos(v.ang) > 0 ? "start" : "end",
         fill: col, "font-family": "var(--font-mono)", "font-size": 11, "font-weight": 700,
       });
@@ -430,7 +431,7 @@
 
     // Right: Real Diagnostic Bar Chart (GT ||Δv|| vs Frozen Vanilla ||Δv||)
     const bx = 420, by = 32, bw = 415, bh = 160;
-    V.text(svg, bx, by - 8, "ROOT-CAUSE DIAGNOSTIC: ||Δv|| MAGNITUDE OVERSHOOT (10-D)", {
+    V.text(svg, bx, by - 8, "EXPRESSION CHANGE · MAGNITUDE IN 10 DIMENSIONS", {
       fill: c.fg3, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600,
     });
     const diag = [
@@ -454,6 +455,9 @@
         "text-anchor": "middle", fill: d.e === "ANG" ? c.bad : c.fg5, "font-family": "var(--font-mono)", "font-size": 9.5,
       });
     });
+
+    V.text(svg, 478, 260, "● Ground truth", { fill: c.good, "font-family": "var(--font-sans)", "font-size": 12 });
+    V.text(svg, 648, 260, "● Original C-MET", { fill: c.bad, "font-family": "var(--font-sans)", "font-size": 12 });
 
     // Bottom step commentary bar
     V.el("div", { class: "exam-subtitle", style: "margin-top:8px;" }, body, cur.desc);

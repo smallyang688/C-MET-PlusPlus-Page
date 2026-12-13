@@ -104,7 +104,7 @@
 #retention .seg {margin:0 0 17px}
 .xp-matrix {font-size:var(--xp-small);min-width:0}
 .xp-row {
-  display:grid;grid-template-columns:3.5em minmax(0,1fr) 5.2em 5.2em;
+  display:grid;grid-template-columns:5.8em minmax(0,1fr) 5.2em 5.2em;
   align-items:center;column-gap:.5em;min-height:2.45em;
 }
 .xp-row:first-child {color:var(--sub);margin-bottom:6px}
@@ -142,10 +142,12 @@
   #retention .xp-note {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px 14px}
   #retention .xp-note .xp-explain {grid-column:1 / -1}
 }
+@container(max-width:550px) {
+  #retention .seg {display:grid;grid-template-columns:repeat(3,1fr);border-radius:16px}
+}
 @container(max-width:450px) {
-  #retention .seg {display:flex;justify-content:space-around}
   #retention .seg button {padding:6px 4px;font-size:12px;flex:1}
-  .xp-row {grid-template-columns:2.5em minmax(0,1fr) 4.4em 4.4em;column-gap:.4em}
+  .xp-row {grid-template-columns:5.45em minmax(0,1fr) 4.4em 4.4em;column-gap:.4em}
   .xp-row .xp-key {gap:.24em;font-size:11.5px}
   .xp-row>output {font-size:.92em}
   .xp-mark {width:10px;height:10px}
@@ -159,7 +161,7 @@
 @container(max-width:325px) {
   .xp-legend {gap:.5em}
   .xp-legend .xp-key {gap:.25em}
-  .xp-row {grid-template-columns:2.3em minmax(0,1fr) 4.3em 4.3em;column-gap:.12em}
+  .xp-row {grid-template-columns:5.4em minmax(0,1fr) 4.3em 4.3em;column-gap:.12em}
   .xp-scale>i {font-size:10px}
   .xp-row .xp-key {gap:.16em;font-size:11px}
   #stability .xp-note {grid-template-columns:1fr}

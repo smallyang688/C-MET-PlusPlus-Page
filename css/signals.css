@@ -130,6 +130,19 @@ html[data-theme=dark] .sig-stage { --anger:#fa8a77; --disgust:#43c6a9; --happy:#
   .sig-head .sig-legend, .sig-stage .sig-switch { font-size:12px; }
   .sig-stage .sig-compare { gap:.18em; }
 }
+@container (max-width:438px) {
+  #esp-viz .sig-head {flex-wrap:nowrap}
+  #esp-viz .sig-legend {display:grid;grid-template-columns:repeat(3,auto);row-gap:0}
+  #esp-viz .sig-key {justify-content:start}
+  .sig-stage .sig-compare {justify-content:stretch;grid-template-columns:auto 1fr auto}
+  .sig-stage .sig-rail .sig-title {text-wrap:balance}
+}
+@container (max-width:322px) {
+  #prosody-viz .sig-button span {display:none}
+  #prosody-viz .sig-button {width:28px;height:28px;padding:0}
+  .sig-stage .sig-legend {gap:6px}
+  #esp-viz .sig-switch {flex-direction:column}
+}
 @media (prefers-reduced-motion:reduce) {
   .sig-stage *, .sig-stage *::before { transition:none!important; animation:none!important; }
 }

@@ -6,22 +6,16 @@
   const radio=$('#radio'), speaker=$('#radio-speaker'), needle=$('#radio-needle'), meter=$('#radio-meter path');
   const {min,max,round}=Math;
   const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-  const transcript=[
-    [0,'《致爱丽丝》'],[3.75,'多模态学习随堂听力测验，现在开始。'],
-    [8.90,'假设有一段说话视频，'],[11.10,'和一段野生音频。'],[13.29,'我们想只把音频里的情绪，'],
-    [16.07,'迁移到说话人脸上。'],[18.35,'请问，最核心负责分离'],[21.33,'跨模态共享信息与模态私有信息的，'],
-    [25.59,'是哪一条路线？'],[27.37,'请作答。']
-  ];
   const tracks=window.EXAM_TRACKS.map((a,i)=>{
     const decode=data=>Uint8Array.from(atob(data),v=>v.charCodeAt(0));
     return {...a,env:decode(a.envelope),bands:decode(a.bands),
-      parts:i?[[0,'铃声'],[3.75,'开场'],[8.90,'第六讲'],[21.11,'情境'],[41.97,'提问与选项']]:
-              [[0,'铃声'],[3.75,'开场'],[8.90,'情境'],[18.35,'提问']]};
+      parts:i?[[0,'Chime'],[3.75,'Intro'],[8.90,'Lecture 6'],[21.11,'Scenario'],[41.97,'Question & choices']]:
+              [[0,'Chime'],[3.75,'Intro'],[8.90,'Scenario'],[18.35,'Question']]};
   });
   let track=tracks[0],sw=0,sh=0,active=false,frame=0,prev=-100;
   let colors;
   const fit=el=>{
-    const w=el.clientWidth,h=el.clientHeight,d=min(2,window.devicePixelRatio||1);
+    const w=el.clientWidth,h=el.clientHeight,d=min(2,max(1.5,window.devicePixelRatio||1));
     if(!w||!h)return [0,0];
     el.width=round(w*d);el.height=round(h*d);
     el.getContext('2d').setTransform(el.width/w,0,0,el.height/h,0,0);
@@ -57,9 +51,11 @@
     parts.forEach(([t,label],i)=>{
       const x=sw*t/duration;
       g.fillStyle=i?colors.sub:colors.orange;
-      if(sw<440&&track===tracks[1]&&i===1)return;
-      if(i===0&&sw<350)label='铃';
-      if(sw<350&&i===parts.length-1)label='提问';
+      if(sw<705&&track===tracks[1]&&i===1)return;
+      if(i===0&&sw<350)label='Bell';
+      if(sw<350&&i===parts.length-1)label='Question';
+      if(sw<320&&label==='Scenario')label='Setup';
+      if(sw<320&&label==='Lecture 6')label='L6';
       g.fillText(label,x+1,0);
       if(i){
         g.globalAlpha=.35;
@@ -94,10 +90,10 @@
     seek.setAttribute('aria-valuetext',elapsed);
     tune(s,r);
     if($('#clock').textContent!==elapsed)$('#clock').textContent=elapsed;
-    let text='请听录音，选出正确答案。';
+    let text='Listen and choose one answer.';
     if(s>0||!audio.paused){
-      text=track===tracks[0]?transcript.filter(c=>s>=c[0]).pop()[1]:track.parts.filter(c=>s>=c[0]).pop()[1];
-      if(audio.ended)text='请作答。';
+      text=window.quizCaption(s,track===tracks[1]);
+      if(audio.ended)text='Choose your answer.';
     }
     if(subtitle.textContent!==text)subtitle.textContent=text;
     subtitle.classList.toggle('on',s>0);
@@ -116,7 +112,7 @@
   function tune(s,r){
     const playing=!audio.paused&&!audio.ended;
     radio.classList.toggle('playing',playing);
-    const label='收音机 · '+(playing?'暂停听力':audio.ended?'重播听力':'播放听力');
+    const label='Radio · '+(playing?'Pause quiz':audio.ended?'Replay quiz':'Play quiz');
     if(radio.getAttribute('aria-label')!==label)radio.setAttribute('aria-label',label);
     const moving=playing&&!reduce.matches;
     const i=Math.floor(s*100);

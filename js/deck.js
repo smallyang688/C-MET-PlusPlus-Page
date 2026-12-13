@@ -16,7 +16,7 @@
   function play(media){
     pauseAll(media);
     if(media.ended)media.currentTime=0;
-    media.play().catch(err=>{if(err.name!=='AbortError')notify('播放未开始，请再点一次播放按钮。')});
+    media.play().catch(err=>{if(err.name!=='AbortError')notify('Playback paused. Press play to try again.')});
   }
   function toggle(media){if(media.paused)play(media);else media.pause()}
   document.addEventListener('play',e=>pauseAll(e.target),true);
@@ -39,9 +39,9 @@
   });
 
   const hints=[
-    '空格 播放听力　·　A / B / C / D 作答','空格 听原声，再按一次看原版',
-    '空格 进入下一步　·　拖动查看数值','空格 切换提纯　·　点选语音可追踪','空格 播放或暂停　·　拖动时间轴',
-    '空格 缩短，再按一次转向','空格 切换图表','空格 播放同屏对比','空格 依次播放 A、B，再揭晓'
+    'Space to listen  ·  A–D to answer','Space to listen, then play the baseline',
+    'Space for next step  ·  Drag to inspect','Space to toggle ESP  ·  Select a point to track it','Space to play or pause  ·  Drag to scrub',
+    'Space to shrink, then realign','Space to switch views','Space to compare both videos','Space to play A, then B, then reveal'
   ];
   const steps=scenes.map((s,i)=>{
     const link=document.createElement('a');
@@ -57,10 +57,10 @@
       if(i===n)steps[i].setAttribute('aria-current','location');
       else steps[i].removeAttribute('aria-current');
     });
-    $('.step-title').textContent='0'+index+'　'+scenes[index].dataset.name;
+    $('.step-title').textContent='0'+index+' '+scenes[index].dataset.name;
     $('#prompt').textContent=hints[index];
     previous.disabled=index===0;
-    next.title=index===8?'回到开场':'下一节 · →';
+    next.title=index===8?'Back to the start':'Next section · →';
     next.setAttribute('aria-label',next.title);
     setIcon(next,index===8?'replay':'next');
     document.dispatchEvent(new CustomEvent('scenechange',{detail:{index}}));
@@ -108,7 +108,7 @@
     const button=$('#present');
     button.setAttribute('aria-pressed',presenting);
     setIcon(button,presenting?'book':'play');
-    title(button,presenting?'返回文章':'课堂演示');
+    title(button,presenting?'Read article':'Present');
     go(index);
   };
   $('#theme').onclick=()=>{
@@ -120,28 +120,28 @@
   };
   $('.step-title').onclick=()=>$('#overview').click();
   $('#overview').onclick=()=>{
-    modal('演示目录',scenes.map((s,i)=>'<button class="jump '+(i===index?'current':'')+'" data-jump="'+i+'">0'+i+'　'+s.dataset.name+'<span>'+s.dataset.time+'</span></button>').join('')+
-    '<p>← → 翻页　·　数字 0–8 直达　·　空格操作当前图<br>P 切换课堂演示　·　F 全屏　·　Esc 关闭</p><a href="appendix.html" target="_blank" rel="noopener">补充实验与六角色画廊 ↗</a>');
+    modal('Presentation outline',scenes.map((s,i)=>'<button class="jump '+(i===index?'current':'')+'" data-jump="'+i+'">0'+i+' '+s.dataset.name+'<span>'+s.dataset.time+'</span></button>').join('')+
+    '<p>← → Navigate &nbsp; · &nbsp; 0–8 Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=8" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
     all('[data-jump]').forEach(b=>b.onclick=()=>go(+b.dataset.jump));
   };
   $('.pm-inputs')?.addEventListener('click',()=>{
-    modal('图 2　原版 C-MET 输入清单',$('#pipeline-inputs').innerHTML,'pm-spec-panel');
+    modal('Fig. 2 · C-MET input details',$('#pipeline-inputs').innerHTML,'pm-spec-panel');
     panel.scrollTop=0;
   });
-  $('#method').onclick=()=>modal('全量评测说明',`
-    <p>CREMA-D 共 1,546 对样本，五类目标情绪。Emotion-FAN 对真实目标视频的准确率为 82.92%。表中 FVD 使用 R3D-18 提取视频特征。</p>
-    <p>各方法都使用 EDTalk。完整版还包含语音提纯、连接器微调、韵律控制、幅度约束和强度设置。5.30 个百分点是两套完整配置之差。</p>
-    <p>训练对与 ESP 拟合按片段排除测试样本，说话人可能重叠。表情分布统计使用测试片段，评测参考从完整语音池抽取。300 对开发样本来自同一测试表。</p>
-    <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json" target="_blank" rel="noopener">查看评测数据 ↗</a>`);
+  $('#method').onclick=()=>modal('Evaluation methods',`
+    <p>We evaluated 1,546 CREMA-D pairs across five target emotions. Emotion-FAN achieves 82.92% accuracy on the real target videos. We use R3D-18 video features to compute FVD.</p>
+    <p>All methods use EDTalk. The 5.30 percentage point gain compares two complete configurations. C-MET++ includes speech filtering, connector fine-tuning, prosody control, motion constraints and intensity scaling.</p>
+    <p>We excluded test clips from the training pairs and ESP fitting, although speakers may overlap. We used test clips to estimate expression statistics and sampled references from the full speech pool. The 300 development pairs are a subset of the same test list.</p>
+    <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json" target="_blank" rel="noopener">View evaluation data ↗</a>`);
   $('#fullscreen').onclick=async()=>{
     try{
       if(document.fullscreenElement)await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
-    }catch{notify('当前浏览器不支持网页全屏，请使用浏览器全屏模式。')}
+    }catch{notify('Use your browser’s full-screen command instead.')}
   };
   document.addEventListener('fullscreenchange',()=>{
     setIcon($('#fullscreen'),document.fullscreenElement?'compress':'expand');
-    $('#fullscreen').setAttribute('aria-label',document.fullscreenElement?'退出全屏':'全屏演示');
+    $('#fullscreen').setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen');
   });
 
 // The listening test can be run with only the keyboard.
@@ -151,15 +151,15 @@
   function audioUI(){
     const playing=!exam.paused;
     setIcon(broadcast,playing?'pause':exam.ended?'replay':'play');
-    title(broadcast,playing?'暂停听力':exam.ended?'重播听力':exam.currentTime?'继续听力':'开始听力');
+    title(broadcast,playing?'Pause':exam.ended?'Replay':exam.currentTime?'Resume':'Play quiz');
   }
   ['play','pause','ended','emptied','loadedmetadata','seeked'].forEach(ev=>exam.addEventListener(ev,audioUI));
   function reaction(right){
     const file='assets/video/act0_'+(right?'right_doubao':'wrong_nailong');
-    modal(right?'答对了！豆包有话说':'再想想，听听奶龙怎么说',
+    modal(right?'Correct! Here’s Doubao.':'Not quite. Here’s Nailong.',
       '<video playsinline controls preload="auto" poster="'+file+'_poster.jpg" src="'+file+'.mp4"></video>'+
-      '<p><b>C　Fission（分解）</b><br>声音和脸可以共享情绪。音色留在声音里，身份和姿态留在脸上。</p>'+
-      '<nav><button class="pill swap">'+(right?'看看答错时':'看看答对时')+'</button><button class="pill solid proceed">听下一句 →</button></nav>','reaction');
+      '<p><b>C &nbsp; Fission</b><br>Both modalities can express emotion. Timbre belongs to the voice, while identity and pose stay with the face.</p>'+
+      '<nav><button class="pill swap">'+(right?'Hear Nailong':'Hear Doubao')+'</button><button class="pill solid proceed">Next clip →</button></nav>','reaction');
     play(panel.querySelector('video'));
     $('.swap').onclick=()=>reaction(!right);
     $('.proceed').onclick=()=>go(1);
@@ -170,7 +170,7 @@
       el.classList.toggle('correct',k===2);
       el.classList.toggle('wrong',k===i&&k!==2);
     });
-    status.textContent='答案 C　分解让我们把共享的情绪和各自特有的音色、身份等信息分开。';
+    status.textContent='C · Fission separates shared emotion from voice timbre and facial identity.';
     $('#restart').hidden=false;
     reaction(i===2);
   });
@@ -199,7 +199,7 @@
   old.addEventListener('playing',()=>$('#before').hidden=true);
   function oldUI(){
     if(pauseOnce&&old.currentTime>=4){pauseOnce=false;old.pause()}
-    title(failure,!old.paused?'暂停原版':old.ended?'重播原版':old.currentTime?'继续播放':'播放原版效果');
+    title(failure,!old.paused?'Pause baseline':old.ended?'Replay baseline':old.currentTime?'Resume baseline':'Play baseline');
     setIcon(failure,old.paused?'play':'pause');
   }
   ['timeupdate','play','pause','ended'].forEach(ev=>old.addEventListener(ev,oldUI));
