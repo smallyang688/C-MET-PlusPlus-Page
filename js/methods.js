@@ -2,7 +2,7 @@
    Chapters use a single clock so pausing and seeking never re-sample a clip. */
 (()=>{
 'use strict';
-const {speech:S,motion:M,training:T}=window.METHOD_DATA;
+const {speech:S,motion:M}=window.METHOD_DATA;
 const $=q=>document.querySelector(q), reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const presenting=()=>document.body.classList.contains('presenting');
 const clamp=v=>Math.max(0,Math.min(1,v)), mix=(a,b,t)=>a+(b-a)*t;
@@ -26,14 +26,6 @@ const scripts=[
      'Limit the change from neutral. Then check the whole expression against <strong>129,530 real frames</strong>. Compress outliers while allowing for the actor’s neutral face.','Frame 27 · 5.82 → 3.69'],
     ['Gate',11,'Driving speech','Follow the stress',
      'Voice intensity and speech-band variation set a gain for each frame. At frame 27, the gate <strong>boosts the edit by 16%</strong>.','3.694 × 1.164 ≈ 4.30']
-  ]},
-  {id:'training',index:5,next:'See C-MET++',draw:training,chapters:[
-    ['Peaks',8,'Basic emotions','Find the expressive frames',
-     'Measure each frame’s distance from the actor’s mean neutral face. Keep the <strong>strongest 35%</strong> and average their ten-dimensional changes.','21 of 60 frames · Anger'],
-    ['Target',8,'Supervision','Teach direction and size',
-     'Mix the actor’s edit with a prototype built from the stronger half of the anger examples. Scale the blend by <strong>1.25</strong> to form a training target.','65% actor + 35% prototype'],
-    ['Distill',10,'Extended tones','Keep the ability to tease',
-     'Give both connectors the same extended tone and source frames. The student learns the frozen teacher’s <strong>direction</strong> and matches <strong>90% of its edit</strong>.','Only the student updates']
   ]}
 ];
 
@@ -391,96 +383,6 @@ function motion(p,j,t){
   dot(marker,Y(curr[sample]),f*.32,p.sea,p.paper);
   text(curr[sample].toFixed(2),marker,Y(curr[sample])+f*1.4,p.sea,'center',1,600,p.mono,true);
 }
-function peaks(p,t){
-  const {ctx,w,h,f,text,line,fade}=p;
-  const x=i=>w*(.08+i*.87/60),Y=v=>h*(.797-v*.13);
-  const threshold=Math.min(...T.topk.map(i=>T.scores[i]));
-  const scan=ramp(t,.18,.84);
-  text('Distance from neutral',x(0),1.5*f,p.ink,'left',1,600);
-  const count=T.topk.filter(i=>i/60<=scan).length;
-  text(count+' selected',x(60),1.5*f,p.blue,'right',1,600);
-  for(const k of [0,2,4]){
-    text(String(k),x(0)-.85*f,Y(k),p.sub,'right',.89,450,p.mono);
-    line(x(0),Y(k),x(60),Y(k),p.rule);
-  }
-  const d=(x(1)-x(0))*.76;
-  for(const [i,v] of T.scores.entries()){
-    const u=ramp(t,0,.18),chosen=T.topk.includes(i)&&i/60<=scan;
-    const col=chosen?p.blue:p.sub;
-    fade(chosen?.92:i/60<=scan?.24:.48,()=>{
-      ctx.fillStyle=col;ctx.fillRect(x(i),Y(v*u),d,Y(0)-Y(v*u));
-    });
-    if(chosen)fade(.2,()=>{ctx.fillStyle=col;ctx.fillRect(x(i),Y(0)+.04*h,d,.024*h)});
-  }
-  fade(ramp(t,.06,.22),()=>{
-    line(x(0),Y(threshold),x(60),Y(threshold),p.blue,1.2,[4,3]);
-    text('Top 35%',x(60),Y(threshold)-f,p.blue,'right',.95,600,p.sans,true);
-  });
-  if(scan<1)line(x(scan*60),Y(4.9),x(scan*60),Y(0),p.blue,1.5);
-  text('Frame 1',x(0),.93*h,p.sub,'left',.9);
-  text('60',x(60),.93*h,p.sub,'right',.9,500,p.mono);
-}
-function target(p,t){
-  const {w,h,f,ctx,text,line,fade,flow}=p;
-  const y=i=>h*(.251+i*.069),xs=[.145*w,.49*w,.843*w],cols=[p.violet,p.sea,p.blue];
-  for(const [k,a] of [T.clip,T.prototype,T.train_target].entries()){
-    const x=xs[k],col=cols[k],q=ramp(t,.04+k*.23,.26+k*.25);
-    text(['Actor','Prototype','Target'][k],x,h*.073,col,'center',1,600);
-    text(['× 0.65','× 0.35','scale 1.25'][k],x,h*.154,p.sub,'center',.92,480,p.mono);
-    line(x,y(-.5),x,y(9.5),p.rule);
-    a.forEach((v,i)=>{
-      line(x-.122*w,y(i),x+.122*w,y(i),p.rule,.8);
-      const extent=v*w*.066*q;
-      fade(.91,()=>{
-        ctx.fillStyle=col;ctx.fillRect(x,y(i)-.019*h,extent,.038*h);
-      });
-      if(k<2)fade(.4,()=>flow(x+.123*w,y(i),xs[k+1]-.125*w,y(i),col,ramp(t,.1+.28*k,.39+.28*k),1.1));
-    });
-  }
-  text('10 expression coefficients',w*.5,h*.957,p.sub,'center',.91);
-}
-function distill(p,t){
-  const {w,h,f,ctx,flow,text,fade,line,dot}=p;
-  const X=w*.48,l=.112*w,r=w*.864, y1=h*.257,y2=h*.734,dx=.145*w;
-  const col=[p.violet,p.blue];
-  const label=(s,x,y,c,sz=1)=>text(s,x,y,c,'center',sz,560,p.sans,true);
-  label('Same inputs',l,h*.138,p.ink,.94);
-  const end=l+w*.078;
-  for(let i=0;i<3;i++){
-    const cy=h*(.32+i*.18),color=[p.violet,p.sea,p.sub][i];
-    const name=['Sarcasm','5 source frames','Zero history'][i];
-    label(name,l,cy-f*.97,color,.83);
-    for(let n=0;n<5;n++){
-      ctx.fillStyle=color;
-      const x=l+w*(n-2)*.025;
-      fade(i===0?.38+.13*n:i===1?.67:.25,()=>ctx.fillRect(x-w*.01,cy,w*.021,h*.048));
-    }
-    fade(.75,()=>flow(l+w*.063,cy+h*.024,end,h*.5,color,ramp(t,0,.13),1.2));
-  }
-  [y1,y2].forEach((y,k)=>{
-    const c=col[k],a=ramp(t,.02,.29);
-    flow(l+w*.078,h*.5,X-dx,y,c,a,1.8);
-    fade(.08,()=>{ctx.fillStyle=c;ctx.fillRect(X-dx,y-.112*h,dx*2,.224*h)});
-    line(X-dx,y-.112*h,X+dx,y-.112*h,c,1.7);
-    label(k?'Student':'Teacher',X,y-f*.7,c,1.02);
-    label(k?'Trainable':'Frozen',X,y+f*.85,p.sub,.84);
-    flow(X+dx,y,r-w*.059,y,c,ramp(t,.23,.5),2);
-    fade(ramp(t,.36,.54),()=>{
-      dot(r,y,f*.29,c,p.paper);
-      let theta=k?mix(.18,-.9,ramp(t,.57,.95)):-.9;
-      const len=Math.min(.105*w,.168*h)*(k?mix(1.3,.9,ramp(t,.57,.95)):1);
-      p.arrow(r,y,r+len*Math.cos(theta),y+len*Math.sin(theta),c,2.6);
-      label(k?'Student edit':'Teacher edit',r,y+1.72*f,c,.86);
-    });
-  });
-  fade(ramp(t,.47,.67),()=>{
-    line(r,.375*h,r,.625*h,p.sub,1.3,[3,3]);
-    label('Match direction',r,h*.477,p.ink,.88);
-    label('and 0.9× size',r,h*.477+1.18*f,p.ink,.88);
-  });
-  label('Schematic',X,h*.943,p.sub,.81);
-}
-function training(p,j,t){[peaks,target,distill][j](p,t)}
 const panels=new Map();
 function mount({id,index,chapters,next,draw}){
   const fig=$('#'+id+'-method'),scene=fig.closest('section'),player=fig.querySelector('.mx-player');
@@ -545,7 +447,6 @@ function mount({id,index,chapters,next,draw}){
   seek.oninput=()=>{seen=true;pos=+seek.value;setPlaying(false);render()};
   steps.forEach((step,j)=>step.onclick=()=>position(j,!reduced.matches));
   const result=scene.querySelector('.mx-result');
-  const reset=index===5?'result':'method';
   function show(view,restart=true){
     scene.dataset.view=view;
     for(const btn of switcher.children)btn.setAttribute('aria-pressed',String(view===btn.dataset.view));
@@ -553,8 +454,7 @@ function mount({id,index,chapters,next,draw}){
     const method=view==='method';
     $('#prompt').textContent=method?'Space · '+next+'     /     Select a step to replay':
       index===3?'Space to toggle ESP  ·  Select a point to track it':
-      index===4?'Space to play or pause  ·  Drag to scrub':
-      $('#geometry-viz').dataset.stage==='2'?'Space · Train the connector':'Space to compare systems  ·  Select a dot to track it';
+      'Space to play or pause  ·  Drag to scrub';
     if(index===4)$('#prosody-viz').playMotion(!method);
     if(method){
       p.resize();
@@ -571,13 +471,6 @@ function mount({id,index,chapters,next,draw}){
     }
     if(scene.dataset.view==='method'){
       show('result');
-      if(index===5)$('#geometry-viz').setStage(3);
-      return true;
-    }
-    if(index===5){
-      const g=$('#geometry-viz');
-      if(g.dataset.stage==='2')show('method');
-      else {g.setStage(+g.dataset.stage%3+1);show('result')}
       return true;
     }
     return false;
@@ -596,9 +489,9 @@ function mount({id,index,chapters,next,draw}){
   reduced.addEventListener('change',()=>{if(reduced.matches)position(chapter,false)});
   document.fonts.ready.then(()=>{p.resize();render()});
   p.theme();p.resize();position(0,false);seen=false;
-  scene.dataset.view=reset;
+  scene.dataset.view='method';
   resizer.observe(canvas);observer.observe(canvas);
-  panels.set(index,{show,advance,reset,result,fig,stop:()=>setPlaying(false)});
+  panels.set(index,{show,advance,result,stop:()=>setPlaying(false)});
 }
 scripts.forEach(mount);
 window.methodAction=index=>panels.get(index)?.advance()||false;
@@ -613,10 +506,7 @@ document.addEventListener('scenechange',e=>{
     opening='';
     if(last!==i)panels.get(last)?.stop();
     if(cur){
-      let view=cur.reset;
-      if(hash==='#'+cur.fig.id)view='method';
-      else if(hash==='#'+cur.result.querySelector('.viz').id)view='result';
-      if(i===5&&view==='result')$('#geometry-viz').setStage(1);
+      const view=hash==='#'+cur.result.querySelector('.viz').id?'result':'method';
       if(i===3&&$('#esp-toggle').getAttribute('aria-checked')==='true')$('#esp-toggle').click();
       cur.show(view);
     }

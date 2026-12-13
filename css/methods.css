@@ -101,9 +101,7 @@ html[data-theme=dark] .mx {--sea:#4cd0bf;--coral:#ff8c75;--gold:#ffc155}
 }
 .mx-play svg {fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .mx-forward {white-space:nowrap}
-.presenting #fig-autopsy .mx-head h2,.presenting #fig-esp .mx-head h2 {margin:0}
-.presenting #deck:has(#fig-autopsy.live[data-view=result]) {padding:6px 0}
-.presenting #fig-autopsy .mx-head {margin-bottom:14px}
+.presenting #fig-esp .mx-head h2 {margin:0}
 @media(max-width:740px){
  .presenting .scene[data-view=result] .mx-head {margin-bottom:5px;display:flex;gap:6px}
  .presenting .scene[data-view=result] .mx-head h2 {font-size:19px}
@@ -111,22 +109,12 @@ html[data-theme=dark] .mx {--sea:#4cd0bf;--coral:#ff8c75;--gold:#ffc155}
  .presenting .scene[data-view=result] .mx-switch button {padding:4px 9px}
  .presenting .scene[data-view=result] .mx-switch [aria-pressed=true] {display:none}
  .presenting .scene[data-view=result] .mx-switch button {border:1px solid var(--rule);color:var(--blue)}
- .presenting #fig-autopsy[data-view=result] .mx-head {margin-bottom:6px}
- .presenting #fig-autopsy[data-view=result] figcaption {line-height:1.35}
- .presenting #fig-autopsy .geo-metrics canvas {height:42px}
  .presenting #fig-esp[data-view=result] figcaption {margin-top:6px}
 }
 @media(max-width:380px){
  .mx-seek {gap:4px}
  .mx-seek input {min-width:36px}
  .presenting .mx-forward {font-size:11px}
- .presenting #fig-autopsy[data-view=result] figcaption {display:none}
- .presenting #fig-autopsy .geo-plot {max-width:min(100%,calc(170svh - 945px))}
- .presenting #fig-autopsy .geo-caption {font-size:12px}
- .presenting #fig-autopsy .geo-tools {gap:4px}
- .presenting #fig-autopsy .geo-metrics canvas {height:34px}
- .presenting #fig-autopsy .geo-metrics {margin-bottom:5px}
- .presenting #fig-autopsy .geo-table td {padding:2px 0}
 }
 
 /* Keep the one-pair intuition beside the ten-pair estimate. */

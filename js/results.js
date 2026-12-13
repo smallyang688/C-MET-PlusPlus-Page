@@ -117,8 +117,8 @@
   }
   buttons.forEach(btn=>btn.addEventListener('click',()=>show(btn.dataset.mode)));
   let visited = false;
-  document.addEventListener('scenechange',e=>{
-    if(e.detail.index!==6 || visited) return;
+  document.addEventListener('scenechange',()=>{
+    if(visited || !root.closest('.scene.live')) return;
     visited = true;
     if (root.dataset.mode !== 'table') show(root.dataset.mode);
   });

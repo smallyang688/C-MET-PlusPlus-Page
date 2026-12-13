@@ -139,8 +139,8 @@ window.mountMascots=function(options){
   function centered(){
     const b=root.getBoundingClientRect();return b.top<innerHeight/2&&b.bottom>innerHeight/2;
   }
-  document.addEventListener('scenechange',event=>{
-    if(event.detail.index===7||!document.body.classList.contains('presenting'))return;
+  document.addEventListener('scenechange',()=>{
+    if(scene.classList.contains('live')||!document.body.classList.contains('presenting'))return;
     if(running())pause();
     for(const {video,audio} of items){
       video.muted=true;audio.setAttribute('aria-pressed','false');

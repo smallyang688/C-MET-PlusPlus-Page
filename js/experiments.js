@@ -1,4 +1,4 @@
-/* Extra article figures: audio stability (3a) and expression retention (5a). */
+/* Audio stability (Fig. 3a). */
 (() => {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const pct=x=>100*x+'%';
@@ -110,100 +110,6 @@
     select(0);
   }
 
-  function retention(root,data){
-    const words={
-      angry:'Anger',contempt:'Contempt',disgusted:'Disgust',fear:'Fear',happy:'Happiness',sad:'Sadness',surprised:'Surprise',
-      sarcastic:'Sarcasm',charismatic:'Charisma',empathetic:'Empathy',envious:'Envy',romantic:'Romance',desirous:'Desire'
-    };
-    const basic=data.basic_emotions, keys=data.ood_order.filter(k=>data.ood_emotions[k]);
-    const ticks=[-.5,0,.5,1];
-    const x=value=>pct((value+.5)/1.5);
-    root.innerHTML=`
-      <div class="seg" role="group" aria-label="Choose a tone of voice">
-        ${keys.map(k=>`<button type="button">${words[k]}</button>`).join('')}
-      </div>
-      <div class="xp-grid">
-        <div class="xp-matrix" role="table" aria-label="Cosine similarity to seven basic expressions before and after fine-tuning">
-          <div class="xp-row" role="row">
-            <span role="columnheader">Emotion</span>
-            <div class="xp-scale" aria-hidden="true">${ticks.map(t=>`<i style="left:${x(t)}">${t===0?'0':fmt(t,1)}</i>`).join('')}</div>
-            <span class="xp-key" role="columnheader">Before</span>
-            <span class="xp-key xp-b" role="columnheader">After</span>
-          </div>
-          ${basic.map(k=>`<div class="xp-row" role="row">
-            <span role="rowheader">${words[k]}</span>
-            <div class="xp-lane" aria-hidden="true">
-              ${ticks.map(t=>`<i style="left:${x(t)}"></i>`).join('')}
-              <div class="xp-bar"></div>
-              <div class="xp-mark"></div><div class="xp-mark xp-b"></div>
-            </div>
-            <output role="cell"></output><output role="cell"></output>
-          </div>`).join('')}
-        </div>
-        <div class="xp-note">
-          <div class="xp-ret-value">
-            <span>Cosine similarity before vs. after tuning</span>
-            <strong class="xp-score"></strong>
-          </div>
-          <svg class="xp-angle" viewBox="0 0 230 66" aria-hidden="true">
-            <path class="xp-wedge" fill="var(--blue)" opacity=".09"/>
-            <g stroke-width="1.75" fill="none">
-              <path d="M7 45H219M212 41L219 45L212 49" stroke="var(--violet)"/>
-              <g class="xp-arm" stroke="var(--blue)"><path d="M7 45H219M212 41L219 45L212 49"/></g>
-            </g>
-            <circle cx="7" cy="45" r="3" fill="var(--ink)"/>
-            <text x="8" y="24" fill="var(--sub)" font-family="var(--mono)" font-size="13"></text>
-            <text x="170" y="12" fill="var(--blue)" font-family="var(--sans)" font-size="12" text-anchor="end">After</text>
-            <text x="219" y="63" fill="var(--violet)" font-family="var(--sans)" font-size="12" text-anchor="end">Before</text>
-          </svg>
-          <div class="xp-explain" aria-live="polite"></div>
-        </div>
-      </div>`;
-    const buttons=[...root.querySelectorAll('button')];
-    const rows=[...root.querySelectorAll('.xp-lane')].map(lane=>({
-      row:lane.parentElement,marks:lane.querySelectorAll('.xp-mark'),
-      bar:lane.querySelector('.xp-bar'),nums:lane.parentElement.querySelectorAll('output')
-    }));
-    const arm=root.querySelector('.xp-arm'), wedge=root.querySelector('.xp-wedge');
-    const angleLabel=root.querySelector('.xp-angle text');
-    const anim=tween(540);
-    let selected=null, current, currentAngle;
-    function select(j){
-      if(j===selected)return;
-      const first=selected===null;
-      selected=j;
-      const key=keys[j], d=data.ood_emotions[key], cosine=d.b3_retention_cos;
-      const target=basic.map(k=>[d.visual_sims_vanilla[k],d.visual_sims_cmetpp[k]]);
-      const angle=Math.acos(cosine)*180/Math.PI;
-      const sorted=basic.slice().sort((a,b)=>d.visual_sims_cmetpp[b]-d.visual_sims_cmetpp[a]);
-      root.querySelector('.xp-score').textContent=fmt(cosine);
-      root.querySelector('.xp-explain').textContent=`Fine-tuning rotates the direction for ${words[key].toLowerCase()} by ${fmt(angle,1)}°. Its closest matches are ${words[sorted[0]].toLowerCase()} and ${words[sorted[1]].toLowerCase()}.`;
-      buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===j)));
-      rows.forEach(({row,nums},i)=>{
-        row.classList.toggle('xp-best',basic[i]===sorted[0]);
-        nums.forEach((el,k)=>{el.textContent=fmt(target[i][k]);});
-      });
-      const from=current, initial=currentAngle;
-      function paint(u){
-        current=target.map((pair,i)=>pair.map((v,k)=>u===1?v:lerp(from[i][k],v,u)));
-        currentAngle=u===1?angle:lerp(initial,angle,u);
-        current.forEach(([a,b],i)=>{
-          const {bar,marks}=rows[i];
-          marks[0].style.left=x(a);marks[1].style.left=x(b);
-          bar.style.left=x(Math.min(a,b));bar.style.width=pct(Math.abs(a-b)/1.5);
-        });
-        const theta=currentAngle*Math.PI/180;
-        arm.setAttribute('transform',`rotate(${-currentAngle} 7 45)`);
-        wedge.setAttribute('d',`M7 45H219L${7+212*Math.cos(theta)} ${45-212*Math.sin(theta)}Z`);
-        angleLabel.textContent=fmt(currentAngle,1)+'°';
-      }
-      if(first)paint(1);else anim(paint);
-    }
-    buttons.forEach((btn,i)=>btn.addEventListener('click',()=>select(i)));
-    select(0);
-  }
-
-  const s=document.getElementById('stability'), r=document.getElementById('retention');
+  const s=document.getElementById('stability');
   if(s)stability(s);
-  if(r&&window.KEYNOTE_DATA?.zeroshot_anatomy)retention(r,window.KEYNOTE_DATA.zeroshot_anatomy);
 })();

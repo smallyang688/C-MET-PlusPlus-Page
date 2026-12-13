@@ -8,12 +8,11 @@
 <meta name="description" content="An interactive study of how C-MET++ transfers emotion from a single speech sample to a talking face while preserving the speaker’s own dialogue and lip movements.">
 <link rel="icon" href="assets/mark.svg?v=4">
 <link rel="stylesheet" href="css/deck.css?v=24">
-<link rel="stylesheet" href="css/experiments.css?v=8">
+<link rel="stylesheet" href="css/experiments.css?v=26">
 <link rel="stylesheet" href="css/pipeline.css?v=17">
 <link rel="stylesheet" href="css/signals.css?v=19">
-<link rel="stylesheet" href="css/geometry.css?v=10">
 <link rel="stylesheet" href="css/results.css?v=8">
-<link rel="stylesheet" href="css/methods.css?v=25">
+<link rel="stylesheet" href="css/methods.css?v=26">
 <link rel="stylesheet" href="css/mascots.css?v=22">
 </head>
 <body>
@@ -195,35 +194,10 @@
 <div class="viz" id="prosody-viz"></div>
 <figcaption><b>Fig. 4</b>Drag the playhead to compare both curves with speech stress in gray. The correlations describe only this 175-frame clip.</figcaption>
 </figure>
-<p>With ten pairs of references, these controls reduced temporal jitter. Yet recognition fell from 44.89% to 39.39%. <strong>Why did a steadier face make the emotion harder to read?</strong></p>
+<p>With ten reference pairs, motion controls alone reduced jitter by 30%, but emotion recognition fell from 44.89% to 39.39%. We then combined motion controls with ESP, a fine-tuned connector and a higher expression strength. How well does the full system work with just one pair?</p>
 </section>
 
-<section class="scene" id="fig-autopsy" data-name="Direction" data-time="05:25">
-<div class="mx-head"><h2>What if the direction is wrong?</h2>
-<div class="seg mx-switch" role="group" aria-label="Choose a figure"><button data-view="method">Training</button><button data-view="result">Direction</button></div></div>
-<div class="copy">
-<p>Take anger. For each actor, we measured how the face changed from neutral to angry. Then we compared that change with the one C-MET predicted. We expected the model to overshoot. What surprised us was the direction. The two changes were nearly perpendicular on average.</p>
-<aside>Each dot represents one pair of clips. Distance from neutral measures the size of the edit. The angle to the blue line measures how far the model missed the actor’s direction. Zero degrees means perfect alignment.</aside>
-</div>
-<figure class="mx-result">
-<div class="viz" id="geometry-viz"></div>
-<figcaption><b>Fig. 5</b>One dot per clip pair. Distance from neutral shows edit strength. At 0°, the direction matches the actor’s.</figcaption>
-</figure>
-<p>A shorter edit brings the face closer to neutral. It can still miss the expression we want. We fine-tuned the connector on 1,499 training pairs to teach it both direction and magnitude.</p>
-<figure class="mx" id="training-method" aria-label="What if the direction is wrong?">
-<div class="mx-player"></div>
-<figcaption><b>Connector fine-tuning</b>Training only. We update the connector and keep the speech encoder, teacher and renderer frozen.</figcaption>
-</figure>
-<p><strong>Give the connector a clearer target.</strong> A long pause can dilute a strong expression. We select the 35% of frames farthest from the actor’s mean neutral face and average their changes. For a class prototype, we average the stronger half of the training pairs in that emotion. We blend 65% of the actor’s change with 35% of the prototype and multiply by 1.25. This ten-dimensional target guides training. At inference we need no emotional take from the actor.</p>
-<p>We train the connector to match the target’s direction, size and individual coefficients. Additional losses reward recognizable emotions, smooth frame-to-frame changes and expressions in a plausible range.</p>
-<p>Our paired faces covered only basic emotions. Would the model forget how to tease? We froze the original model as a teacher. For references such as sarcasm and empathy, we trained the new connector to preserve the teacher’s expression direction. Both connectors receive the same speech direction and five source frames with zero history. We train the student to match the teacher’s direction and 90% of its residual. This is <strong>knowledge distillation</strong>. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/train_cmetpp_b3.py">Training code</a></p>
-<figure class="extra">
-<div class="viz" id="retention"></div>
-<figcaption><b>Fig. 5a</b>We estimated expression changes on 40 neutral faces. Pick a tone to compare its cosine similarity to seven basic expressions before and after fine-tuning. Several scores can be high at once. They do not sum to one.</figcaption>
-</figure>
-</section>
-
-<section class="scene" id="full1546TableWrap" data-name="Evaluation" data-time="06:40">
+<section class="scene" id="full1546TableWrap" data-name="Evaluation" data-time="05:25">
 <h2>Can one reference pair beat ten?</h2>
 <div class="copy">
 <p>We rendered all methods with EDTalk and used the same classifier to identify the target emotion in each generated face. We tested 1,546 pairs from CREMA-D.</p>
@@ -235,12 +209,12 @@
 <div id="results-body"></div>
 <div class="result-foot">All methods use EDTalk. One shot means one target clip and one neutral clip.<button id="method">Methods <svg class="ic"><use href="#i-ext"/></svg></button></div>
 </div>
-<figcaption><b>Fig. 6</b>One-shot C-MET++ reaches 50.19% accuracy, 5.30 percentage points above ten-shot C-MET at 44.89%.</figcaption>
+<figcaption><b>Fig. 5</b>One-shot C-MET++ reaches 50.19% accuracy, 5.30 percentage points above ten-shot C-MET at 44.89%.</figcaption>
 </figure>
 <p>With ten references each, C-MET++ reached 54.01% overall. Yet accuracy for fear fell from 34.65% to 19.76%. And none of our five classes can tell us whether “You’re so right!” sounds teasing. Let’s go back to Doubao.</p>
 </section>
 
-<section class="scene" id="fig-doubao-payoff" data-name="Beyond human faces" data-time="07:45">
+<section class="scene" id="fig-doubao-payoff" data-name="Beyond human faces" data-time="06:30">
 <div class="cast-nav seg" role="group" aria-label="Character examples"><button aria-pressed="true">Doubao</button><button aria-pressed="false">Mascots</button></div>
 <h2 id="doubao-heading">Remember Doubao’s chin?</h2>
 <p>Doubao’s face has very different proportions from a human face. We first animate a human stand-in, then use LivePortrait to transfer the motion to Doubao. Play the clips together and compare her eyes, eyebrows and the corners of her mouth.</p>
@@ -253,7 +227,7 @@
 </div>
 <div class="routes"><div><b>C-MET</b><span>One reference · Direct EDTalk rendering</span></div><div><b class="blue">C-MET++</b><span>ESP · Human stand-in · LivePortrait</span></div></div>
 </div>
-<figcaption><b>Fig. 7</b>Both clips use the same soundtrack. They use different renderers, so the comparison reflects the complete systems. Both videos are pre-rendered.</figcaption>
+<figcaption><b>Fig. 6</b>Both clips use the same soundtrack. They use different renderers, so the comparison reflects the complete systems. Both videos are pre-rendered.</figcaption>
 </figure>
 
 <div id="fig-mascots">
@@ -269,7 +243,7 @@
       <output>0:00 / 0:10</output>
     </div>
   </div>
-  <figcaption><b>Fig. 7a</b>We reuse the strength of the human facial edit over time. Hand-built rules give each character its smile, frown or tears. Each clip has its own dialogue and emotion preset.</figcaption>
+  <figcaption><b>Fig. 6a</b>We reuse the strength of the human facial edit over time. Hand-built rules give each character its smile, frown or tears. Each clip has its own dialogue and emotion preset.</figcaption>
 </figure>
 <div class="cast-notes">
 <p><strong>What comes from C-MET++?</strong> The fine-tuned connector and motion controls predict a ten-dimensional change on a human face. For each frame, we keep just its length. We normalize this curve within the clip and combine it with the rhythm of the character’s dialogue. The two shaded areas show their contributions to the motion signal.</p>
@@ -383,14 +357,12 @@
 <script src="js/esp-distances.js?v=19"></script>
 <script src="js/umap3d.js?v=19"></script>
 <script src="js/signals.js?v=20"></script>
-<script src="js/direction-data.js?v=10"></script>
-<script src="js/geometry.js?v=10"></script>
-<script src="js/results.js?v=8"></script>
-<script src="js/experiments.js?v=8"></script>
+<script src="js/results.js?v=26"></script>
+<script src="js/experiments.js?v=26"></script>
 <script src="js/method-data.js?v=20"></script>
-<script src="js/methods.js?v=21"></script>
+<script src="js/methods.js?v=26"></script>
 <script src="js/mascot-data.js?v=22"></script>
-<script src="js/mascots.js?v=22"></script>
-<script src="js/deck.js?v=24"></script>
+<script src="js/mascots.js?v=26"></script>
+<script src="js/deck.js?v=26"></script>
 </body>
 </html>

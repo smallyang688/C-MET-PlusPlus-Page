@@ -3,10 +3,16 @@
   const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
   const scenes=all('.scene'),panel=$('#panel'),sample=$('#sample'),hear=$('#hear');
   const lastIndex=scenes.length-1;
+  const evalIndex=scenes.indexOf($('#full1546TableWrap')),castIndex=scenes.indexOf($('#fig-doubao-payoff'));
   const previous=$('#prev'),next=$('#next'),body=document.body;
   const setIcon=(target,icon)=>target.querySelector('use').setAttribute('href','#i-'+icon);
   const title=(button,label)=>button.querySelector('span').textContent=label;
-  const hashTarget=()=>location.hash?document.getElementById(location.hash.slice(1)):null;
+  function hashTarget(){
+    // Older presentation links now lead to the next section.
+    if(['#fig-autopsy','#geometry-viz','#training-method','#retention'].includes(location.hash))
+      history.replaceState(null,'','#full1546TableWrap');
+    return location.hash?document.getElementById(location.hash.slice(1)):null;
+  }
   const hashIndex=()=>Math.max(0,scenes.indexOf(hashTarget()?.closest('.scene')));
   const inlineFit=$('#sarcasm-inline');
   function readingFit(){
@@ -53,7 +59,7 @@
   const hints=[
     'Space to play the comparison','Space to listen, then play the baseline',
     'Space for next step  ·  Drag to inspect','Space to toggle ESP  ·  Select a point to track it','Space to play or pause  ·  Drag to scrub',
-    'Space to compare systems  ·  Select a dot to track it','Space to switch views','Space to compare both videos'
+    'Space to switch views','Space to compare both videos'
   ];
   const steps=scenes.map((s,i)=>{
     const link=document.createElement('a');
@@ -84,7 +90,7 @@
     if(n<0||n>=scenes.length)return;
     if(panel.open)panel.close();
     pauseAll();
-    let target=n===7&&cast?$('#fig-mascots'):scenes[n];
+    let target=n===castIndex&&cast?$('#fig-mascots'):scenes[n];
     if(update){
       const url=new URL(location.href);
       if(fit&&!presenting){
@@ -104,9 +110,9 @@
       pauseOnce=true;
       $('#before').hidden=false;
     }
-    if(n===7&&index!==7)pair.currentTime=0;
+    if(n===castIndex&&index!==castIndex)pair.currentTime=0;
     activate(n,true,fit);
-    if(n===7)gallery.show(target.id==='fig-mascots');
+    if(n===castIndex)gallery.show(target.id==='fig-mascots');
     if(presenting||n===0)scrollTo(0,0);
     else target.scrollIntoView({block:'start'});
     if(presenting&&!reduced.matches)scenes[n].animate([{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
@@ -132,7 +138,7 @@
   $('.brand').onclick=e=>{e.preventDefault();go(0)};
   $('#present').onclick=()=>{
     const fit=presenting?index===2&&$('#pipeline-viz').dataset.fit==='true':readingFit();
-    const cast=index===7&&(presenting?gallery.active():gallery.centered()||location.hash==='#fig-mascots');
+    const cast=index===castIndex&&(presenting?gallery.active():gallery.centered()||location.hash==='#fig-mascots');
     presenting=body.classList.toggle('presenting');
     const button=$('#present');
     button.setAttribute('aria-pressed',presenting);
@@ -155,17 +161,6 @@
   };
   $('.pm-inputs')?.addEventListener('click',()=>{
     modal('Fig. 2 · C-MET input details',$('#pipeline-inputs').innerHTML,'pm-spec-panel');
-    panel.scrollTop=0;
-  });
-  document.querySelector('.geo-info')?.addEventListener('click',()=>{
-    modal('Fig. 5 · Reading the plot',`
-      <p><b>One dot per pair.</b> Each pair has a neutral clip and an emotional take. We subtract the mean neutral expression from the mean expression of the actor and of the generated sequence. This gives a target and a predicted change, each with ten coefficients.</p>
-      <p><b>One shared reference.</b> Each target points to the right, at 0°. A dot’s distance from neutral is the length of the predicted change. Its angle is the error relative to that pair’s target. This preserves length and angular error within a pair. Distances between dots do not measure similarity in ten dimensions.</p>
-      <p><b>Reading the lines.</b> The purple ray shows mean angle and mean length. We average the individual angles, in degrees. The blue ray shows mean target length. Select a dot to see that pair’s rays and video classification. Select it again to return to the means.</p>
-      <p><b>Reading the distributions.</b> Contours show where predictions cluster. The small plots show the distribution of angles and lengths. Blue marks the target lengths. Vertical ticks mark the means. The open circle and gray dashed curves keep the C-MET baseline visible. Motion between systems links the same pairs.</p>
-      <p><b>Evaluation.</b> We recomputed expression changes on CPU for 300 CREMA-D development pairs, 60 per emotion, with ten target and ten neutral references per pair. Counts come from the original Emotion-FAN classifications of EDTalk videos.</p>
-      <p>Motion controls add smoothing, prosody gating and constraints to the original connector. C-MET++ also uses the fine-tuned connector, ESP and a higher intensity. The comparison measures the combined effect.</p>
-      <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page/blob/main/js/direction-data.js" target="_blank" rel="noopener">Pair data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/eval_cmetpp.py" target="_blank" rel="noopener">Evaluation code ↗</a>`);
     panel.scrollTop=0;
   });
   $('#method').onclick=()=>modal('Evaluation methods',`
@@ -262,7 +257,7 @@
   }
   ['play','pause','timeupdate','ended'].forEach(ev=>pair.addEventListener(ev,pairUI));
   pair.addEventListener('ended',()=>{
-    if(presenting&&index===7&&!gallery.active())$('#prompt').textContent='Space to play all three mascots';
+    if(presenting&&index===castIndex&&!gallery.active())$('#prompt').textContent='Space to play all three mascots';
   });
   scrub.oninput=()=>{if(pair.duration)pair.currentTime=pair.duration*(+scrub.value)/1000};
 
@@ -274,9 +269,8 @@
       case 2: $('#pipeline-viz').advance();break;
       case 3: $('#esp-toggle').click();break;
       case 4: $('#rhythm-toggle').click();break;
-      case 5: {const g=$('#geometry-viz');g.setStage(+g.dataset.stage%3+1);break}
-      case 6: {const a=all('#result-modes button');a[(a.findIndex(b=>b.getAttribute('aria-pressed')==='true')+1)%3].click();break}
-      case 7:
+      case evalIndex: {const a=all('#result-modes button');a[(a.findIndex(b=>b.getAttribute('aria-pressed')==='true')+1)%3].click();break}
+      case castIndex:
         if(presenting?gallery.active():gallery.centered())gallery.toggle();
         else if(presenting&&pair.ended)gallery.open();
         else toggle(pair);
