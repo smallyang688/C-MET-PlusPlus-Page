@@ -22,8 +22,8 @@
 
 ## 素材与数据
 
-- 听力课堂版从 75.97 秒原版剪至 37.20 秒，两版都可播放。老师的克隆语音经授权使用。人物台词、合成语音和编辑视频仅用于课程展示，不代表相关人物的真实发言或立场。素材权利归各自权利人所有。
-- 开场声谱使用对应 WAV 的 24 kHz 采样，512 点 Hann 窗，步长 10 ms，按时间和频带汇总到 224 × 26 格。人脸开合跟随音量。开场与图 2 使用 [MediaPipe 标准人脸](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj) 顶点与三角面，见 [Apache 2.0 授权](assets/mediapipe-LICENSE.txt)。动态网格用于解释原理。人物视频均为预渲染素材。
+- 听力课堂版长 28.77 秒，宣布开始后直接进入题干。完整版长 68.37 秒，保留课程背景和选项朗读。老师的克隆语音经授权使用。人物台词、合成语音和编辑视频仅用于课程展示，不代表相关人物的真实发言或立场。素材权利归各自权利人所有。
+- 开场声谱使用对应 WAV 的 24 kHz 采样，512 点 Hann 窗，步长 10 ms，按时间和频带汇总到 224 × 26 格。开场的收音机指针与播放进度同步，电平条随录音变化。图 2 使用 [MediaPipe 标准人脸](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj) 顶点与三角面，见 [Apache 2.0 授权](assets/mediapipe-LICENSE.txt)。动态网格用于解释原理。人物视频均为预渲染素材。
 - 图 3 使用 341 条语音的两组独立 UMAP 坐标，插值动画用于追踪样本。开发集 1-shot 计数来自[原版](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/cmet_1shot/summary.json)和[仅加 ESP](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/trackA_1shot/summary.json)。图 3a 来自[特征稳定性实验](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/track_a/artifacts/shot_curve_feature.json)。
 - 图 4 使用单段 175 帧曲线，旁边另列全量 10-shot 实验。图 5 的初始箭头按实测 86.7° 和幅度比绘制，后两步解释原理。图 5a 使用 40 张中性脸的表情方向分析。
 - 图 6 读取 [CREMA-D 全量评测](https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/full1546_benchmark.json)，各设置都用 EDTalk。开发集 300 对来自同一测试表。训练对和 ESP 拟合按片段排除测试数据，说话人可能重叠，表情范围统计用到测试片段，参考从完整音频池抽取。图 7 的新版还换用 LivePortrait，展示整套系统的效果。

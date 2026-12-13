@@ -7,7 +7,7 @@
 <title>C-MET++ · 一句话的语气，能借给另一张脸吗？</title>
 <meta name="description" content="从一道课堂听力题开始，用交互实验探索一句话的语气如何变成另一张脸上的表情。">
 <link rel="icon" href="assets/mark.svg?v=4">
-<link rel="stylesheet" href="css/deck.css?v=4">
+<link rel="stylesheet" href="css/deck.css?v=5">
 <link rel="stylesheet" href="css/experiments.css?v=4">
 <link rel="stylesheet" href="css/pipeline.css?v=4">
 <link rel="stylesheet" href="css/signals.css?v=4">
@@ -51,17 +51,87 @@
 <div class="broadcast">
 <div class="track">
   <div class="exam-top"><strong>多模态学习 · 随堂听力测验</strong>
-  <div class="seg" id="length" role="group" aria-label="选择听力长度"><button aria-pressed="true">课堂版 37″</button><button aria-pressed="false">完整版 76″</button></div></div>
+  <div class="seg" id="length" role="group" aria-label="选择听力长度"><button aria-pressed="true">课堂版 29″</button><button aria-pressed="false">完整版 68″</button></div></div>
   <div id="score">
     <canvas id="signal" aria-hidden="true"></canvas>
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="听力播放进度">
   </div>
-  <audio id="exam-audio" preload="auto" src="assets/audio/exam-short.wav"></audio>
+  <audio id="exam-audio" preload="auto" src="assets/audio/exam-short.wav?v=5"></audio>
   <div class="play-row"><button class="pill solid" id="broadcast"><svg class="ic"><use href="#i-play"/></svg><span>开始听力</span></button>
-  <output id="clock">0:00 / 0:37</output>
+  <output id="clock">0:00 / 0:29</output>
   <span id="subtitle">请听录音，选出正确答案。</span></div>
 </div>
-<div class="bust"><canvas id="portrait" aria-label="通用人脸网格，嘴部开合随音量变化，仅作示意"></canvas></div>
+<button id="radio" type="button" aria-label="收音机 · 播放听力" aria-controls="exam-audio">
+  <svg viewBox="0 0 280 248" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="radio-shell" x2=".25" y2="1">
+        <stop stop-color="#f1f7ff"/><stop offset=".58" stop-color="#dbeafa"/><stop offset="1" stop-color="#c6ddf6"/>
+      </linearGradient>
+      <linearGradient id="radio-steel" x2=".36" y2="1">
+        <stop stop-color="#fff"/><stop offset=".45" stop-color="#e5edf7"/><stop offset=".74" stop-color="#98b5db"/><stop offset="1" stop-color="#f7fbff"/>
+      </linearGradient>
+      <linearGradient id="radio-blue" x2="0" y2="1">
+        <stop stop-color="#518fe3"/><stop offset="1" stop-color="#275cad"/>
+      </linearGradient>
+      <radialGradient id="radio-cone">
+        <stop stop-color="#6a9ad4"/><stop offset=".5" stop-color="#447cc4"/><stop offset="1" stop-color="#214f90"/>
+      </radialGradient>
+      <pattern id="radio-grille" width="5" height="4.33" patternUnits="userSpaceOnUse">
+        <path fill="#bee0ff" d="M0 0h5v4.33H0z"/>
+        <circle cx="1.25" cy="1.15" r="1.06" fill="#214e89"/>
+        <circle cx="3.75" cy="3.32" r="1.06" fill="#214e89"/>
+      </pattern>
+      <pattern id="radio-ticks" width="4.2" height="9" patternUnits="userSpaceOnUse">
+        <path d="M1 0v9" stroke="#537aa8"/>
+      </pattern>
+    </defs>
+    <ellipse cx="142" cy="220" rx="117" ry="5" fill="#456382" opacity=".13"/>
+    <g stroke="#244977" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M213 84 60 14" stroke-width="4"/>
+      <path d="M213 84 60 14" stroke-width="1.8" stroke="#d8e7f6"/>
+      <path d="m210 83-67-31" stroke-width="6"/>
+      <path d="m210 83-67-31" stroke-width="3.4" stroke="#b8cee6"/>
+      <circle cx="60" cy="14" r="4.3" fill="url(#radio-steel)" stroke-width="1.4"/>
+      <rect x="202" y="74" width="22" height="14" rx="5" fill="#5683c0" stroke-width="2"/>
+      <rect x="48" y="70" width="28" height="14" rx="4" fill="#ffa64b" stroke-width="2"/>
+      <path d="M52 73h20" stroke="#ffe3ae" stroke-width="2"/>
+      <path d="M91 83v-9h14v9m5 0v-9h14v9m5 0v-9h14v9" fill="url(#radio-steel)" stroke-width="1.7"/>
+      <path d="M49 207v12h30v-12m122 0v12h30v-12" fill="#244977" stroke-width="2"/>
+      <rect x="21" y="80" width="238" height="134" rx="22" fill="url(#radio-blue)" stroke-width="2.4"/>
+      <rect x="21" y="80" width="233" height="128" rx="21" fill="url(#radio-shell)" stroke-width="2.1"/>
+      <path d="M25 115v-13q0-18 18-18h189" stroke="#fff" stroke-width="2.8"/>
+      <g transform="translate(90 145)">
+        <circle r="52" fill="url(#radio-steel)" stroke-width="1.8"/>
+        <circle r="47.8" fill="url(#radio-cone)" stroke-width="1.4"/>
+        <circle id="radio-speaker" r="44.8" fill="url(#radio-grille)" stroke="none"/>
+        <circle r="45.2" stroke="#d8eaff" stroke-width="1.2"/>
+        <path d="M-35-35 A49.5 49.5 0 0 1 30-39" stroke="#fff" stroke-width="2.5"/>
+      </g>
+      <rect x="154" y="99" width="84" height="36" rx="5" fill="#fdfaf1" stroke-width="1.8"/>
+      <path d="M156 104q0-3 4-3h72q4 0 4 3" stroke="#899fb7" opacity=".52" stroke-width="2.8"/>
+      <path d="M162 117h68v8h-68z" fill="url(#radio-ticks)" stroke="none"/>
+      <path d="M162 116v13m17-13v13m17-13v13m17-13v13m17-13v13"/>
+      <path id="radio-needle" d="M0 104v27" stroke="#df6f22" stroke-width="2.4" transform="translate(162)"/>
+      <rect x="154" y="148" width="41" height="20" rx="4" fill="#193d6e" stroke-width="1.5"/>
+      <g id="radio-meter" stroke="#acdaff" stroke-width="2.4">
+        <path d="M160 163v-3M165 163v-6M170 163v-9M175 163v-5M180 163v-7M185 163v-3M190 163v-5"/>
+      </g>
+      <circle cx="221" cy="171" r="20" fill="#6693cf" stroke-width="1.5"/>
+      <circle cx="220" cy="169" r="18.5" fill="url(#radio-steel)" stroke-width="1.5"/>
+      <circle cx="220" cy="169" r="15" fill="url(#radio-blue)" stroke-width="1.4"/>
+      <path class="rx-play" d="M216 162v14l11-7z" stroke="#fff" fill="#fff"/>
+      <path class="rx-pause" d="M217 164v10m6-10v10" stroke="#fff" stroke-width="3.2"/>
+      <circle id="radio-led" cx="158" cy="182" r="3.5"/>
+    </g>
+    <g fill="#244977" text-anchor="middle" font-family="var(--mono)" font-size="7.5" font-weight="600">
+      <text x="196" y="113" letter-spacing="1">88　 98　108</text>
+      <text x="179" y="185" letter-spacing=".1">FM 01</text>
+    </g>
+    <g class="rx-waves" stroke="var(--blue)" stroke-width="3.3" stroke-linecap="round">
+      <path d="M35 52q-6 4-8 12"/><path d="M29 42q-11 6-14 19"/><path d="M23 32Q7 41 3 58"/>
+    </g>
+  </svg>
+</button>
 </div>
 <div class="quiz">
 <div class="question"><span>第 1 题</span><strong>想只把语气迁到脸上，哪条路线负责分离跨模态共享信息与各模态私有信息？</strong></div>
@@ -71,7 +141,7 @@
 <button><kbd>C</kbd>Fission <span>分解</span></button>
 <button><kbd>D</kbd>让 MLP 自己猜</button>
 </div>
-<div class="quiz-status"><span id="exam-status" role="status">听力使用经授权克隆的老师声音，角色反馈为预制合成视频。右图仅示意音量与嘴部开合。</span><button id="restart" hidden><svg class="ic"><use href="#i-replay"/></svg>重新作答</button></div>
+<div class="quiz-status"><span id="exam-status" role="status">听力使用经授权克隆的老师声音，角色反馈为预制合成视频。</span><button id="restart" hidden><svg class="ic"><use href="#i-replay"/></svg>重新作答</button></div>
 </div>
 </div>
 </section>
@@ -231,8 +301,8 @@
 <div id="toast" role="status"></div>
 <script src="js/data.js"></script>
 <script src="js/face-data.js"></script>
-<script src="js/exam-data.js?v=4"></script>
-<script src="js/portrait.js?v=4"></script>
+<script src="js/exam-data.js?v=5"></script>
+<script src="js/listening.js?v=5"></script>
 <script src="js/pipeline.js?v=4"></script>
 <script src="js/signals.js?v=4"></script>
 <script src="js/geometry.js?v=4"></script>

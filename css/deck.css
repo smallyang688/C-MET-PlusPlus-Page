@@ -65,7 +65,7 @@ h1 {font-size:clamp(34px,3.42vw,53px);text-wrap:balance}
 #length {font-weight:400;font-size:12px}
 #length button {padding:5px 12px}
 #score {height:175px;position:relative;margin:12px 0}
-#score canvas,#score input,.bust canvas {display:block;width:100%;height:100%}
+#score canvas,#score input,#radio svg {display:block;width:100%;height:100%}
 #seek {position:absolute;inset:0;opacity:0;cursor:ew-resize;touch-action:pan-y;margin:0}
 #score:focus-within:has(:focus-visible) {outline:2px solid var(--blue);outline-offset:3px}
 .play-row {min-height:39px}
@@ -73,7 +73,20 @@ h1 {font-size:clamp(34px,3.42vw,53px);text-wrap:balance}
 #clock,.timeline output {font:12px/1 var(--mono);white-space:nowrap;color:var(--sub)}
 #subtitle {color:var(--sub);font:14px/1.45 var(--sans);margin-left:auto;text-align:right}
 #subtitle.on {color:var(--ink);font-weight:500}
-.bust {height:277px;min-width:0}
+#radio {height:277px;min-width:0;border-radius:12px}
+#radio svg {overflow:visible}
+#radio-led {fill:#b3c3d5}
+#radio.playing #radio-led {fill:#ff932d}
+#radio .rx-waves,#radio .rx-pause,#radio.playing .rx-play {display:none}
+#radio.playing .rx-waves,#radio.playing .rx-pause {display:inline}
+#radio:hover .rx-play,#radio:hover .rx-pause {fill:#ffdeb4;stroke:#ffdeb4}
+#radio .rx-waves path {opacity:.3}
+@media(prefers-reduced-motion:no-preference){
+ #radio.playing .rx-waves path {animation:broadcast 1.45s ease-in-out infinite}
+ #radio.playing .rx-waves path:nth-child(2) {animation-delay:.15s}
+ #radio.playing .rx-waves path:nth-child(3) {animation-delay:.3s}
+}
+@keyframes broadcast {0%,75%,100% {opacity:.08} 30% {opacity:.9}}
 .quiz {margin-top:28px;border-top:1px solid var(--rule);padding-top:23px}
 .question {display:flex;gap:20px;align-items:baseline;font:18px/1.65 var(--serif)}
 .question span {color:var(--sub);white-space:nowrap;font:13px/1.45 var(--sans)}
@@ -186,7 +199,7 @@ dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
  .quiz {margin-top:20px;padding-top:17px}
  .presenting .byline {display:none}
  .presenting #score {height:clamp(100px,20vh,158px)}
- .presenting .bust {height:clamp(195px,34vh,246px)}
+ .presenting #radio {height:clamp(195px,34vh,246px)}
  .presenting .scene {max-width:1050px}
  .presenting .headline h1 {font-size:38px}
  .presenting .headline p {font-size:17px;margin-bottom:5px}
@@ -208,7 +221,7 @@ dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
  .contents,.tools .offsite {display:none}
  .copy {grid-template-columns:minmax(0,1fr);gap:10px}
  .copy p,.copy aside,.scene>p {max-width:100%}
- .bust {height:220px}
+ #radio {height:220px}
  .broadcast {grid-template-columns:72% 1fr;gap:1%}
  #score {height:147px}
  #subtitle,.presenting #subtitle {font-size:13px}
@@ -232,7 +245,7 @@ dialog::backdrop {background:#10121866;backdrop-filter:blur(4px)}
  .headline p {font-size:16px;margin:13px auto;max-width:26em}
  .byline {font-size:12px;gap:9px}
  .broadcast {display:block;position:relative}
- .bust {position:absolute;width:27%;height:135px;right:-2%;top:37px;pointer-events:none}
+ #radio {position:absolute;width:27%;height:135px;right:-2%;top:37px}
  #score {width:73%;height:116px}
  .play-row {gap:12px;flex-wrap:wrap}
  #subtitle,.presenting #subtitle {width:100%;text-align:left;font-size:14px;min-height:21px}

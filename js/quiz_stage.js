@@ -60,11 +60,11 @@
     }, stage);
     V.el("div", {
       style: "font-family:var(--font-sans); font-size:13.5px; font-weight:600; color:var(--fg); display:flex; align-items:center; gap:8px;",
-    }, audWrap, `<span class="pill pass">🔊 听力广播</span><span>老师原声考题（含《致爱丽丝》考前铃声 · 75s）</span>`);
+    }, audWrap, `<span class="pill pass">🔊 听力广播</span><span>老师原声考题（含《致爱丽丝》考前铃声 · 68s）</span>`);
     const audEl = V.el("audio", {
       controls: "",
       preload: "metadata",
-      src: "assets/audio/act0_exam_teacher_cosyvoice2.wav",
+      src: "assets/audio/act0_exam_teacher_cosyvoice2.wav?v=5",
       style: "flex:1; min-width:260px; height:36px;",
     }, audWrap);
 
