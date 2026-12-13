@@ -15,17 +15,21 @@
   const count=D.lip.length, seconds=count/D.fps;
   const delta=D.target.map((a,i)=>subtract(a,D.neutral[i]));
   const edited=D.base.map((v,i)=>v.map((a,k)=>a+D.increment[i][k]));
+  const blockSize=5,blocks=ceil(count/blockSize),times=[0];
+  // Slow down the first handoffs, then visit every block in sequence.
+  for(let b=0;b<blocks;b++)times.push(times[b]+.145+2.68*pow(.6,b));
+  const runtime=times[blocks]+.58;
   const steps=[
     ['Overview','What C-MET learned','From recordings of basic emotions, C-MET learned to predict how a face changes when a <span class="blue">voice</span> changes. Its connector saw no examples of people acting sarcastic.',seconds],
     ['Subtract','A direction in speech','The shared emotion2vec+ large encoder captures subtle shifts in tone. Subtract the neutral vector from the target to get a direction in speech space.',7.5],
-    ['Map','From voice to face','',13],
+    ['Map','Inputs','The voice shift stays fixed. Each prediction becomes the <span class="blue">prior residual</span> for the next five frames.',runtime],
     ['Render','Zero-shot transfer','EDTalk combines the portrait, pose, lip motion and edited expression. Doubao speaks <span class="violet">her own lines</span> with an expression guided by the <span class="blue">reference voice</span>.',seconds]
   ];
   const caption=document.getElementById('pipeline-caption');
   const captions=[
     caption.innerHTML,
     'In a separate test, seven basic emotion directions in combination closely matched the mean shift to synthesized sarcasm (cosine 0.964).',
-    '',
+    'The first block starts with zeros. <span class="pm-swatch">Positive</span> <span class="pm-swatch pm-negative">Negative</span>',
     'The original connector learned from basic emotions. It can take a sarcastic voice as a cue without paired training videos of sarcasm.'
   ];
   const icon=name=>'<svg class="ic" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
@@ -37,7 +41,6 @@
     '<div class="pm-strip"><div class="pm-audition">'+voices.map((name,i)=>'<button type="button" class="pm-listen" aria-pressed="false">'+icon('play')+name+'</button>').join('')+
     '</div><div class="pm-transport"><input type="range" min="0" value="0"><output class="pm-clock"></output></div></div>'+
     '<div class="pm-caption"><div class="pm-key"></div>'+
-    '<div class="pm-views" role="group" aria-label="Inspect a part of the mapping" hidden><button>Inputs</button><button>Add</button><button>Trace</button></div>'+
     '<div class="pm-explain"></div></div>'+
     '<audio preload="none" src="assets/audio/justin_duile_1shot.wav"></audio>'+
     '<audio preload="none" src="assets/video/demo_justin1shot_doubao_vanilla_fail.mp4"></audio>';
@@ -84,6 +87,7 @@
     const css=getComputedStyle(root),get=k=>css.getPropertyValue('--'+k).trim();
     [ink,sub,paper,rule,blue,purple,orange,soft,sans,mono]=['ink','sub','paper','rule','blue','violet','orange','soft','sans','mono'].map(get);
     teal=get('teal');
+    mapPalette();
     tiles=new Map([blue,purple,orange,sub,teal].map(c=>[c,gradient(paper,c)]));
     draw();
   }
@@ -384,73 +388,70 @@
     }
   }
 
-  // Map walks through the first two five-frame calls, then expands the
-  // same edit into the full clip. The frame slider always uses real frames.
-  const mapNav=$('views'),mapButtons=[...mapNav.children];
-  const mapCopy=[
-    ['The connector combines the voice shift, five source frames and the prior residual. Its prediction feeds the next block.',
-      'The first block starts with zero residuals. Each of the four layers processes eleven tokens.'],
-    ['Add the residual to the source expression. The three outlined cells show the calculation for one coefficient.',
-      'Rows are frames. Columns are coefficients. Select a cell to see the sum.'],
-    ['The voice shift stays fixed as the edits change over 224 frames. Select any row or drag along the plot.',
-      'The gap is the residual. Blue shading marks an increase and amber a decrease.']
-  ];
-  const addAt=3.9,traceAt=7.5,runAt=8.08,finishAt=12.42;
-  const signChange=D.increment.findIndex(row=>row[5]<0);
-  let mapStill=null,channel=5,lastView=-1;
-  const mapTime=()=>phase*steps[2][3];
-  const mapView=()=>mapStill?.view??(mapTime()<addAt?0:mapTime()<traceAt?1:2);
+  let mapInspect=null,shades,layerShades;
+  function mapPosition(){
+    const time=phase*runtime;
+    let b=0;
+    while(b<blocks-1&&time>=times[b+1])b++;
+    return [b,clamp((time-times[b])/(times[b+1]-times[b]))];
+  }
   function mapFrame(){
-    if(mapStill)return mapStill.k;
-    const t=mapTime();
-    if(t<3.1)return floor(t/3.1*5);
-    if(t<runAt)return 5+min(4,floor(5*clamp((t-5.35)/2.15)));
-    return min(count-1,10+floor((count-10)*clamp((t-runAt)/(finishAt-runAt))));
+    if(mapInspect!==null)return mapInspect;
+    const [b,t]=mapPosition();
+    return min(count-1,b*blockSize+min(blockSize-1,floor(t*blockSize)));
   }
-  function updateMapCopy(view){
-    if(lastView===view)return;
-    lastView=view;
-    root.dataset.view=String(view);
-    mapButtons.forEach((b,i)=>b.setAttribute('aria-pressed',view===i));
-    const [body,note]=mapCopy[view];
-    $('explain').textContent=body;
-    caption.textContent=note;
-    cv.setAttribute('aria-label','Map. '+body+' '+note);
+  function seekMap(i){
+    mapInspect=i;
+    const b=floor(i/blockSize);
+    phase=i===count-1?1:mix(times[b],times[b+1],(i%blockSize+.25)/blockSize)/runtime;
   }
-  function holdMap(view,k=mapFrame()){
-    const refresh=playing||transition||tour;
-    mapStill={view,k};
-    if(refresh)freeze();
-    draw();
+
+  // Hue within each sign family tags the corresponding source frame.
+  // Match ties, ignore padding and preserve the tag when a residual returns.
+  const ranks=D.base.map((row,k)=>{
+    const start=k-k%blockSize,group=D.base.slice(start,start+blockSize);
+    return row.map((v,i)=>{
+      let position=0;
+      for(const other of group)position+=other[i]<v?1:other[i]===v ? .5 : 0;
+      return round(4*(position-.5)/max(1,group.length-1));
+    });
+  });
+  function mapPalette(){
+    const dark=document.documentElement.dataset.theme==='dark';
+    const cool=dark?['#9696ff','#79aaff','#60c0fc','#43d2e0','#42d9b9']:
+      ['#4d51bd','#395fca','#1c79c0','#088eaa','#029887'];
+    const warm=dark?['#ff9188','#ffa17d','#ffb365','#ffca64','#ffdc80']:
+      ['#bc504a','#c75f40','#cf742e','#da8c26','#d6a021'];
+    shades=[cool,warm].map(colors=>colors.map(c=>gradient(paper,c)));
+    // The top, middle and bottom tokens follow the three incoming paths.
+    const layerColors=dark?
+      [['#67d6d0','#68bef2','#879ffe','#ac95ff'],
+       ['#59acfc','#6996fa','#778afa','#9384ff'],
+       ['#56cba4','#56d4d7','#68b5f0','#919ffc']]:
+      [['#138b91','#177eb7','#4866c8','#7862bb'],
+       ['#116bcb','#245bd1','#3b50cf','#5f51be'],
+       ['#149576','#118c90','#277eaf','#5a6cc2']];
+    layerShades=layerColors.map(row=>row.map(c=>gradient(paper,c)));
   }
-  mapButtons.forEach((b,v)=>b.onclick=()=>holdMap(v));
-  const windowText=q=>'Frames '+pad(q+1)+'–'+pad(min(q+5,count));
-  const mapBins=[D.base,D.increment,edited];
-  const pairBox=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t));
   const startBlocks=()=>compact
     ? [[12,63,114,57],[154,337,142,71],[314,63,114,57]]
     : [[165,18,130,65],[721,86,240,120],[165,212,130,65]];
-  const sumBlocks=()=>compact
-    ? [[30,36,194,97],[30,178,194,97],[30,320,194,97]]
-    : [[26,84,248,124],[376,84,248,124],[726,84,248,124]];
-
-  // Five rows are time, ten columns are learned coordinates. The very
-  // last block uses a padded input but has only four retained outputs.
-  function matrix(kind,q,box,reveal=1){
-    const [x,y,w,h]=box,dx=w/10,dy=h/5,gap=clamp(dx*.073,.7,2);
-    for(let j=0;j<5;j++){
-      const row=mapBins[kind][q+j];
+  const spanText=q=>pad(q+1)+'–'+pad(min(q+blockSize,count));
+  // Rows are frames, columns are expression coordinates. The source repeats
+  // the final frame for padding, but its extra output is never retained.
+  function matrix(data,q,box,reveal=1){
+    const [x,y,w,h]=box,dx=w/10,dy=h/blockSize,gap=clamp(dx*.072,.6,1.65);
+    for(let j=0;j<blockSize;j++){
+      const k=min(count-1,q+j),padded=q+j>=count;
       for(let i=0;i<10;i++){
-        const X=x+i*dx,Y=y+j*dy,shade=smooth(reveal*1.46-.28*i/9-.18*j/4);
-        if(!row){
-          rect(X,Y,dx-gap,dy-gap,kind===0?heat(D.base[count-1][i],5.4):soft);
-          ruleLine(X+2,Y+dy-gap-2,X+dx-gap-2,Y+2,rule);
-          continue;
-        }
-        const v=row[i];
-        const c=heat(v,5.4);
-        rect(X,Y,dx-gap,dy-gap,shade<.025?soft:c);
-        if(shade<1)opacity(1-shade,()=>rect(X,Y,dx-gap,dy-gap,soft));
+        const X=x+i*dx,Y=y+j*dy;
+        const v=q<0||padded&&data===D.increment?0:data[k][i];
+        const depth=.17+.83*clamp(Math.asinh(1.55*abs(v))/Math.asinh(1.55*4.6));
+        const fill=v===0?tone(sub,.13):shades[+(v<0)][ranks[k][i]][round(depth*255)];
+        const a=smooth(reveal*1.5-.29*i/9-.21*j/4);
+        rect(X,Y,dx-gap,dy-gap,a===0?soft:fill);
+        if(a>0&&a<1)opacity(1-a,()=>rect(X,Y,dx-gap,dy-gap,soft));
+        if(padded)ruleLine(X+2,Y+dy-gap-2,X+dx-gap-2,Y+2,sub);
       }
     }
   }
@@ -485,264 +486,134 @@
     }
     g.restore();
   }
-  function mapInputs(t,skip,k,moving){
-    const small=compact,q=floor(k/5)*5,blocks=startBlocks();
-    const [src,pred,prev]=blocks,voice=connectorGrid();
-    const travel=smooth((t-2.1)/1),received=t>=3.1&&q>0;
-    const movingBack=travel>0&&travel<1&&q===0;
-    const advance=mapStill?1:smooth((t-3.1)/.43);
-    const initial=mapStill||q>0?1:smooth((t-1.12)/.86);
-    opacity(1-smooth(moving/.4),()=>{
-      if(!skip)audioGrid(voice);
-      if(small){
-        title(69,21,'Source',ink,17);title(220,21,'Voice shift',blue,17);
-        title(371,21,'Prior residual',ink,16);
-        num(69,45,pad(q+1)+'–'+pad(min(q+5,count)),sub,14,'center');
-        num(371,45,q?pad(q-4)+'–'+pad(q):'zeros',sub,14,'center');
-      }else{
-        text(4,43,'Source expression',ink,16,'left',sans,610);
-        num(4,67,pad(q+1)+'–'+pad(min(q+5,count)),sub,15);
-        text(4,145,'Voice shift Δa',blue,18,'left',sans,610);
-        num(4,169,'1,024D · fixed',sub,14);
-        text(4,238,'Prior residual',ink,17,'left',sans,610);
-        num(4,262,q?pad(q-4)+'–'+pad(q):'zeros',sub,15);
-      }
-      if(q)matrix(1,q-5,prev);
-      else{
-        cellGrid(Array(50).fill(0),10,5,...prev,()=>tone(sub,.125),1.1);
-      }
-      const starts=small?[[69,126],[220,135],[371,126]]:[[300,50],[279,148],[300,245]];
-      const ends=small?[[148,186],[220,186],[292,186]]:[[423,89],[423,147],[423,205]];
-      for(let i=0;i<3;i++){
-        const strength=i===1?blue:i===0?sub:teal;
-        const p=(t-.11*abs(1-i))/.92;
-        bundles(starts[i],ends[i],small?96:i===1?92:53,small?56:43,11,strength,p);
-      }
-      // Schematic layer boundaries. The 11 slots represent the 5 frame
-      // tokens for each visual input plus the one audio token.
-      const L=small?185:426,pitch=small?15:44;
-      for(let i=0;i<4;i++){
-        const a=L+i*pitch,p=smooth((t-.69-i*.128)/.53);
-        for(let j=0;j<11;j++){
-          const u=j-5,at=(small?220:147)+u*(small?14.5:11.6);
-          const color=j===5?blue:j<5?sub:teal;
-          const fill=tone(color,.19+p*(.48+.22*cos(i*.6)));
-          if(small)rect(at-6,a,12,9,fill);
-          else rect(a,at-4.55,21,9.1,fill);
-          if(i!==3){
-            if(small)ruleLine(at,a+9,at,a+pitch,rule);
-            else ruleLine(a+21,at,a+pitch,at,tone(color,.34),1.2);
-          }
-        }
-      }
-      if(small){
-        title(48,207,'Connector',ink,15);num(48,230,'4 layers',sub,13,'center');
-        bundles([220,243],[220,327],153,131,16,blue,(t-1.18)/.72);
-        title(77,358,'Residual',blue,17);num(77,383,'5 × 10',sub,15,'center');
-      }else{
-        title(503,51,'Connector',ink,19);
-        num(503,247,'4 layers',sub,14,'center');
-        bundles([584,147],[714,147],114,110,21,blue,(t-1.09)/.79);
-        title(841,52,'Predicted residual',blue,18);
-        num(841,239,windowText(q),sub,15,'center');
-      }
-      if(q+5>=count)return;
-      const start=small?[300,374]:[841,251],end=small?[402,129]:[230,284];
-      g.save();g.lineWidth=1.5;g.strokeStyle=tone(blue,.52);
-      g.beginPath();g.moveTo(...start);
-      if(small){
-        g.arcTo(402,374,402,130,22);g.lineTo(...end);
-      }else{
-        g.arcTo(841,302,230,302,19);g.arcTo(230,302,230,284,16);g.lineTo(...end);
-      }
-      g.stroke();
-      ruleLine(end[0]-4,end[1]+6,...end,blue,1.5);
-      ruleLine(end[0]+4,end[1]+6,...end,blue,1.5);
-      g.restore();
-      opacity(1-sin(PI*travel)**2,()=>{
-        if(small){
-          text(390,287,'Next',blue,15,'right');
-          text(390,306,'block',blue,15,'right');
-        }else text(534,285,'Residual for the next block',blue,15,'center',sans,550);
-      });
-      if(movingBack){
-        // Carry a copy of the whole residual to the next call.
-        const c=small?[mix(225,371,clamp(travel*4)),mix(373,92,clamp((travel-.18)/.82))]:
-          [mix(841,230,travel),mix(146,244,travel)+sin(PI*travel)*84];
-        const w=mix(pred[2],prev[2],smooth(travel*3.7));
-        rect(c[0]-w/2-3,c[1]-w/4-3,w+6,w/2+6,paper);
-        matrix(1,0,[c[0]-w/2,c[1]-w/4,w,w/2]);
-      }
-      if(received&&advance<1)opacity(1-advance,()=>outline(prev[0]-3,prev[1]-3,prev[2]+5,prev[3]+5,blue));
-    });
-    const dest=sumBlocks();
-    matrix(0,q,pairBox(src,dest[0],moving));
-    const box=pairBox(pred,dest[1],moving);
-    if(q>0&&advance<1)matrix(1,q-5,box);
-    opacity(q?advance:1,()=>matrix(1,q,box,initial));
-    if(mapStill){
-      // Mark the inspected frame without making the block look like
-      // five separate connector calls.
-      for(const [x,y,w,h] of [src,pred])dot(x-6,y+(k%5+.5)*h/5,2.7,ink);
-    }
-  }
-  function mapSum(k,stageT,enter){
-    const blocks=sumBlocks(),q=floor(k/5)*5,r=k-q;
-    const labels=['Source','Residual','Edited'];
-    const add=smooth((stageT-.2)/.85),labelsIn=smooth((enter-.55)/.45);
-    const nums=mapBins.map(seq=>seq[k][channel]);
-    // One common colour scale for all three operands.
+
+  function connector(b,t,detail,still){
+    const small=compact,origin=small?185:393,pitch=small?24:60;
+    const layers=window.CMET_CONNECTOR;
+    const flow=still?1:((elapsed()-times[3])*.97)%1;
+    const starts=small?[[69,126],[220,135],[371,126]]:[[300,50],[279,148],[300,245]];
+    const ends=small?[[148,182],[220,182],[292,182]]:[[389,109],[389,147],[389,185]];
     for(let i=0;i<3;i++){
-      const box=blocks[i],[x,y,w,h]=box,c=x+w*.5,dx=w/10,dy=h/5;
-      if(i===2)opacity(labelsIn,()=>matrix(i,q,box,add));
-      else if(enter===1)matrix(i,q,box);
-      opacity(labelsIn,()=>{
-        if(compact){
-          title(c,y-10,labels[i],i===2?blue:ink,17);
-          num(338,y+58,decimal(nums[i]),i===2?blue:ink,24,'center');
-          if(i===0)num(338,27,'Coefficient '+pad(channel+1,2),sub,15,'center');
-          if(i===2)num(338,419,'Frame '+pad(k+1),sub,15,'center');
-          if(i<2)title(338,y+129,i?'=':'+',sub,27);
-        }else{
-          title(c,26,labels[i],i===2?blue:ink,19);
-          for(let j=0;j<10;j++)num(x+(j+.5)*dx,69,pad(j+1,2),channel===j?blue:sub,13,'center');
-          num(c,265,decimal(nums[i]),i===2?blue:ink,26,'center');
-          if(i<2){
-            title(c+175,155,i?'=':'+',ink,32);
-            title(c+175,263,i?'=':'+',sub,23);
-          }
-        }
-        if(!i)for(let j=0;j<5;j++){
-          const f=q+j;
-          num(x-4,y+(j+.5)*dy+4,f<count?String(f+1):'–',j===r?ink:sub,f+1>=100?11:13,'right');
-        }
-        const X=x+channel*dx,Y=y+r*dy;
-        const u=smooth((stageT-i*.3)/.42);
-        opacity(u,()=>{
-          outline(X-1,Y-1,dx+.5,dy+.5,paper,4);
-          outline(X-1,Y-1,dx+.5,dy+.5,ink,2.2);
-          const cx=X+dx/2,cy=Y+dy/2;
-          if(!compact)dot(cx,y-5,2.5,blue);
-          else dot(x+w+5,cy,2.5,blue);
-        });
-      });
+      const p=still?1:detail?(t-.02*abs(1-i))/.29:flow;
+      bundles(starts[i],ends[i],small?96:i===1?92:53,small?54:i===1?10:49,11,[sub,blue,teal][i],p);
     }
-    if(!compact)opacity(labelsIn,()=>{
-      num(500,306,'Frame '+pad(k+1)+'   /   Coefficient '+pad(channel+1,2),sub,15,'center');
-    });
-  }
-  // The detail chart and its ten small multiples share x = frame index.
-  // Every row has one vertical scale covering both the source and the edit.
-  const plotBounds=D.base[0].map((_,j)=>{
-    const a=[...D.base,...edited].map(row=>row[j]);
-    const low=min(...a),high=max(...a),span=high-low;
-    const tick=span>3?1:span>1.4?.5:.25;
-    return [floor((low-.02*span)/tick)*tick,ceil((high+.02*span)/tick)*tick,tick];
-  });
-  const plotLayout=()=>compact?{x:40,w:385,y:73,h:167,rail:289,dh:29,sw:219}
-    :{x:302,w:675,y:70,h:202,rail:15,dh:29.2,sw:226};
-  function mapTrace(k){
-    const {x,y,w,h,rail,sw,dh}=plotLayout();
-    const X=i=>x+w*i/(count-1);
-    const [lo,hi,stepY]=plotBounds[channel];
-    const Y=v=>y+h*(hi-v)/(hi-lo);
-    function curve(rows,j,tx,ty,c,width,hop=1){
-      g.strokeStyle=c;g.lineWidth=width;g.beginPath();
-      for(let i=0;i<count;i+=hop){
-        const v=ty(rows[i][j]);
-        if(i)g.lineTo(tx(i),v);else g.moveTo(tx(i),v);
+    // Display tokens in diagram order. In the checkpoint, the order is
+    // previous residual (0–4), voice (5), current source (6–10).
+    for(let i=0;i<4;i++){
+      const a=origin+i*pitch;
+      const load=still?1:detail?smooth((t-.20-i*.052)/.18):smooth(t/.66);
+      for(let j=0;j<11;j++){
+        const token=j<5?6+j:j===5?5:j-6;
+        const at=(small?220:147)+(j-5)*(small?14.5:11.6);
+        for(let r=0;r<4;r++){
+          const value=layers[b][i][token][r];
+          const prev=b?layers[b-1][i][token][r]:value;
+          const energy=mix(prev,value,load)/255;
+          const level=mix(.10,.22+.77*energy,detail?load:1);
+          const fill=layerShades[j<5?0:j===5?1:2][i][round(255*level)];
+          if(small)rect(at-6,a+r*4.6,12,3.75,fill);
+          else rect(a+r*10.7,at-4.95,9.55,9.9,fill);
+        }
+        if(i<3){
+          if(small)ruleLine(at,a+18,at,a+pitch,rule);
+          else ruleLine(a+42,at,a+pitch,at,rule,1.2);
+        }
       }
-      g.stroke();
+      if(!small)num(a+21,235,'L'+(i+1),sub,13,'center');
     }
-    g.save();g.lineJoin='round';g.lineCap='round';
-    for(let j=0;j<10;j++){
-      const p=compact?(j%2)*sw:0,v=rail+dh*(compact?floor(j/2):j);
-      const [low,high]=plotBounds[j],a=j===channel;
-      const tx=i=>p+40+(sw-51)*i/(count-1),ty=z=>v+dh-4-(z-low)*(dh-8)/(high-low);
-      if(a){
-        rect(p,v,sw-2,dh,tone(blue,.08));
-        rect(p,v,2.5,dh,blue);
-      }else ruleLine(p+4,v+dh,p+sw-6,v+dh,rule,.65);
-      num(p+9,v+dh/2+5,pad(j+1,2),a?blue:sub,14);
-      curve(D.base,j,tx,ty,tone(sub,a?.95:.52),1.12,2);
-      curve(edited,j,tx,ty,tone(blue,a?1:.67),a?1.8:1.2,2);
-      dot(tx(k),ty(edited[k][j]),a?3.1:1.9,a?blue:sub);
+    const exit=still?1:detail?(t-.39)/.23:(flow+.52)%1;
+    if(small){
+      title(56,222,'Connector',ink,16);
+      num(56,246,'4 layers',sub,14,'center');
+      bundles([220,278],[220,330],153,131,15,blue,exit);
+    }else{
+      title(504,51,'Connector',ink,19);
+      bundles([619,147],[714,147],114,110,17,blue,exit);
     }
-    if(!compact)ruleLine(246,17,246,304,rule,1.2);
-    const vals=[D.base[k][channel],D.increment[k][channel],edited[k][channel]];
-    const head=compact?21:25;
-    const labels=['Source','Residual','Edited'];
-    if(!compact){
-      text(270,head+11,'Coefficient '+pad(channel+1,2),ink,18,'left',sans,620);
+  }
+function feedback(q,progress,detail,still){
+    const small=compact;
+    const start=small?[300,374]:[841,214],end=small?[402,129]:[230,284];
+    const pass=progress>0&&progress<1;
+    g.save();g.lineWidth=1.5;g.strokeStyle=tone(blue,.51);
+    g.beginPath();g.moveTo(...start);
+    if(small){
+      g.arcTo(402,374,402,130,22);g.lineTo(...end);
+    }else{
+      g.arcTo(841,302,230,302,19);g.arcTo(230,302,230,284,16);g.lineTo(...end);
     }
-    const centres=compact?[72,221,370]:[534,718,900];
-    centres.forEach((cx,i)=>{
-      const c=i===2?blue:i===0?sub:vals[1]>=0?blue:orange;
-      if(i!==1)ruleLine(cx-45,head-5,cx-28,head-5,c,2.9);
-      text(cx+(i===1?0:10),head,labels[i],i===1?sub:c,15,'center',sans,560);
-      num(cx,head+24,decimal(vals[i]),i===1?c:ink,18,'center');
-      if(i<2)title((centres[i]+centres[i+1])/2,head+17,i?'=':'+',sub,20);
-    });
-    const jump=(hi-lo)/stepY>5?2*stepY:stepY;
-    for(let v=lo;v<=hi+.001;v+=jump){
-      ruleLine(x,Y(v),x+w,Y(v),v===0?sub:rule,.92);
-      num(x-9,Y(v)+4,String(v),sub,13,'right');
-    }
-    const idx=compact?[0,55,111,167,223]:[0,39,79,119,159,199,223];
-    idx.forEach((i,j)=>{
-      num(X(i),y+h+24,String(i+1),sub,14,j===0?'left':i===count-1?'right':'center');
-    });
-    // The moving playhead reveals signed differences. Keep both raw
-    // series visible ahead of the playhead as a quiet preview.
-    const current=X(k),end=mapStill?x+w:current;
-    opacity(.24,()=>{
-      curve(D.base,channel,X,Y,sub,1.45);
-      curve(edited,channel,X,Y,blue,1.75);
-    });
-    g.save();
-    g.beginPath();g.rect(x-1,y-3,end-x+2,h+6);g.clip();
-    for(let j=1;j<count;j++){
-      const a=D.increment[j][channel],xs=X(j-1),xe=X(j);
-      g.fillStyle=tone(a>=0?blue:orange,.145);g.beginPath();
-      g.moveTo(xs,Y(D.base[j-1][channel]));
-      g.lineTo(xe+.35,Y(D.base[j][channel]));
-      g.lineTo(xe+.35,Y(edited[j][channel]));
-      g.lineTo(xs,Y(edited[j-1][channel]));g.closePath();g.fill();
-    }
-    curve(D.base,channel,X,Y,sub,1.8);
-    curve(edited,channel,X,Y,blue,2.5);
-    g.restore();
-    const q=floor(k/5)*5;
-    opacity(.07,()=>rect(X(q),y,X(min(count-1,q+5))-X(q),h,ink));
-    ruleLine(current,y,current,y+h,sub,1);
-    for(const [v,c] of [[vals[0],sub],[vals[2],blue]]){
-      dot(current,Y(v),5.1,paper);dot(current,Y(v),3.8,c);
-    }
-    if(channel===5&&signChange>0&&k>=signChange){
-      const cx=X(signChange),cy=Y(edited[signChange][5]);
-      const ty=compact?y+20:y+25;
-      ruleLine(cx,ty+9,cx,cy-7,sub,1);
-      dot(cx,cy,4,ink);dot(cx,cy,2.3,paper);
-      const label='Sign change · '+(signChange+1);
-      rect(cx-72,ty-15,144,21,paper);
-      text(cx,ty,label,ink,14,'center',sans,600);
+    g.stroke();
+    // Once individual blocks go by too fast to follow, leave the matrices
+    // in place and show a steady current along the same return path.
+    if(!detail&&!still){
+      g.setLineDash([26,small?102:178]);g.lineDashOffset=-elapsed()*166;
+      g.strokeStyle=blue;g.lineWidth=2.3;g.stroke();
     }
     g.restore();
+    ruleLine(end[0]-4,end[1]+6,...end,blue,1.5);
+    ruleLine(end[0]+4,end[1]+6,...end,blue,1.5);
+    opacity(1-smooth(progress*6),()=>{
+      if(small){
+        text(390,287,'Next',blue,15,'right');
+        text(390,306,'block',blue,15,'right');
+      }else text(534,285,'Residual for the next block',blue,15,'center',sans,550);
+    });
+    if(!pass)return;
+    const [,pred,prev]=startBlocks();
+    const p=progress,leave=smooth(p/.29),arrive=smooth((p-.77)/.23);
+    const cx=small?mix(225,387,leave)-16*arrive:mix(841,230,smooth((p-.10)/.80));
+    const cy=small?mix(372.5,91.5,smooth((p-.18)/.80)):
+      mix(146,284,leave)-39.5*arrive;
+    const w=mix(mix(pred[2],small?66:88,leave),prev[2],arrive);
+    rect(cx-w/2-3,cy-w/4-3,w+6,w/2+6,paper);
+    matrix(D.increment,q,[cx-w/2,cy-w/4,w,w/2]);
   }
   function mapWindow(skip=false){
-    const k=mapFrame(),v=mapView(),t=mapTime();
-    updateMapCopy(v);
-    if(v===0){mapInputs(mapStill?addAt:t,skip,k,0);return}
-    if(v===1){
-      const enter=mapStill?1:smooth((t-addAt)/.83);
-      if(enter<1)mapInputs(t,false,k,enter);
-      mapSum(k,mapStill?2:t-addAt-.6,enter);
-      return;
+    const [b,t]=mapPosition(),q=b*blockSize;
+    const still=mapInspect!==null||phase>=1,small=compact,detail=b<3;
+    const [src,pred,prev]=startBlocks(),lastBlock=b===blocks-1;
+    const progress=still||!detail?0:smooth((t-.63)/.37);
+    const prior=progress>.91?spanText(q):q?spanText(q-blockSize):'zeros';
+    const label='Inputs · Block '+pad(b+1,2)+' / '+blocks;
+    if($('key').textContent!==label)$('key').textContent=label;
+    if(!skip)audioGrid(connectorGrid());
+    if(small){
+      title(69,21,'Source',ink,17);title(220,21,'Voice shift',blue,17);
+      title(371,21,'Prior residual',ink,16);
+      num(69,45,spanText(q),sub,14,'center');
+      num(371,45,prior,sub,14,'center');
+      title(77,358,'Residual',blue,17);
+      num(77,383,spanText(q),sub,14,'center');
+    }else{
+      text(4,43,'Source expression',ink,16,'left',sans,610);
+      num(4,67,spanText(q),sub,15);
+      text(4,145,'Voice shift Δa',blue,18,'left',sans,610);
+      num(4,169,'1,024D · fixed',sub,14);
+      text(4,238,'Prior residual',ink,17,'left',sans,610);
+      num(4,262,prior,sub,15);
+      title(841,38,'Predicted residual',blue,18);
+      num(841,65,'Frames '+spanText(q),sub,15,'center');
     }
-    const enter=mapStill?1:smooth((t-traceAt)/.66);
-    opacity(1-smooth(enter/.54),()=>{g.translate(-42*enter,0);mapSum(9,2,1)});
-    opacity(smooth((enter-.31)/.69),()=>{g.translate(35*(1-enter),0);mapTrace(k)});
+    connector(b,t,detail,still);
+    function update(data,index,box,duration){
+      const a=still?1:smooth(t/duration);
+      if(a<1)matrix(data,index-blockSize,box);
+      opacity(a,()=>matrix(data,index,box));
+    }
+    if(b)update(D.base,q,src,detail ? .14 : .48);
+    else matrix(D.base,q,src);
+    if(b<=3)matrix(D.increment,q-blockSize,prev);
+    else update(D.increment,q-blockSize,prev,.48);
+    if(detail)matrix(D.increment,q,pred,still?1:clamp((t-.39)/.21));
+    else update(D.increment,q,pred,.54);
+    if(!lastBlock)feedback(q,progress,detail,still);
+    if(mapInspect!==null){
+      for(const [x,y,,h] of [src,pred]){
+        dot(x-6,y+((mapInspect%blockSize)+.5)*h/blockSize,2.8,ink);
+      }
+    }
   }
+
   const traceRange=()=>compact?[15,424]:[162,710];
   const trackBoxes=()=>compact?[[35,56],[126,90],[253,42]]:[[15,66],[95,97],[206,46]];
   function raster(rows){
@@ -880,16 +751,9 @@
   function updateUI(){
     root.dataset.stage=step+1;
     const entry=steps[step];
-    lastView=-1;
-    mapNav.hidden=step!==2;
-    $('key').hidden=step===2;
-    if(step===2)updateMapCopy(mapView());
-    else{
-      delete root.dataset.view;
-      caption.innerHTML=captions[step];
-      $('key').textContent=entry[1];$('explain').innerHTML=entry[2];
-      cv.setAttribute('aria-label',entry[0]+'. '+entry[1]+'. '+$('explain').textContent);
-    }
+    caption.innerHTML=captions[step];
+    $('key').textContent=entry[1];$('explain').innerHTML=entry[2];
+    cv.setAttribute('aria-label',entry[0]+'. '+entry[1]+'. '+$('explain').textContent);
     cv.dataset.mode=step===1?'sample':'seek';
     bar.min='1';bar.max=step===1?1024:count;
     bar.setAttribute('aria-label',step===1?'Select a voice feature dimension':'Select a video frame');
@@ -911,15 +775,14 @@
       const src=document.createElement('canvas');
       src.width=cv.width;src.height=cv.height;
       g.clearRect(0,0,W,H);
-      const morph=step<3&&target<3&&(step!==2||mapView()===0);
+      const morph=step<3&&target<3;
       scenes[step](morph);
       src.getContext('2d').drawImage(cv,0,0);
       transition={src,from:step,to:target,time:0,morph};
     }else transition=null;
     step=target;tour=continuous;playing=run;
-    mapStill=null;channel=5;
-    phase=run?0:.43;
-    if(step===2&&!run)mapStill={view:0,k:0};
+    mapInspect=step===2&&!run?0:null;
+    phase=run||step===2?0:.43;
     updateUI();draw();schedule();
   }
   function tick(now){
@@ -951,9 +814,9 @@
     stopAudio();transition=null;tour=false;playing=false;updateUI();schedule();
   }
   function inspect(i){
-    if(step===2){holdMap(mapView(),i);return}
     if(playing||transition)freeze();
-    phase=i/(+bar.max-1);
+    if(step===2)seekMap(i);
+    else phase=i/(+bar.max-1);
     if(step===1){focus=i;phase=(i/1024)}
     draw();
   }
@@ -961,33 +824,7 @@
   bar.onpointerup=()=>{if(document.body.classList.contains('presenting'))bar.blur()};
   function locate(e){
     const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
-    if(step===2){
-      const view=mapView(),k=mapFrame();
-      if(view===1){
-        for(const [a,b,w,h] of sumBlocks()){
-          if(x>=a&&y>=b&&x<a+w&&y<b+h){
-            const frame=k-k%5+floor((y-b)*5/h);
-            if(frame<count){
-              channel=floor((x-a)*10/w);
-              holdMap(1,frame);
-            }
-            break;
-          }
-        }
-      }else if(view===2){
-        const {x:left,w,rail,sw,dh}=plotLayout();
-        if(y>=rail&&(compact||x<sw)){
-          const j=floor((y-rail)/dh)*(compact?2:1)+(compact&&x>=sw?1:0);
-          if(j<10){channel=j;holdMap(2,k)}
-        }else if(x>=left-8)holdMap(2,round(clamp((x-left)/w)*(count-1)));
-      }else{
-        const [a,b,w,h]=startBlocks()[1];
-        if(x>=a&&y>=b&&x<a+w&&y<b+h){
-          channel=floor((x-a)*10/w);
-          holdMap(1,min(count-1,k-k%5+floor((y-b)*5/h)));
-        }
-      }
-    }else if(step===1){
+    if(step===1){
       for(const [a,b,w] of grids()){
         if(x>=a&&y>=b&&x<a+w&&y<b+w){
           inspect(floor((x-a)/w*32)+floor((y-b)/w*32)*32);
@@ -1011,15 +848,8 @@
       const chain=tour;
       freeze();tour=chain;
     }else{
-      if(step===2&&mapStill){
-        const {view,k}=mapStill;
-        // Resume on the selected frame in the trace, or replay the
-        // selected explanation when examining a five-frame block.
-        const at=k===count-1?0:k>=10||view===2?
-          runAt+(finishAt-runAt)*clamp((k-10)/(count-10)):
-          view===1?addAt:0;
-        phase=at/steps[2][3];mapStill=null;
-      }else if(phase>=1)phase=0;
+      mapInspect=null;
+      if(phase>=1)phase=0;
       if(step===1&&focus!==null)phase=0;
       focus=null;probe=null;playing=true;updateUI();schedule();
     }
