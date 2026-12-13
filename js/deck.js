@@ -19,7 +19,11 @@
     const t=$('#toast');t.textContent=message;t.style.display='block';clearTimeout(noticeTimer);
     noticeTimer=setTimeout(()=>t.style.display='none',3000);
   }
-  function pauseAll(except){all('audio,video').forEach(el=>{if(el!==except&&!el.paused)el.pause()})}
+  function pauseAll(except){
+    // The three mascot demos form one player with at most one audible track.
+    const group=except?.closest('.cast-grid');
+    all('audio,video').forEach(el=>{if(el!==except&&!group?.contains(el)&&!el.paused)el.pause()});
+  }
   function play(media){
     pauseAll(media);
     if(media.ended)media.currentTime=0;
@@ -72,11 +76,11 @@
     setIcon(next,index===8?'replay':'next');
     document.dispatchEvent(new CustomEvent('scenechange',{detail:{index,fit}}));
   }
-  function go(n,update=true,fit=false){
+  function go(n,update=true,fit=false,cast=false){
     if(n<0||n>=scenes.length)return;
     if(panel.open)panel.close();
     pauseAll();
-    let target=scenes[n];
+    let target=n===7&&cast?$('#fig-mascots'):scenes[n];
     if(update){
       const url=new URL(location.href);
       if(fit&&!presenting){
@@ -100,6 +104,7 @@
     }
     if(n===7&&index!==7)pair.currentTime=0;
     activate(n,true,fit);
+    if(n===7)gallery.show(target.id==='fig-mascots');
     if(presenting||n===0)scrollTo(0,0);
     else target.scrollIntoView({block:'start'});
     if(presenting&&!reduced.matches)scenes[n].animate([{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
@@ -125,12 +130,13 @@
   $('.brand').onclick=e=>{e.preventDefault();go(0)};
   $('#present').onclick=()=>{
     const fit=presenting?index===2&&$('#pipeline-viz').dataset.fit==='true':readingFit();
+    const cast=index===7&&(presenting?gallery.active():gallery.centered()||location.hash==='#fig-mascots');
     presenting=body.classList.toggle('presenting');
     const button=$('#present');
     button.setAttribute('aria-pressed',presenting);
     setIcon(button,presenting?'book':'play');
     title(button,presenting?'Read article':'Present');
-    go(index,true,fit);
+    go(index,true,fit,cast);
   };
   $('#theme').onclick=()=>{
     const html=document.documentElement,dark=html.dataset.theme!=='dark';
@@ -142,7 +148,7 @@
   $('.step-title').onclick=()=>$('#overview').click();
   $('#overview').onclick=()=>{
     modal('Presentation outline',scenes.map((s,i)=>'<button class="jump '+(i===index?'current':'')+'" data-jump="'+i+'">0'+i+' '+s.dataset.name+'<span>'+s.dataset.time+'</span></button>').join('')+
-    '<p>← → Navigate &nbsp; · &nbsp; 0–8 Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=19" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
+    '<p>← → Navigate &nbsp; · &nbsp; 0–8 Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=22" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
     all('[data-jump]').forEach(b=>b.onclick=()=>go(+b.dataset.jump));
   };
   $('.pm-inputs')?.addEventListener('click',()=>{
@@ -238,6 +244,7 @@
   // The paired demo is encoded as one synchronized video. No looping.
   const pair=$('#pair'),overlay=$('.overlay'),scrub=$('.timeline input'),pairControl=$('.timeline .toggle');
   [pair,overlay,pairControl].forEach(el=>el.onclick=()=>toggle(pair));
+  const gallery=window.mountMascots({pair,modal,notify});
   function pairUI(){
     overlay.hidden=!pair.paused;
     setIcon(overlay,pair.ended?'replay':'play');
@@ -246,6 +253,9 @@
     $('.timeline output').textContent='0:0'+Math.round(pair.currentTime)+' / 0:09';
   }
   ['play','pause','timeupdate','ended'].forEach(ev=>pair.addEventListener(ev,pairUI));
+  pair.addEventListener('ended',()=>{
+    if(presenting&&index===7&&!gallery.active())$('#prompt').textContent='Space to play all three mascots';
+  });
   scrub.oninput=()=>{if(pair.duration)pair.currentTime=pair.duration*(+scrub.value)/1000};
 
   const clips=['charisma_happy','sarcastic'],choice=all('[data-clip]'),video=$('#final-clip'),reveal=$('#reveal');
@@ -288,7 +298,11 @@ $('#again').onclick=resetFinal;
       case 4: $('#rhythm-toggle').click();break;
       case 5: {const g=$('#geometry-viz');g.setStage(+g.dataset.stage%3+1);break}
       case 6: {const a=all('#result-modes button');a[(a.findIndex(b=>b.getAttribute('aria-pressed')==='true')+1)%3].click();break}
-      case 7: toggle(pair);break;
+      case 7:
+        if(presenting?gallery.active():gallery.centered())gallery.toggle();
+        else if(presenting&&pair.ended)gallery.open();
+        else toggle(pair);
+        break;
       case 8: if(ab===-1)listen(0);else if(!video.ended)toggle(video);else if(ab===0)listen(1);else if(!reveal.hidden)reveal.click();else listen(0);break;
     }
   }

@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/geometry.css?v=10">
 <link rel="stylesheet" href="css/results.css?v=8">
 <link rel="stylesheet" href="css/methods.css?v=20">
+<link rel="stylesheet" href="css/mascots.css?v=22">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -34,7 +35,7 @@
 <a href="#fig-act0-exam" class="brand" aria-label="C-MET++ home">C-MET<span>++</span></a>
 <nav class="tools" aria-label="Site controls">
 <a href="https://github.com/smallyang688/C-MET-PlusPlus" rel="noopener" target="_blank" class="offsite">Code <svg class="ic"><use href="#i-ext"/></svg></a>
-<a href="appendix.html?v=19" rel="noopener" target="_blank" class="offsite">Appendix <svg class="ic"><use href="#i-ext"/></svg></a>
+<a href="appendix.html?v=22" rel="noopener" target="_blank" class="offsite">Appendix <svg class="ic"><use href="#i-ext"/></svg></a>
 <button id="theme" title="Toggle light and dark mode" aria-label="Toggle light and dark mode" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 3.2a8.8 8.8 0 0 0 0 17.6Z" fill="currentColor"/></svg></button>
 <button id="fullscreen" aria-label="Full screen" title="Full screen · F"><svg class="ic"><use href="#i-expand"/></svg></button>
 <button id="overview" aria-label="Contents" title="Contents · M"><svg class="ic"><use href="#i-menu"/></svg></button>
@@ -204,7 +205,7 @@
   </div>
   <figcaption><b>Fig. 2a</b>We fitted these weights to the recordings. The connector receives the full 1,024-dimensional shift. Both scores use the original sarcasm shift as the reference.</figcaption>
 </figure>
-<p>We gave the original connector the mean sarcasm shift and the fitted shift in separate runs. Across the same 40 neutral face windows, the average cosine between the predicted expression changes was <strong>0.965</strong>, up from 0.922 with happiness alone. This gives one explanation for transfer. A viewer study would still be needed to tell how often people see sarcasm. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/sarcasm_fit.json">Model comparison</a> · <a href="appendix.html?v=19#fig-zeroshot-anatomy">Unconstrained projection</a></p>
+<p>We gave the original connector the mean sarcasm shift and the fitted shift in separate runs. Across the same 40 neutral face windows, the average cosine between the predicted expression changes was <strong>0.965</strong>, up from 0.922 with happiness alone. This gives one explanation for transfer. A viewer study would still be needed to tell how often people see sarcasm. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/sarcasm_fit.json">Model comparison</a> · <a href="appendix.html?v=22#fig-zeroshot-anatomy">Unconstrained projection</a></p>
 <p><strong>Zero-shot</strong> describes what the original connector saw during training. It still needs a voice to demonstrate the new tone. The <a href="https://arxiv.org/html/2604.07786v1#S5a" target="_blank" rel="noopener">authors report</a> that stable results take at least three pairs of recordings. The original inference code averages ten pairs. We caught that “Oh” just once. How can we recover a reliable direction from a single pair?</p>
 </section>
 
@@ -302,10 +303,11 @@
 <p>With ten references each, C-MET++ reached 54.01% overall. Yet accuracy for fear fell from 34.65% to 19.76%. And none of our five classes can tell us whether “You’re so right!” sounds teasing. Let’s go back to Doubao.</p>
 </section>
 
-<section class="scene" id="fig-doubao-payoff" data-name="Back to Doubao" data-time="07:45">
-<h2>Remember Doubao’s chin?</h2>
+<section class="scene" id="fig-doubao-payoff" data-name="Beyond human faces" data-time="07:45">
+<div class="cast-nav seg" role="group" aria-label="Character examples"><button aria-pressed="true">Doubao</button><button aria-pressed="false">Mascots</button></div>
+<h2 id="doubao-heading">Remember Doubao’s chin?</h2>
 <p>Doubao’s face has very different proportions from a human face. We first animate a human stand-in, then use LivePortrait to transfer the motion to Doubao. Play the clips together and compare her eyes, eyebrows and the corners of her mouth.</p>
-<figure>
+<figure id="doubao-comparison">
 <div class="viz payoff">
 <div class="compare-player">
 <video id="pair" preload="metadata" playsinline poster="assets/video/compare_justin1shot_doubao_sidebyside_poster.jpg" src="assets/video/compare_justin1shot_doubao_sidebyside.mp4"></video>
@@ -316,6 +318,28 @@
 </div>
 <figcaption><b>Fig. 7</b>Both clips use the same soundtrack. They use different renderers, so the comparison reflects the complete systems. Both videos are pre-rendered.</figcaption>
 </figure>
+
+<div id="fig-mascots">
+<h2>What can a human face lend an egg?</h2>
+<p class="cast-intro">Doubao has a human-like face. Naidan has no nose, neck or ears. LivePortrait could find neither Naidan’s face nor Naiwa’s. What could we carry over if the facial landmarks disappeared?</p>
+<figure>
+  <div class="cast-viz">
+    <div class="cast-key"><span class="cast-speech">65% speech rhythm</span><span class="cast-edit">35% C-MET++ edit strength</span><span class="cast-total">Combined motion signal</span></div>
+    <div class="cast-grid"></div>
+    <div class="cast-controls">
+      <button class="cast-play pill solid" type="button"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Play all</span></button>
+      <input type="range" min="0" max="262" step="1" value="0" aria-label="Seek through the three clips">
+      <output>0:00 / 0:10</output>
+    </div>
+  </div>
+  <figcaption><b>Fig. 7a</b>We reuse the strength of the human facial edit over time. Hand-built rules give each character its smile, frown or tears. Each clip has its own dialogue and emotion preset.</figcaption>
+</figure>
+<div class="cast-notes">
+<p><strong>What comes from C-MET++?</strong> The fine-tuned connector and motion controls predict a ten-dimensional change on a human face. For each frame, we keep just its length. We normalize this curve within the clip and combine it with the rhythm of the character’s dialogue. The two shaded areas show their contributions to the motion signal.</p>
+<p><strong>Who decides that the egg should cry?</strong> We do. A preset selects sadness, and a hand-built rig places the tears, eyes and mouth. The shared signal controls details such as body bounce and mouth curvature. Speech also controls mouth opening. The model has not learned the anatomy of an unfamiliar character.</p>
+<p>These three demos use mean MEAD emotion shifts. They do not test one-shot ESP or zero-shot transfer. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/render_canonical_driving.py">Human motion</a> · <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/mascot_rig_engine.py">Character rules</a> · <a href="appendix.html?v=22#fig-topology">All six comparisons</a></p>
+</div>
+</div>
 </section>
 
 <section class="scene" id="fig-slerp-bar" data-name="Full marks" data-time="08:40">
@@ -336,7 +360,7 @@
 </section>
 <footer class="endnotes">
 <h3>Resources and credits</h3>
-<p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=19">More experiments and character gallery ↗</a></p>
+<p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=22">More experiments and character gallery ↗</a></p>
 <p>Built on <a href="https://github.com/ChanHyeok-Choi/C-MET">C-MET</a>. The interactive article draws inspiration from <a href="https://wang-yinxi.github.io/genai/">How Many Bits Does Each Layer Need?</a></p>
 <p>This class project uses synthetic speech, scripted dialogue and edited video. The lines were written for this demonstration and do not represent the speakers’ actual statements or views.</p>
 </footer>
@@ -369,7 +393,7 @@
       <p>The pretrained encoder places utterances in a common 1,024-dimensional space. A new tone can have a similar direction to a blend of familiar ones. In Subtract, <strong>Voice shift</strong> uses the one-shot demo. <strong>Sarcasm fit</strong> tests this idea separately with 25 Gemini clips.</p>
       <p>We subtracted the mean of 160 neutral MEAD clips from the mean sarcasm embedding and from each of the seven basic emotion means. We minimized the squared distance between the sarcasm shift and a weighted sum of those seven shifts, with nonnegative weights adding to one.</p>
       <p>Happy 44.36%, contempt 30.92%, surprise 12.77%, disgust 6.75%, sadness 5.20%, anger 0%, fear 0%. The percentages depend on the recordings and fit constraints. They describe a reconstruction. The encoder supplies embeddings and the original connector takes the full shift.</p>
-      <p>Speech cosine compares each candidate with the mean sarcasm shift. The fit gives 0.960 and happy alone gives 0.920. The <a href="appendix.html?v=19#fig-zeroshot-anatomy">unconstrained projection</a> allows negative coefficients and gives 0.9642.</p>
+      <p>Speech cosine compares each candidate with the mean sarcasm shift. The fit gives 0.960 and happy alone gives 0.920. The <a href="appendix.html?v=22#fig-zeroshot-anatomy">unconstrained projection</a> allows negative coefficients and gives 0.9642.</p>
       <p>For each input, we ran the original connector on the same 40 neutral five-frame windows from seven CREMA-D speakers with zero history. We flattened each 5 × 10 prediction, compared it with the prediction from the mean sarcasm input and averaged the 40 cosines. The fit scored 0.965 versus 0.922 for happy alone, coming closer in 35 windows. This measures agreement between predictions. It does not measure human recognition.</p>
       <p><a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/fit_sarcasm.py" target="_blank" rel="noopener">Reproduction code ↗</a> · <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/sarcasm_fit.json" target="_blank" rel="noopener">Results ↗</a></p>
     </details>
@@ -446,6 +470,8 @@
 <script src="js/experiments.js?v=8"></script>
 <script src="js/method-data.js?v=20"></script>
 <script src="js/methods.js?v=21"></script>
-<script src="js/deck.js?v=20"></script>
+<script src="js/mascot-data.js?v=22"></script>
+<script src="js/mascots.js?v=22"></script>
+<script src="js/deck.js?v=22"></script>
 </body>
 </html>

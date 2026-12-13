@@ -1,0 +1,101 @@
+/* Figure 7a. Three different dialogues, with one shared playback control. */
+.cast-nav {display:none}
+#fig-mascots {--cast-teal:#258f87;margin-top:68px;clear:both}
+html[data-theme=dark] #fig-mascots {--cast-teal:#3bada0}
+.cast-intro,.cast-notes p {font:400 19px/1.7 var(--serif);max-width:var(--measure);text-wrap:pretty}
+.cast-notes p+p {margin-top:20px}
+.cast-viz {container-type:inline-size}
+.cast-key,.cast-controls,.cast-label,.cast-play,.cast-key span {display:flex;align-items:center}
+.cast-key {justify-content:center;gap:3.5cqw;font-size:clamp(12px,1.52cqw,16px);margin-bottom:2.4cqw}
+.cast-key span {gap:.55em}
+.cast-key span::before {content:"";width:.82em;height:.82em;border-radius:2px;background:var(--cast-teal)}
+.cast-key .cast-edit::before {background:var(--violet)}
+.cast-key .cast-total::before {background:var(--ink);height:2px;width:1.25em}
+.cast-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqw}
+.cast-label {justify-content:space-between;margin-bottom:8px}
+.cast-label strong {font:620 clamp(17px,2.1cqw,24px)/1.25 var(--serif)}
+.cast-label span {font-size:clamp(12px,1.5cqw,16px);color:var(--sub)}
+.cast-frame {position:relative}
+.cast-frame video {display:block;aspect-ratio:1;object-fit:contain;border-radius:6px}
+.cast-audio {width:33px;height:33px;border-radius:50%;display:grid;place-items:center;position:absolute;bottom:10px;right:10px;color:white;background:#101520a8}
+.cast-audio[aria-pressed=true],.cast-audio:hover {background:var(--blue)}
+.cast-audio[aria-pressed=true] .mute,.cast-audio[aria-pressed=false] .sound {display:none}
+.cast-item canvas {display:block;width:100%;height:clamp(40px,6cqw,69px);margin:10px 0 4px}
+.cast-compare {font-size:clamp(12px,1.43cqw,15px);color:var(--blue)}
+.cast-compare:hover {text-decoration:underline;text-underline-offset:3px}
+.cast-controls {gap:17px;margin:2.35cqw 0 0}
+.cast-controls input {flex:1;width:0;cursor:pointer;accent-color:var(--blue)}
+.cast-controls output {font:400 13px/1 var(--mono);color:var(--sub)}
+.cast-play {min-width:107px}
+.cast-dialog {width:min(96vw,900px)}
+.cast-dialog video {max-height:59svh;background:#111}
+.presenting .cast-nav {display:inline-flex;float:right;margin:3px 0 0 10px}
+.presenting #fig-mascots {margin:0;clear:none}
+.presenting #fig-doubao-payoff[data-cast=on] :is(#doubao-heading,#doubao-comparison),
+.presenting #fig-doubao-payoff:not([data-cast=on]) #fig-mascots,
+.presenting :is(.cast-intro,.cast-notes) {display:none}
+.presenting #fig-mascots figure {clear:both}
+.presenting #fig-mascots .cast-viz {width:min(100%,max(680px,calc(220svh - 711px)),1080px);margin:auto}
+.presenting #fig-mascots figcaption {width:min(100%,max(680px,calc(220svh - 711px)),1080px);margin:15px auto 0;line-height:1.55}
+@container(max-width:730px){
+ .cast-key {gap:2cqw;font-size:12px;flex-wrap:wrap}
+ .cast-key span {gap:.38em}
+ .cast-grid {gap:2.1cqw}
+ .cast-audio {right:6px;bottom:6px;width:28px;height:28px}
+ .cast-audio .ic {width:16px;height:16px}
+ .cast-controls {gap:10px}
+ .cast-play {min-width:88px;padding:7px 11px;font-size:12px}
+ .cast-controls output {font-size:11px}
+}
+@container(max-width:530px){
+ .cast-key {display:grid;grid-template-columns:1fr;gap:3px;margin-bottom:13px;margin-top:12px}
+ .cast-label {display:block;line-height:1.25}
+ .cast-label strong {display:block;font-size:16px}
+ .cast-label span {font-size:12px}
+ .cast-audio {right:3px;bottom:3px;width:24px;height:24px}
+ .cast-audio .ic {width:14px;height:14px}
+ .cast-compare span {display:none}
+ .cast-controls {margin-top:15px}
+}
+@media(max-width:960px){
+ .presenting .cast-nav {margin-top:0}
+ .cast-nav button {font-size:12px;padding:5px 11px}
+ .presenting #fig-doubao-payoff h2 {font-size:clamp(22px,3.2vw,31px)}
+ .cast-intro,.cast-notes p {font-size:17px}
+}
+@media(max-width:690px){
+ .presenting .cast-nav {float:none;margin:0 0 14px}
+ .presenting #fig-mascots figcaption {font-size:12px}
+ .presenting .payoff {width:100%}
+}
+@media(min-width:690px) and (max-height:699px){
+ .presenting #fig-mascots h2 {font-size:23px;margin:0 0 8px}
+ .presenting #fig-mascots .cast-viz {width:min(100%,max(520px,calc(228svh - 760px)))}
+ .presenting #fig-mascots .cast-key {margin:4px 0}
+ .presenting #fig-mascots .cast-item canvas {height:31px;margin:4px 0}
+ .presenting #fig-mascots .cast-controls {margin-top:5px}
+ .presenting #fig-mascots figcaption {font-size:12px;margin-top:6px}
+}
+@media(min-width:690px) and (max-height:525px){
+ .presenting #deck:has(#fig-doubao-payoff.live) {padding:4px 0}
+ .presenting #fig-mascots .cast-item {display:grid;grid-template-columns:1fr 1fr;gap:4px;align-items:center}
+ .presenting #fig-mascots .cast-label {grid-column:1/-1;margin:0}
+ .presenting #fig-mascots .cast-frame {grid-row:2/4}
+ .presenting #fig-mascots .cast-compare span {display:none}
+ .presenting #fig-mascots .cast-viz,.presenting #fig-mascots figcaption {width:min(100%,710px)}
+ .presenting #fig-mascots figcaption {font-size:11px;line-height:1.3}
+ .presenting #fig-mascots .cast-controls {margin-top:2px}
+}
+@media(min-width:691px) and (min-height:526px) and (max-height:865px){
+ .presenting #deck:has(#fig-doubao-payoff.live[data-cast=on]) {padding-block:6px}
+ .presenting #fig-mascots h2 {margin-bottom:11px;font-size:clamp(25px,4.5vh,35px);line-height:1.2}
+ .presenting #fig-mascots .cast-key {margin-bottom:10px}
+ .presenting #fig-mascots .cast-controls {margin-top:11px}
+ .presenting #fig-mascots figcaption {margin-top:10px;line-height:1.4;font-size:13px}
+ .presenting #fig-mascots .cast-viz,.presenting #fig-mascots figcaption {width:min(100%,max(526px,calc(210svh - 678px)),1060px)}
+ .presenting #fig-mascots .cast-item canvas {height:clamp(32px,5.8svh,52px);margin-block:7px 2px}
+}
+@media(min-width:691px) and (max-height:525px){
+ .presenting #deck:has(#fig-doubao-payoff.live[data-cast=on]) {padding:1px 0}
+ .presenting #fig-mascots figcaption {margin-top:3px}
+}
