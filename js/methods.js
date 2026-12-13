@@ -602,24 +602,25 @@ function mount({id,index,chapters,next,draw}){
 }
 scripts.forEach(mount);
 window.methodAction=index=>panels.get(index)?.advance()||false;
-let last=-1,wasPresenting=false;
-const initialAnchor=location.hash;
+let last=-1;
+// Entering the deck rewrites the hash to its section. Read the initial
+// figure link once, then honor in-page hash changes on subsequent jumps.
+let opening=new URLSearchParams(location.search).get('present')==='1'?location.hash:'';
 document.addEventListener('scenechange',e=>{
   const i=e.detail.index,cur=panels.get(i);
   if(presenting()){
+    const hash=opening||location.hash;
+    opening='';
     if(last!==i)panels.get(last)?.stop();
     if(cur){
       let view=cur.reset;
-      if(last===i&&!wasPresenting){
-        const hash=initialAnchor;
-        if(hash==='#'+cur.fig.id)view='method';
-        else if(hash==='#'+cur.result.querySelector('.viz').id)view='result';
-      }
+      if(hash==='#'+cur.fig.id)view='method';
+      else if(hash==='#'+cur.result.querySelector('.viz').id)view='result';
       if(i===5&&view==='result')$('#geometry-viz').setStage(1);
       if(i===3&&$('#esp-toggle').getAttribute('aria-checked')==='true')$('#esp-toggle').click();
       cur.show(view);
     }
   }
-  wasPresenting=presenting();last=i;
+  last=i;
 });
 })();
