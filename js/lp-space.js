@@ -1,760 +1,740 @@
-/* A schematic of measured tensor profiles, and a separate sample-for-sample PCA mesh.
- * Render only while visible. The two scenes share controls, not coordinates. */
+/* Two rotatable plates. Three.js supplies the 3D camera and transforms.
+   We draw the projected geometry as ink strokes at display resolution.
+   Rendering is demand-driven, so a page at rest never animates. */
 (() => {
   'use strict';
-  const T = window.LP3D,
-    TAU = 2 * Math.PI,
-    s = Math.sin,
-    c = Math.cos;
-  const sq = (x) => x * x,
-    mix = (x, y, t) => x + (y - x) * t;
-  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-  function seed(n) {
-    return () => {
-      n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
-      return n / 4294967296;
+  const T = window.LP3D;
+  const { cos, sin, PI } = Math;
+  const clamp = (a, l, h) => Math.min(h, Math.max(l, a));
+  const mix = (a, b, t) => a + t * (b - a);
+  const p = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const move = (o, x = 0, y = 0, z = 0) => p(o.x + x, o.y + y, o.z + z);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const distance = (x, y, q) => (x - q.x) ** 2 + (y - q.y) ** 2;
+  function inks(node) {
+    const css = getComputedStyle(node);
+    const get = (k) => css.getPropertyValue('--fig-' + k).trim();
+    return {
+      paper: get('paper'),
+      type: get('type'),
+      sub: get('sub'),
+      line: get('line'),
+      cold: get('cold'),
+      hot: get('hot'),
+      clay: get('clay'),
+      wash: get('wash'),
+      sheets: [get('person'), get('hot'), get('grass'), get('iris')],
     };
   }
-  const palette = new Map();
-  const rgb = (color) => {
-    if (Array.isArray(color)) return color;
-    if (!palette.has(color))
-      palette.set(
-        color,
-        [1, 3, 5].map((k) => parseInt(color.slice(k, k + 2), 16) / 255)
-      );
-    return palette.get(color);
-  };
-  function paint(a, b, f) {
-    const u = rgb(a),
-      v = rgb(b);
-    return u.map((x, i) => mix(x, v[i], f));
+  function drawLine(g, pts, color, width, alpha = 1, closed = false, fill = null, fillAlpha = 1) {
+    g.beginPath();
+    g.moveTo(pts[0].x, pts[0].y);
+    for (let j = 1; j < pts.length; j++) g.lineTo(pts[j].x, pts[j].y);
+    if (closed) g.closePath();
+    if (fill) {
+      g.fillStyle = fill;
+      g.globalAlpha = fillAlpha;
+      g.fill();
+    }
+    if (width > 0 && color) {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.globalAlpha = alpha;
+      g.stroke();
+    }
   }
-  const attrs = (g, name, values, n) => g.setAttribute(name, new T.Float32BufferAttribute(values, n));
-  const ice = '#88e0ff',
-    blue = '#739fff',
-    pearl = '#eef9ff',
-    mint = '#6cf5dc',
-    amber = '#ff9f4e',
-    yellow = '#ffe4a5';
-  function stage(node, space, pose) {
+  function circle(g, q, r, color, a = 1) {
+    g.beginPath();
+    g.arc(q.x, q.y, r, 0, 2 * PI);
+    g.fillStyle = color;
+    g.globalAlpha = a;
+    g.fill();
+  }
+  function stage(node, kind, pose) {
     const canvas = node.querySelector('canvas');
-    const renderer = new T.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'low-power',
-      preserveDrawingBuffer: true,
-    });
-    renderer.setClearColor(0, 0);
-    const scene = new T.Scene(),
-      main = new T.Group();
-    const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 75);
-    camera.position.set(0, 0, 18);
-    camera.lookAt(0, 0, 0);
-    camera.updateMatrixWorld();
-    scene.add(main);
-    const params = {
-      time: { value: 0 },
-      selected: { value: -1 },
-      ratio: { value: 1 },
-      exposure: { value: 1 },
-    };
+    const g = canvas.getContext('2d', { alpha: true });
+    if (!g) throw Error('Canvas unavailable');
+    const pivot = new T.Group(),
+      camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.05, 100);
+    camera.position.set(0, 0, 20);
+    camera.updateMatrixWorld(true);
+    const projectMatrix = camera.projectionMatrix.clone();
     let width = 0,
       height = 0,
-      raf = 0,
+      ratio = 1,
+      ink = inks(node),
       visible = false,
-      dirty = true,
-      last = 0,
-      grab = null,
-      interacted = false;
-    let pitch = pose[0],
-      yaw = pose[1],
-      wantX = pitch,
-      wantY = yaw;
-    let mouseInside = false;
-    function sizing() {
-      const r = node.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      width = r.width;
-      height = r.height;
-      const pixel = Math.min(2, Math.max(1, devicePixelRatio || 1));
-      renderer.setPixelRatio(pixel);
-      renderer.setSize(width, height, false);
-      const ar = width / height;
-      const view =
-        space === 'network'
-          ? [Math.max(10.65, ar * 3.75), Math.max(3.95, (10.6 / ar) * 0.925)]
-          : [Math.max(2.32, ar * 1.97), Math.max(2.02, 2.3 / ar)];
-      camera.left = -view[0] / 2;
-      camera.right = -camera.left;
-      camera.top = view[1] / 2;
-      camera.bottom = -camera.top;
+      raf = 0,
+      grab,
+      x = pose[0],
+      y = pose[1],
+      wishX = x,
+      wishY = y;
+    const api = { node, canvas, g, request };
+    function request() {
+      if (!raf && visible && !document.hidden && width > 0 && height > 0) raf = requestAnimationFrame(frame);
+    }
+    function frame() {
+      raf = 0;
+      if (!visible || document.hidden || width <= 0 || height <= 0) return;
+      let a = grab || reduced.matches ? 1 : 0.23;
+      x = mix(x, wishX, a);
+      y = mix(y, wishY, a);
+      if (Math.abs(x - wishX) < 0.0003) x = wishX;
+      if (Math.abs(y - wishY) < 0.0003) y = wishY;
+      pivot.rotation.set(x, y, 0, 'YXZ');
+      pivot.updateMatrixWorld(true);
+      // Preserve the relative scale of the architecture in wide and tall presentation windows.
+      const isNet = kind === 'network';
+      let scale = isNet
+        ? Math.min(width / 10.9, height / 4.12)
+        : Math.min(width / 2.36, (height - 30) / 2.03);
+      const halfWidth = width / (2 * scale),
+        halfHeight = height / (2 * scale);
+      camera.left = -halfWidth;
+      camera.right = halfWidth;
+      camera.top = halfHeight;
+      camera.bottom = -halfHeight;
       camera.updateProjectionMatrix();
-      params.ratio.value =
-        pixel *
-        (space === 'network'
-          ? clamp(Math.min(width / 925, height / 370), 0.46, 1.35)
-          : clamp(width / 470, 0.8, 1.35));
-      params.exposure.value = space === 'network' ? clamp(Math.min(width / 850, height / 310), 0.45, 1) : 1;
+      projectMatrix
+        .copy(camera.projectionMatrix)
+        .multiply(camera.matrixWorldInverse)
+        .multiply(pivot.matrixWorld);
+      const m = projectMatrix.elements;
+      const toScreen = (u) => ({
+        x: (1 + m[0] * u.x + m[4] * u.y + m[8] * u.z + m[12]) * width * 0.5,
+        y: (1 - m[1] * u.x - m[5] * u.y - m[9] * u.z - m[13]) * height * 0.5 - (isNet ? 0 : 9),
+        z: -(m[2] * u.x + m[6] * u.y + m[10] * u.z),
+      });
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      g.clearRect(0, 0, width, height);
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      api.draw?.({ g, width, height, toScreen, scale, ink });
+      g.globalAlpha = 1;
+      if (x !== wishX || y !== wishY) request();
+    }
+    function size() {
+      const box = node.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) return;
+      width = box.width;
+      height = box.height;
+      // Oversample the thin engraved lines even on a non-retina projector.
+      ratio = clamp(window.devicePixelRatio || 1, 1.65, 2.6);
+      let sw = Math.round(width * ratio),
+        sh = Math.round(height * ratio);
+      if (canvas.width !== sw || canvas.height !== sh) {
+        canvas.width = sw;
+        canvas.height = sh;
+      }
       request();
     }
-    function point(p) {
-      const n = p.clone().applyMatrix4(main.matrixWorld).project(camera);
-      return [((n.x + 1) * width) / 2, ((1 - n.y) * height) / 2, n.z];
-    }
-    function request() {
-      dirty = true;
-      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
-    }
-    function frame(ms) {
-      raf = 0;
-      if (!visible || document.hidden || !width || !height) return;
-      const running = !reduced.matches && space === 'network' && !grab;
-      const targetFPS = grab ? 60 : running ? 30 : 45;
-      if (last && ms - last < 1000 / targetFPS - 2 && !dirty) {
-        raf = requestAnimationFrame(frame);
-        return;
-      }
-      const t = ms * 0.001;
-      const ease = reduced.matches ? 1 : grab?.id != null ? 0.74 : 0.19;
-      pitch = mix(pitch, wantX, ease);
-      yaw = mix(yaw, wantY, ease);
-      const drifting = running && !interacted && !mouseInside;
-      main.rotation.order = 'YXZ';
-      main.rotation.x = pitch + (drifting ? 0.026 * s(t * 0.39) : 0);
-      main.rotation.y = yaw + (drifting ? 0.061 * s(t * 0.25) : 0);
-      main.updateMatrixWorld(true);
-      params.time.value = reduced.matches ? 0 : t;
-      api.after?.(point, width, height);
-      renderer.render(scene, camera);
-      dirty = false;
-      last = ms;
-      if (running || Math.abs(wantX - pitch) > 0.0008 || Math.abs(wantY - yaw) > 0.0008)
-        raf = requestAnimationFrame(frame);
-    }
-    const home = document.querySelector('[data-home="' + node.id + '"]');
+    const home = node.closest('figure').querySelector('[data-home="' + node.id + '"]');
     function reset() {
-      wantX = pose[0];
-      wantY = pose[1];
-      interacted = false;
+      wishX = pose[0];
+      wishY = pose[1] + Math.round((y - pose[1]) / (2 * PI)) * 2 * PI;
       request();
     }
     if (home) home.onclick = reset;
-    canvas.addEventListener('pointerenter', () => {
-      mouseInside = true;
-    });
-    canvas.addEventListener('pointerleave', () => {
-      mouseInside = false;
-      if (!grab) api.hover?.(null);
-    });
+    function coords(ev) {
+      const b = canvas.getBoundingClientRect();
+      return [ev.clientX - b.left, ev.clientY - b.top];
+    }
     canvas.addEventListener('pointerdown', (ev) => {
-      if (ev.button !== 0 || grab) return;
-      grab = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, p: pitch, q: yaw, drag: false };
+      if (grab || ev.button !== 0) return;
+      grab = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, rx: x, ry: y, drag: false };
       canvas.setPointerCapture(ev.pointerId);
     });
-    function coords(ev) {
-      const r = canvas.getBoundingClientRect();
-      return [ev.clientX - r.left, ev.clientY - r.top];
-    }
     canvas.addEventListener('pointermove', (ev) => {
       if (!grab) {
-        if (api.hover) api.hover(coords(ev), point);
+        canvas.style.cursor = api.hit?.(...coords(ev)) >= 0 ? 'pointer' : 'grab';
         return;
       }
-      if (ev.pointerId !== grab.id) return;
+      if (grab.id !== ev.pointerId) return;
       const dx = ev.clientX - grab.x,
         dy = ev.clientY - grab.y;
       if (dx * dx + dy * dy < 12 && !grab.drag) return;
       grab.drag = true;
-      interacted = true;
-      wantY = grab.q + (dx / Math.min(720, width)) * 3.3;
-      wantX = clamp(grab.p + (dy / height) * 2.2, -1.48, 1.48);
+      canvas.style.cursor = 'grabbing';
+      wishX = clamp(grab.rx + (dy * 2.18) / height, -1.43, 1.43);
+      wishY = grab.ry + (dx * 3.05) / Math.min(width, 820);
       request();
     });
-    const finish = (ev) => {
-      if (!grab || ev.pointerId !== grab.id) return;
-      if (ev.type === 'pointerup' && !grab.drag) api.click?.(coords(ev), point);
+    function finish(ev) {
+      if (grab?.id !== ev.pointerId) return;
+      if (ev.type === 'pointerup' && !grab.drag) {
+        const id = api.hit?.(...coords(ev));
+        if (id >= 0) api.click?.(id);
+      }
       grab = null;
+      canvas.style.cursor = 'grab';
       request();
-    };
-    ['pointercancel', 'pointerup', 'lostpointercapture'].forEach((name) =>
-      canvas.addEventListener(name, finish)
-    );
+    }
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      canvas.addEventListener(name, finish);
     canvas.addEventListener('keydown', (ev) => {
+      if (!['Home', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(ev.key)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
       if (ev.key === 'Home') {
         reset();
-        ev.preventDefault();
         return;
       }
-      if (!ev.key.startsWith('Arrow')) return;
-      interacted = true;
-      wantY += ev.key === 'ArrowLeft' ? -0.16 : ev.key === 'ArrowRight' ? 0.16 : 0;
-      wantX = clamp(
-        wantX + (ev.key === 'ArrowUp' ? -0.14 : ev.key === 'ArrowDown' ? 0.14 : 0),
-        -1.48,
-        1.48
-      );
-      ev.preventDefault();
+      wishX = clamp(wishX + (ev.key === 'ArrowUp' ? -0.14 : ev.key === 'ArrowDown' ? 0.14 : 0), -1.43, 1.43);
+      wishY += ev.key === 'ArrowLeft' ? -0.19 : ev.key === 'ArrowRight' ? 0.19 : 0;
       request();
     });
-    const api = { node, canvas, scene, main, camera, params, request, point };
-    const resize = new ResizeObserver(sizing);
-    resize.observe(node);
-    const vision = new IntersectionObserver(([e]) => {
+    new ResizeObserver(size).observe(node);
+    new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible) {
-        sizing();
-        request();
-      } else if (raf) {
+      if (visible) size();
+      else if (raf) {
         cancelAnimationFrame(raf);
         raf = 0;
       }
-    });
-    vision.observe(node);
+    }).observe(node);
+    new MutationObserver(() => {
+      ink = inks(node);
+      request();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     document.addEventListener('visibilitychange', request);
-    reduced.addEventListener('change', request);
-    canvas.addEventListener('webglcontextrestored', request);
-    sizing();
+    document.fonts?.ready.then(request);
+    size();
     return api;
   }
-
-  /* Alpha and size use measured profile amplitudes. The traveling highlight is illustrative. */
-  function geometry(field) {
-    const pos = [],
-      col = [],
-      meta = [],
-      extra = [];
-    function put(p, color, opacity, size = 1, id = -1, t = -1, weight = 0) {
-      pos.push(p.x, p.y, p.z);
-      col.push(...rgb(color));
-      meta.push(opacity, size, id, t);
-      extra.push(weight);
-    }
-    function segment(p, q, color, a, id = -1, t = -1, t2 = -1) {
-      put(p, color, a, 1, id, t);
-      put(q, color, a, 1, id, t2);
-    }
-    function draw(kind = 'dots', into = field.main, glow = true) {
-      if (!pos.length) return;
-      const g = new T.BufferGeometry();
-      attrs(g, 'position', pos, 3);
-      attrs(g, 'aInk', col, 3);
-      attrs(g, 'aData', meta, 4);
-      attrs(g, 'aHot', extra, 1);
-      const circles = kind === 'dots';
-      const mat = new T.ShaderMaterial({
-        uniforms: {
-          uTime: field.params.time,
-          uSelect: field.params.selected,
-          uRatio: field.params.ratio,
-          uExposure: field.params.exposure,
-        },
-        transparent: true,
-        depthWrite: false,
-        depthTest: false,
-        blending: glow ? T.AdditiveBlending : T.NormalBlending,
-        vertexShader: [
-          'attribute vec3 aInk; attribute vec4 aData; attribute float aHot;',
-          'uniform float uTime,uSelect,uRatio,uExposure; varying vec4 vColor;',
-          'void main(){',
-          'vec4 mv=modelViewMatrix*vec4(position,1.0);',
-          'float selected=step(abs(aData.z-uSelect),0.1);',
-          'float local=step(-0.5,aData.z);',
-          'float wave=fract(aData.w-uTime*.21);',
-          'float pulse=pow(max(0.0,1.0-abs(wave-.48)*12.0),3.0)*step(0.0,aData.w);',
-          'float depth=clamp(1.0+(mv.z+18.0)*.10,.55,1.48);',
-          'float alpha=aData.x*(1.0+selected*.41*local+2.4*pulse);',
-          'vec3 shade=mix(aInk,vec3(1.,.89,.64),aHot*selected*.24);',
-          'vColor=vec4(shade,min(1.,alpha*depth*uExposure));',
-          'gl_Position=projectionMatrix*mv;',
-          'gl_PointSize=max(1.0,aData.y*uRatio*depth*(1.0+selected*.13*local+pulse*.85));',
-          '}',
-        ].join('\n'),
-        fragmentShader: circles
-          ? 'varying vec4 vColor; void main(){float r=length(gl_PointCoord-.5)*2.0; if(r>1.) discard; float d=1.-smoothstep(.26,1.,r);gl_FragColor=vec4(vColor.rgb,vColor.a*d);}'
-          : 'varying vec4 vColor;void main(){gl_FragColor=vColor;}',
-      });
-      const obj = circles ? new T.Points(g, mat) : new T.LineSegments(g, mat);
-      obj.frustumCulled = false;
-      into.add(obj);
-      return obj;
-    }
-    return { put, segment, draw };
-  }
-  function spline(data, p, q, midA, midB, col, alpha, steps, id = -1, animate = false, rnd = null) {
-    const p0 = p.clone().add(midA),
-      p1 = q.clone().add(midB);
-    let prev = p;
-    const offset = rnd ? rnd() * 0.36 : 0;
-    for (let j = 1; j <= steps; j++) {
-      const u = j / steps,
-        t = 1 - u;
-      const cur = vec()
-        .addScaledVector(p, t * t * t)
-        .addScaledVector(p0, 3 * t * t * u)
-        .addScaledVector(p1, 3 * t * u * u)
-        .addScaledVector(q, u * u * u);
-      data.segment(
-        prev,
-        cur,
-        col,
-        alpha,
-        id,
-        animate ? u + offset : -1,
-        animate ? u + 1 / steps + offset : -1
-      );
-      prev = cur;
-    }
-  }
-
-  function network(node, w, select) {
-    const v = stage(node, 'network', [0.055, -0.065]);
-    const dots = geometry(v),
-      lines = geometry(v),
-      soft = geometry(v),
-      stars = geometry(v),
-      random = seed(61389);
-    const noise = () => (random() - 0.5) * 2,
-      rnd = (x = 1) => noise() * x;
-    const modules = ['D', 'F', 'M', 'W', 'G'];
-    const centers = [
-      vec(-4.06, 0.05, 0.05),
-      vec(-1.92, 0.98, -0.09),
-      vec(-1.8, -0.95, 0.03),
-      vec(1.07, 0.02, 0.01),
-      vec(3.93, 0.015, 0.1),
-    ];
-    const subs = ['Detect', 'Appearance', 'Read', 'Warp', 'Decode'];
-    const radius = [0.92, 0.67, 0.75, 1.29, 0.96];
-    const allNodes = modules.map((k) => w.graph.filter((t) => t.n[0] === k));
-    const labels = centers.map((_, i) => {
-      const el = document.createElement('button');
-      el.type = 'button';
-      el.innerHTML = '<i>' + modules[i] + '</i> ' + subs[i];
-      el.onclick = () => select(modules[i]);
-      el.setAttribute('aria-label', 'Inspect ' + subs[i].toLowerCase());
-      node.querySelector('#lp-node-labels').append(el);
-      return el;
+  const samples = (n, fn) => Array.from({ length: n }, (_, j) => fn(j / (n - 1), j));
+  function bezier(a, b, u, v) {
+    return samples(36, (t) => {
+      const d = 1 - t;
+      return p()
+        .addScaledVector(a, d * d * d)
+        .addScaledVector(u, 3 * t * d * d)
+        .addScaledVector(v, 3 * t * t * d)
+        .addScaledVector(b, t * t * t);
     });
-    function addPoint(i, p, level, hot, k, t = -1) {
-      const a = hot
-        ? paint(amber, yellow, level * 0.68)
-        : paint(i === 1 ? mint : i === 2 ? blue : ice, pearl, level * 0.44);
-      const size = (hot ? 2.35 : 1.8) + level * 0.9;
-      dots.put(p, a, (hot ? 0.36 : 0.18) + level * (hot ? 0.53 : 0.47), size, i, t, hot ? 1 : 0);
-      if (k % 23 === 0) soft.put(p, a, (hot ? 0.044 : 0.025) + level * 0.019, size * 4.3, i);
-    }
-    // Tiny background context. No numeric interpretation is attached to the stars.
-    for (let j = 0; j < 1800; j++)
-      stars.put(
-        vec(rnd(6), rnd(2.75), rnd(2)),
-        j % 4 ? ice : pearl,
-        0.09 + random() * 0.27,
-        random() * 1.6 + 0.45
-      );
-    function offset(i, x, y, z) {
-      return centers[i].clone().add(vec(x, y, z));
-    }
-    // D and F. The weight banks form translucent, folded cross-sections.
-    for (const idx of [0, 1]) {
-      const layers = allNodes[idx],
-        sz = idx === 0 ? 0.77 : 0.53;
-      const count = idx === 0 ? 6 : 4;
-      for (let group = 0; group < count; group++) {
-        const u = group / (count - 1),
-          side = sz * (idx === 0 ? 1.07 - 0.42 * u : 0.76 + 0.28 * u);
-        function xyz(y, z) {
-          return offset(
-            idx,
-            (u - 0.5) * (idx === 0 ? 1.15 : 1.23) + z * 0.33 + y * 0.095,
-            y + z * 0.125,
-            z + 0.06 * s(u * TAU)
-          );
-        }
-        const corners = [xyz(-side, -side), xyz(-side, side), xyz(side, side), xyz(side, -side)];
-        for (let i = 0; i < 4; i++)
-          lines.segment(corners[i], corners[(i + 1) % 4], idx ? mint : ice, 0.28, idx);
-        for (let j = 0; j < 14; j++) {
-          const y = ((2 * j) / 13 - 1) * side;
-          lines.segment(xyz(-side, y), xyz(side, y), idx ? mint : ice, 0.048, idx);
-          lines.segment(xyz(y, -side), xyz(y, side), idx ? mint : ice, 0.048, idx);
-        }
-      }
-      // Preserve profile order within a layer. SCRFD stores its head parameters first.
-      layers.forEach((layer, i) => {
-        const u = idx ? i / (layers.length - 1) : 1 - i / (layers.length - 1);
-        const side = sz * (idx ? 0.76 + 0.28 * u : 1.07 - 0.42 * u);
-        const xx = (u - 0.5) * (idx ? 1.23 : 1.15);
-        const sequence = layer.c ? layer.b : layer.a;
-        const nr = idx === 0 ? 3 : 6;
-        for (let row = 0; row < nr; row++) {
-          const z = side * (((row + random()) / nr) * 2 - 1);
-          let last;
-          sequence.forEach((amp, j) => {
-            const y = side * ((j / (sequence.length - 1)) * 2 - 1);
-            const p = offset(
-              idx,
-              xx + z * 0.33 + y * 0.095 + 0.04 * (amp - 0.5),
-              y + z * 0.125,
-              z + 0.06 * s(u * TAU)
-            );
-            addPoint(idx, p, amp, layer.c, j + row * 7, u * 0.66 + row * 0.13);
-            if (last && row === 0) lines.segment(last, p, layer.c ? amber : ice, 0.13, idx);
-            last = p;
+  }
+
+  // A schematic layout. Only the weight samples, the changed rows and the 28
+  // projected kernel profiles carry numerical meaning.
+  function network(node, w, choose) {
+    const view = stage(node, 'network', [-0.235, -0.324]);
+    const ids = ['D', 'F', 'M', 'W', 'G'];
+    const hubs = [p(-4.36, 0.01), p(-2.03, 0.84), p(-2.01, -0.84), p(0.9, 0.01), p(4.14, 0.02)];
+    const tables = ids.map((k) => w.graph.filter((x) => x.n[0] === k));
+    const buttons = Array.from(node.querySelectorAll('#lp-node-labels button'));
+    let focus = 3,
+      traced = -1,
+      anchors = [],
+      radius = [];
+    const clips = [];
+    function volume(index, bank, slices, span, a, b, slant) {
+      for (let j = 0; j < slices; j++) {
+        const u = j / (slices - 1),
+          side = mix(a, b, u);
+        const rows = bank.slice(
+          Math.floor((j * bank.length) / slices),
+          Math.floor(((j + 1) * bank.length) / slices)
+        );
+        const plane = (h, z) => move(hubs[index], span * (u - 0.5) - slant * side * z, h * side, z * side);
+        const corners = [plane(-1, -1), plane(-1, 1), plane(1, 1), plane(1, -1)];
+        const dots = [],
+          guides = [];
+        for (let k = 0; k < rows.length; k++) {
+          const item = rows[k],
+            sig = item.c ? item.b : item.a;
+          const z = (2 * (k + 0.5)) / rows.length - 1;
+          sig.forEach((n, l) => {
+            dots.push([plane(1 - ((l + 0.5) * 2) / sig.length, z), n, !!item.c]);
           });
         }
-      });
-    }
-    // The M backbone is a stream of filters. It terminates at the 63-row readout.
-    const stream = allNodes[2];
-    stream.slice(0, -1).forEach((l, i) => {
-      const u = i / (stream.length - 1),
-        xx = -0.9 + u * 1.45;
-      const scale = 0.37 + 0.14 * s(u * TAU * 1.3) + 0.1 * c(u * TAU * 3);
-      for (let ring = 0; ring < 2; ring++) {
-        let prev;
-        l.a.forEach((amp, j) => {
-          const theta = (TAU * j) / l.a.length + u * TAU * 0.9 + ring * 0.09;
-          const r = scale * (0.5 + amp * 0.43 + ring * 0.19);
-          const p = offset(2, xx + 0.29 * r * c(theta), r * s(theta) + 0.09 * s(4 * u), r * c(theta));
-          addPoint(2, p, amp, false, i * 2 + j, u + ring * 0.28);
-          if (prev && i % 4 === 0) lines.segment(prev, p, blue, 0.14, 2);
-          prev = p;
+        for (let k = 1; k <= 3; k++) {
+          let t = k * 0.5 - 1;
+          guides.push([plane(-1, t), plane(1, t)], [plane(t, -1), plane(t, 1)]);
+        }
+        clips.push({
+          index,
+          center: plane(0, 0),
+          corners,
+          dots,
+          guides,
+          edited: rows.filter((r) => r.c).length / rows.length,
+          side,
         });
       }
-    });
-    const gate = (i, j) =>
-      offset(2, 0.82 + 0.36 * (j - 0.5), 0.577 - (i / 62) * 1.15 + 0.139 * (j - 0.5), 0.98 * (j - 0.5));
-    w.motion.after.forEach((row, i) => {
-      const changed = w.motion.rows.includes(i);
-      row.forEach((n, j) => {
-        const p = gate(i, j / 47);
-        if (changed || j % 2 === 0)
-          dots.put(
-            p,
-            changed ? yellow : ice,
-            0.18 + (n / 255) * 0.69,
-            changed ? 2.9 : 1.65,
-            2,
-            -1,
-            changed ? 1 : 0
-          );
+    }
+    volume(0, tables[0].slice().reverse(), 5, 1.05, 0.8, 0.47, 0.23);
+    volume(1, tables[1], 4, 0.99, 0.415, 0.59, 0.34);
+    volume(4, tables[4], 6, 1.31, 0.395, 0.9, 0.38);
+    // M is drawn as a stack of elliptical activation profiles ending at the six rewritten rows.
+    const tube = [];
+    const stream = tables[2].slice(0, -1);
+    const rings = stream.map((row, j) => {
+      const t = j / (stream.length - 1),
+        r = 0.205 + 0.19 * (0.5 + 0.5 * cos(t * PI * 2.22));
+      return row.a.map((f, k) => {
+        const m = (k * PI * 2) / row.a.length,
+          a = r * (0.65 + 0.39 * f);
+        return move(hubs[2], -0.8 + t * 1.03 - a * cos(m) * 0.32, a * sin(m), a * cos(m));
       });
-      if (changed) {
-        lines.segment(gate(i, 0), gate(i, 1), amber, 0.76, 2);
-        for (let a = 0; a < 4; a++) {
-          const start = gate(i, 0.25 * random() + 0.73),
-            r = i * 0.43 + a * 0.16;
-          const end = offset(3, -0.84, 0.6 * s(r), 0.5 * c(r));
-          spline(
-            lines,
-            start,
-            end,
-            vec(0.9, rnd(0.3), -0.23),
-            vec(-0.66, rnd(0.27), -0.15),
-            a % 2 ? amber : yellow,
-            0.28,
-            24,
-            2,
-            true,
-            random
-          );
-        }
-      }
     });
-
-    // W. One strand per null direction, colored by the associated kernel update norm.
-    // A trefoil is a display layout, not a claim about the topology of the trained function.
-    function spine(t) {
-      const radius = 0.77 + 0.28 * c(3 * t + 0.18);
-      return offset(3, radius * c(2 * t + 0.49) * 1.04, radius * s(2 * t + 0.49), 0.54 * s(3 * t + 0.18));
-    }
-    function cable(t, a, d) {
-      const core = spine(t),
-        tan = spine(t + 0.001)
-          .sub(spine(t - 0.001))
-          .normalize();
-      const normal = vec(0, 0, 1).cross(tan).normalize();
-      const bi = tan.clone().cross(normal);
-      return core.addScaledVector(normal, c(a) * d).addScaledVector(bi, s(a) * d);
-    }
-    const tubeCount = 28;
-    for (let i = 0; i < tubeCount; i++) {
-      const a = (TAU * i) / tubeCount,
-        hot = i % 7 > 2 && i % 7 < 6;
-      let prev;
-      const k = i * 0.73;
-      for (let j = 0; j <= 256; j++) {
-        const q = j / 256,
-          t = q * TAU;
-        const amp = w.projected[Math.floor(j / 4) % 64][i] / 255;
-        const n = Math.abs(w.basis[Math.floor(j / 8) % 32][i]);
-        const d = 0.157 + 0.07 * amp + 0.024 * n;
-        const p = cable(t, a + t * 3, d);
-        const color = hot ? paint(amber, yellow, amp) : paint('#3471bf', mint, 0.32 + 0.51 * amp);
-        if (prev) lines.segment(prev, p, color, 0.18 + amp * 0.2, 3, q + k, q + k + 0.004);
-        prev = p;
-        dots.put(p, color, 0.25 + amp * 0.56, 1.7 + amp * 1.3, 3, q + k, hot ? 1 : 0);
-        if (j % 6 === 0) {
-          const q2 = cable(t, a + t * 3 + 0.34, d + 0.014);
-          lines.segment(p, q2, hot ? yellow : ice, 0.11, 3);
-        }
-        if (j % 12 === 0) soft.put(p, color, 0.052, 15, 3);
-        if (j % 2 === 0)
-          dots.put(
-            cable(t, a + t * 3 + rnd(0.55), d + 0.09 * random()),
-            hot ? yellow : ice,
-            0.25,
-            1.8,
-            3,
-            q + k
-          );
-      }
-    }
-    allNodes[3].forEach((layer, i) => {
-      let prev;
-      const data = layer.c ? layer.b : layer.a;
-      for (let j = 0; j <= 72; j++) {
-        const t = (j / 72) * TAU,
-          amp = data[Math.floor(j / 3) % data.length];
-        const p = cable(t, i * 1.877 + t + i * 0.04, 0.09 + amp * 0.036);
-        if (prev) lines.segment(prev, p, layer.c ? amber : ice, 0.16, 3);
-        prev = p;
-      }
+    for (let j = 0; j < rings.length; j += 5) tube.push([...rings[j], rings[j][0]]);
+    for (let i = 0; i < rings[0].length; i++) tube.push(rings.map((row) => row[i]));
+    const gate = (h, t) => move(hubs[2], 0.58 - 0.31 * t, 0.51 - h * 1.02, 0.59 * t);
+    const shutter = w.motion.after.map((row, i) => ({
+      changed: w.motion.rows.includes(i),
+      pts: row.map((a, j) => [gate(i / 62, (2 * j) / (row.length - 1) - 1), a / 255]),
+    }));
+    const tile = [gate(0, -1), gate(0, 1), gate(1, 1), gate(1, -1)];
+    // W is an open, ruled ribbon. Sample each of the actual 64 x 28 projected
+    // update magnitudes. The bend gives each direction room on the page.
+    const raw = w.projected;
+    const ribbons = Array.from({ length: 28 }, (_, i) => {
+      const q = (2 * i) / 27 - 1;
+      return samples(raw.length, (t, j) => {
+        const amp = raw[j][i] / 255;
+        const theta = PI * (1.18 * t - 0.12);
+        const h = 0.42 + 0.67 * sin(PI * t) ** 1.25;
+        const a = q * h;
+        const y = 0.39 * sin(2 * PI * (t - 0.09)) + 0.075 * cos(2 * PI * t);
+        return {
+          v: move(
+            hubs[3],
+            (t - 0.5) * 2.98 + 0.17 * a * sin(theta),
+            y + a * cos(theta) + 0.135 * (1 - q * q) * sin(PI * t * 2),
+            a * sin(theta) + 0.36 * sin(PI * t)
+          ),
+          a: amp,
+        };
+      });
     });
-    // G fans out from the 3D volume to successive 2D image scales.
-    allNodes[4].forEach((layer, i, bank) => {
-      const u = i / (bank.length - 1),
-        extent = 0.41 + 0.53 * u;
-      const data = layer.c ? layer.b : layer.a;
-      for (let j = 0; j < 3; j++) {
-        const depth = (j / 3 + u * 0.2 - 0.4) * 1.65;
-        let prev;
-        data.forEach((amp, h) => {
-          const t = h / (data.length - 1) - 0.5;
-          const y = extent * (2 * t);
-          const z = extent * (depth + 0.2 * c(u * TAU + t * 3.3));
-          const p = offset(
-            4,
-            (u - 0.5) * 1.32 + 0.21 * z + 0.24 * c(y * 2.13 + u * 0.3) - 0.1,
-            y + z * 0.14,
-            z
+    const strands = [];
+    // Draw the stock warping paths behind the insertion, one per unchanged W profile.
+    tables[3]
+      .filter((layer) => !layer.c)
+      .forEach((layer, i, bank) => {
+        const q = (2 * i) / (bank.length - 1) - 1;
+        const path = layer.a.map((v, j) => {
+          const t = j / (layer.a.length - 1);
+          return move(
+            hubs[3],
+            (t - 0.5) * 2.98,
+            0.43 * sin(PI * (2 * t - 0.05)) + 0.31 * q + 0.06 * v,
+            -0.74 + 0.18 * q
           );
-          addPoint(4, p, amp, layer.c, i + h * 3 + j, u * 0.73 + j * 0.21);
-          if (prev && (i % 5 === 1 || layer.c)) lines.segment(prev, p, layer.c ? amber : mint, 0.13, 4);
-          prev = p;
         });
+        strands.push({ path, w: 0.04 + (0.55 * layer.a.reduce((a, b) => a + b, 0)) / layer.a.length });
+      });
+    // The four paths into and out of the warper are diagrammatic.
+    const paths = [];
+    function link(a, b, du, dv, hot = false, emph = false) {
+      paths.push({ curve: bezier(a, b, a.clone().add(du), b.clone().add(dv)), hot, emph });
+    }
+    for (let j = -3; j <= 3; j++) {
+      const q = j / 3;
+      for (const s of [-1, 1]) {
+        const a = move(hubs[0], 0.52, 0.265 * q + s * 0.16, -0.22 * q);
+        const b = move(
+          hubs[s === 1 ? 1 : 2],
+          s === 1 ? -0.51 : -0.79,
+          s === 1 ? 0.33 * q : 0.26 * q,
+          0.13 * q
+        );
+        link(a, b, p(0.62, 0, 0.12), p(-0.57, 0, 0.07), false, j === 0);
       }
-    });
-    // A sampled bank of transfer curves communicates high-level signal routing.
-    const bridges = [
-      [0, 1, [0.87, 0.42, -0.22], [-0.64, -0.05, 0.18], ice, 60],
-      [0, 2, [0.88, -0.06, 0.26], [-0.76, 0.02, -0.27], blue, 58],
-      [1, 3, [1.19, 0.17, 0.22], [-0.88, 0.75, 0.09], mint, 86],
-      [2, 3, [0.88, 0.05, 0.2], [-0.87, -0.33, 0.15], ice, 51],
-      [3, 4, [0.78, 0.71, -0.22], [-0.82, 0.12, 0.18], amber, 72],
-      [3, 4, [0.67, -0.58, 0.29], [-0.82, -0.2, -0.08], ice, 60],
-    ];
-    bridges.forEach(([a, b, p0, p1, color, n], index) => {
-      for (let j = 0; j < n; j++) {
-        const d = centers[a].clone().add(vec(0.29 + rnd(0.12), rnd(radius[a] * 0.55), rnd(0.68)));
-        const e = centers[b].clone().add(vec(-0.31 + rnd(0.13), rnd(radius[b] * 0.61), rnd(0.71)));
-        if (a === 3) d.copy(cable(index === 4 ? 0.07 : 2.81, random() * TAU, 0.192));
-        if (b === 3) e.copy(cable((a === 1 ? 4.12 : 1.87) + rnd(0.15), random() * TAU, 0.19));
-        const major = j % 9 === 0;
-        const dv = vec(...p0).add(vec(rnd(0.21), rnd(0.25), rnd(0.3)));
-        const ev = vec(...p1).add(vec(rnd(0.19), rnd(0.28), rnd(0.3)));
-        spline(lines, d, e, dv, ev, color, major ? 0.174 : 0.051, 22, -1, true, random);
-        if (major) {
-          const curve = new T.CatmullRomCurve3([
-            d,
-            d.clone().addScaledVector(dv, 0.43),
-            e.clone().addScaledVector(ev, 0.35),
-            e,
-          ]);
-          for (let k = 0; k <= 32; k++) {
-            const u = k / 32;
-            dots.put(
-              curve.getPoint(u),
-              paint(color, pearl, random() * 0.5),
-              random() * 0.6 + 0.18,
-              1.7 + random(),
-              -1,
-              u + j * 0.13
-            );
+      const r = ribbons[Math.round((q + 1) * 13.5)];
+      link(
+        move(hubs[1], 0.44, 0.385 * q, 0.1 * q),
+        r[0].v,
+        p(0.77, 0, -0.12),
+        p(-0.51, 0.08, 0.26),
+        false,
+        j === 0
+      );
+      link(
+        r.at(-1).v,
+        move(hubs[4], -0.65, -0.33 * q, 0.04 * q),
+        p(0.6, 0.04, 0),
+        p(-0.61, 0, 0),
+        false,
+        j === 0
+      );
+    }
+    w.motion.rows
+      .slice()
+      .sort((a, b) => a - b)
+      .forEach((id, j) => {
+        const a = gate(id / 62, -1),
+          b = ribbons[10 - j * 2][0].v;
+        link(a, b, p(0.37, 0.04, 0.01), p(-0.48, -0.01, 0.1), true, true);
+      });
+    function drawVolume(el, scr) {
+      const { toScreen: pr, g, ink, scale } = scr,
+        sel = focus === el.index;
+      const size = clamp(scale / 83, 0.45, 1.37);
+      const col = el.edited > 0.5 ? ink.hot : ink.cold;
+      drawLine(
+        g,
+        el.corners.map(pr),
+        col,
+        sel ? 1.25 : 0.96,
+        0.88,
+        true,
+        el.edited > 0.5 ? ink.clay : ink.wash,
+        0.9
+      );
+      for (const a of el.guides) drawLine(g, a.map(pr), col, 0.48, 0.27);
+      const rad = clamp((el.side * scale) / 50, 0.54, 1.8);
+      for (const [v, a, edit] of el.dots) {
+        const shade = edit ? ink.hot : ink.cold;
+        circle(g, pr(v), rad * (0.43 + 0.68 * a) * size ** 0.2, shade, (0.16 + 0.72 * a) * (sel ? 1 : 0.89));
+      }
+    }
+    function drawMotion({ g, toScreen: pr, ink, scale }) {
+      for (const path of tube) drawLine(g, path.map(pr), ink.cold, 0.79, focus === 2 ? 0.63 : 0.4);
+      drawLine(g, tile.map(pr), ink.cold, 1, 0.87, true, ink.wash, 0.97);
+      for (const row of shutter) {
+        const first = pr(row.pts[0][0]),
+          last = pr(row.pts.at(-1)[0]);
+        drawLine(
+          g,
+          [first, last],
+          row.changed ? ink.hot : ink.cold,
+          row.changed ? 1.45 : 0.64,
+          row.changed ? 0.99 : 0.32
+        );
+        if (scale > 60)
+          for (let k = 0; k < row.pts.length; k += 3) {
+            const [v, a] = row.pts[k];
+            circle(g, pr(v), row.changed ? 0.73 : 0.55, row.changed ? ink.hot : ink.cold, 0.24 + 0.61 * a);
+          }
+      }
+    }
+    function drawRibbon({ g, toScreen: pr, ink, scale }) {
+      for (const s of strands) drawLine(g, s.path.map(pr), ink.cold, 0.73, 0.22 + s.w * 0.34);
+      const lines = ribbons.map((row) => row.map((it) => pr(it.v)));
+      const strut = [];
+      for (let j = 0; j < lines[0].length - 1; j++) {
+        const quads = [lines[0][j], lines[0][j + 1], lines[27][j + 1], lines[27][j]];
+        drawLine(g, quads, null, 0, 0, true, ink.clay, 0.48);
+      }
+      // Width responds to measured amplitude. Use ordinary ink compositing, no glow.
+      for (let i = 0; i < 28; i++) {
+        const row = lines[i];
+        for (let j = 1; j < row.length; j++) {
+          const a = (ribbons[i][j].a + ribbons[i][j - 1].a) / 2;
+          const depth = (row[j].z + row[j - 1].z) * 0.5;
+          strut.push({ a, depth, pts: [row[j - 1], row[j]] });
+        }
+      }
+      strut.sort((a, b) => a.depth - b.depth);
+      for (const s of strut) {
+        const thick = 0.61 + s.a * 2.48;
+        drawLine(
+          g,
+          s.pts,
+          ink.hot,
+          thick * clamp(scale / 88, 0.58, 1.27),
+          (0.58 + 0.4 * s.a) * (traced >= 0 ? 0.32 : focus === 3 ? 1 : 0.83)
+        );
+      }
+      for (const j of [0, 9, 18, 27, 36, 45, 54, 63]) {
+        const edge = j === 0 || j === 63;
+        drawLine(
+          g,
+          lines.map((l) => l[j]),
+          ink.hot,
+          edge ? 1.12 : 0.65,
+          edge ? 0.86 : 0.35
+        );
+      }
+      if (traced >= 0) {
+        const path = lines[traced];
+        drawLine(g, path, ink.paper, 4.5, 0.94);
+        for (let l = 1; l < path.length; l++) {
+          drawLine(g, [path[l - 1], path[l]], ink.hot, 1.6 + 2.7 * ribbons[traced][l].a, 1);
+        }
+        for (const q of [path[0], path.at(-1)]) {
+          circle(g, q, 4, ink.paper);
+          circle(g, q, 2.65, ink.hot);
+        }
+      }
+    }
+    // Compute a screen-space envelope per module. Keep names outside the ink,
+    // including in the edge-on views in which the module centres coincide.
+    const hulls = ids.map(() => []);
+    for (const layer of clips) hulls[layer.index].push(...layer.corners);
+    for (const strand of tube) hulls[2].push(...strand);
+    hulls[2].push(...tile);
+    for (let j = 0; j < 28; j += 3) hulls[3].push(...ribbons[j].map((s) => s.v));
+    function placeLabels(scr) {
+      const { width, height, scale, toScreen: pr, g, ink } = scr;
+      const placed = [];
+      const rects = buttons.map((b) => ({ u: b.offsetWidth * 0.5, h: b.offsetHeight * 0.5 }));
+      const boxes = hulls.map((rows) => {
+        let l = Infinity,
+          t = Infinity,
+          r = -Infinity,
+          b = -Infinity;
+        for (const point of rows) {
+          const q = pr(point);
+          l = Math.min(l, q.x);
+          r = Math.max(r, q.x);
+          t = Math.min(t, q.y);
+          b = Math.max(b, q.y);
+        }
+        return { l, r, t, b };
+      });
+      for (const i of [1, 2, 3, 0, 4]) {
+        const { u, h } = rects[i],
+          a = anchors[i],
+          b = boxes[i];
+        const above = i === 1;
+        const gap = clamp(scale * 0.08, 3, 9);
+        const tx = clamp(a.x, u + 4, width - u - 4);
+        const top = b.t - h - gap,
+          bot = b.b + h + gap;
+        const ty = above ? top : bot;
+        let best = Infinity,
+          at = { x: tx, y: ty };
+        function consider(px, py, penalty = 0) {
+          const x = clamp(px, u + 3, width - u - 3),
+            y = clamp(py, h + 3, height - h - 3);
+          if (placed.some((m) => Math.abs(m.x - x) < m.u + u + 2 && Math.abs(m.y - y) < m.h + h + 2)) return;
+          let score = (x - tx) ** 2 + 1.12 * (y - ty) ** 2 + penalty;
+          if (score >= best) return;
+          for (let k = 0; k < 5; k++) {
+            const m = boxes[k];
+            const ox = Math.min(x + u, m.r) - Math.max(x - u, m.l);
+            const oy = Math.min(y + h, m.b) - Math.max(y - h, m.t);
+            if (ox > 0 && oy > 0) score += ox * oy * (k === i ? 18 : 9);
+          }
+          if (score < best) {
+            best = score;
+            at = { x, y };
           }
         }
+        consider(tx, ty);
+        if (best > 1) {
+          for (const slot of [top, bot, a.y, h + 3, height - h - 3]) {
+            for (const px of [tx, b.l - u - gap, b.r + u + gap]) consider(px, slot);
+          }
+          for (const pos of placed) {
+            for (const sign of [-1, 1]) {
+              consider(pos.x + sign * (pos.u + u + 4), ty);
+              consider(tx, pos.y + sign * (pos.h + h + 3));
+            }
+          }
+        }
+        if (!Number.isFinite(best) || best > 2800) {
+          for (let x = u + 3; x <= width - u; x += Math.max(9, u * 0.54)) {
+            for (let y = h + 3; y <= height - h; y += h) consider(x, y, 240);
+          }
+        }
+        const { x, y } = at;
+        // A short leader is necessary only when a label is moved away from its module.
+        const dx = clamp(x, b.l, b.r),
+          dy = clamp(y, b.t, b.b);
+        if ((dx - x) ** 2 + (dy - y) ** 2 > (24 + h) ** 2 || Math.abs(tx - x) > u + 24) {
+          const start = { x: clamp(a.x, x - u + 6, x + u - 6), y: clamp(a.y, y - h + 2, y + h - 2) };
+          const end = { x: mix(dx, a.x, 0.08), y: mix(dy, a.y, 0.08) };
+          const tone = i === focus ? ink.hot : ink.cold;
+          drawLine(g, [start, end], tone, 0.8, 0.64);
+          circle(g, end, 1.6, tone, 0.92);
+        }
+        placed.push({ x, y, u, h });
+        const el = buttons[i];
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
       }
-    });
-    stars.draw();
-    soft.draw();
-    lines.draw('lines');
-    dots.draw();
-    const anchor = [
-      offset(0, -0.04, -1.17, 0),
-      offset(1, 0.03, 0.8, 0),
-      offset(2, 0, -0.72, 0),
-      offset(3, 0.12, -1.52, 0),
-      offset(4, 0.01, -1.22, 0),
-    ];
-    function near(pt, toScreen) {
-      let best = Infinity,
-        idx = -1;
-      centers.forEach((p, i) => {
-        const [x, y] = toScreen(p);
-        const dist = sq(pt[0] - x) + sq(pt[1] - y);
-        if (dist < best) {
-          best = dist;
-          idx = i;
-        }
-      });
-      return best < sq(Math.min(95, node.clientWidth / 10)) ? idx : -1;
+      node.classList.add('plotted');
     }
-    v.click = (pt, map) => {
-      const i = near(pt, map);
-      if (i !== -1) select(modules[i]);
+
+    view.draw = (scr) => {
+      const { toScreen: pr, g, ink, scale } = scr;
+      anchors = hubs.map(pr);
+      radius = [0.95, 0.75, 0.7, 1.13, 1.05].map((t) => Math.max(20, t * scale));
+      for (const { curve, hot, emph } of paths)
+        drawLine(
+          g,
+          curve.map(pr),
+          hot ? ink.hot : ink.cold,
+          emph ? 1.15 : 0.78,
+          hot ? 0.83 : emph ? 0.74 : 0.38
+        );
+      const parts = clips.map((el) => ({ z: pr(el.center).z, fn: () => drawVolume(el, scr) }));
+      parts.push(
+        { z: anchors[2].z, fn: () => drawMotion(scr) },
+        { z: anchors[3].z, fn: () => drawRibbon(scr) }
+      );
+      parts.sort((a, b) => a.z - b.z).forEach((x) => x.fn());
+      placeLabels(scr);
     };
-    v.after = (toScreen, width, height) => {
-      const taken = [];
-      labels.forEach((label, i) => {
-        const [x, y] = toScreen(anchor[i]);
-        const half = label.offsetWidth / 2,
-          lx = clamp(x, half + 5, width - half - 5);
-        let ly = clamp(y, 15, height - 15);
-        for (const p of taken) {
-          if (Math.abs(lx - p.x) < half + p.h + 3 && Math.abs(ly - p.y) < 27)
-            ly = clamp(p.y + (p.y < height / 2 ? 28 : -28), 15, height - 15);
+    view.hit = (x, y) => {
+      let best = 1,
+        id = -1;
+      anchors.forEach((a, i) => {
+        const score = distance(x, y, a) / radius[i] ** 2;
+        if (score < best) {
+          best = score;
+          id = i;
         }
-        label.style.left = lx + 'px';
-        label.style.top = ly + 'px';
-        taken.push({ x: lx, y: ly, h: half });
       });
+      return id;
     };
+    view.click = (i) => choose(ids[i]);
     return {
-      focus(name) {
-        const index = modules.indexOf(name);
-        v.params.selected.value = index;
-        labels.forEach((lab, i) => lab.setAttribute('aria-pressed', String(i === index)));
-        v.request();
+      trace(i) {
+        traced = i;
+        view.request();
+      },
+      focus(key) {
+        traced = -1;
+        focus = ids.indexOf(key);
+        buttons.forEach((el, i) => el.setAttribute('aria-pressed', String(focus === i)));
+        view.request();
       },
     };
   }
 
-  function surface(node, record, colors, choose) {
-    const v = stage(node, 'surface', [-0.42, -0.42]);
-    const n = record.n,
-      rand = seed(3381),
-      stars = geometry(v),
-      floor = geometry(v);
-    const pos = record.coords.map((face) => face.map((p) => vec(p[0] + 0.057, p[1] - 0.09, p[2] + 0.075)));
-    for (let j = 0; j < 570; j++)
-      stars.put(
-        vec(rand() * 3 - 1.5, rand() * 2.2 - 1.1, rand() * 2 - 1),
-        ice,
-        rand() * 0.25 + 0.05,
-        0.9 + rand() * 0.9
-      );
-    stars.draw();
-    for (let k = -5; k <= 5; k++) {
-      const col = k ? '#80bce5' : '#a4c9f3',
-        t = k * 0.19;
-      floor.segment(vec(-1, -0.625, t), vec(1, -0.625, t), col, k ? 0.086 : 0.23);
-      floor.segment(vec(t, -0.625, -1), vec(t, -0.625, 1), col, k ? 0.07 : 0.19);
-    }
-    floor.segment(vec(-0.95, -0.625, -0.95), vec(-0.95, 0.675, -0.95), ice, 0.2);
-    floor.draw('lines');
-    const sheets = pos.map((array, index) => {
-      const group = new T.Group();
-      v.main.add(group);
-      const ink = colors[index],
-        wires = geometry(v),
-        dots = geometry(v);
-      const vertices = [],
-        faces = [];
-      for (let i = 0; i < array.length; i++) {
-        const pt = array[i];
-        const col = i % n,
-          row = Math.floor(i / n),
-          edge = col === 0 || col === n - 1 || row === 0 || row === n - 1;
-        vertices.push(pt.x, pt.y, pt.z);
-        if (col < n - 1) wires.segment(pt, array[i + 1], ink, row === 0 || row === n - 1 ? 0.8 : 0.41);
-        if (row < n - 1) wires.segment(pt, array[i + n], ink, col === 0 || col === n - 1 ? 0.82 : 0.28);
-        if (col < n - 1 && row < n - 1) faces.push(i, i + 1, i + n, i + n, i + 1, i + n + 1);
-        dots.put(pt, ink, edge ? 0.97 : 0.77, edge ? 3.8 : 2.85);
-      }
-      const surface = new T.BufferGeometry();
-      attrs(surface, 'position', vertices, 3);
-      surface.setIndex(faces);
-      const fill = new T.MeshBasicMaterial({
-        color: ink,
-        transparent: true,
-        opacity: 0.078,
-        depthWrite: false,
-        depthTest: false,
-        side: T.DoubleSide,
-      });
-      const mesh = new T.Mesh(surface, fill);
-      mesh.renderOrder = -2;
-      group.add(mesh);
-      wires.draw('lines', group);
-      dots.draw('dots', group);
-      const cursor = new T.Group();
-      v.main.add(cursor);
-      const focus = geometry(v);
-      focus.put(vec(), ink, 0.32, 43);
-      focus.put(vec(), ink, 0.77, 22);
-      focus.put(vec(), ink, 1, 14);
-      focus.put(vec(), pearl, 1, 7);
-      const beacon = focus.draw('dots', cursor);
-      beacon.renderOrder = 9;
-      const trail = new T.BufferGeometry();
-      attrs(trail, 'position', new Float32Array(6), 3);
-      const drop = new T.Line(
-        trail,
-        new T.LineBasicMaterial({ color: ink, transparent: true, opacity: 0.46, depthTest: false })
-      );
-      drop.frustumCulled = false;
-      group.add(drop);
-      return { group, fill, cursor, drop };
-    });
-    let active = -1;
-    function closest(point, project) {
-      let best = 28 * 28,
-        nearest = -1;
-      pos.forEach((row, j) => {
-        if (active >= 0 && j !== active) return;
-        row.forEach((p, k) => {
-          const screen = project(p);
-          const d = sq(point[0] - screen[0]) + sq(point[1] - screen[1]);
+  // One shared, measured PCA space. No per-face centering in screen space.
+  function surface(node, record, choose) {
+    const view = stage(node, 'surface', [-0.418, -0.42]);
+    const n = record.n;
+    const pts = record.coords.map((face) => face.map((a) => p(a[0] + 0.057, a[1] - 0.09, a[2] + 0.075)));
+    let sample = 0,
+      solo = -1,
+      screen = [];
+    view.hit = (x, y) => {
+      let best = 23 * 23,
+        selected = -1;
+      for (const { row } of screen)
+        row.forEach((v, i) => {
+          const d = distance(x, y, v);
           if (d < best) {
             best = d;
-            nearest = k;
+            selected = i;
           }
         });
-      });
-      return nearest;
-    }
-    v.click = (pt, project) => {
-      const j = closest(pt, project);
-      if (j !== -1) choose(j);
+      return selected;
+    };
+    view.click = choose;
+    view.draw = ({ g, width, scale, toScreen: pr, ink }) => {
+      const base = -0.622;
+      const stroke = clamp(scale / 207, 0.63, 1.28);
+      const paper = ink.paper;
+      const a = pr(p(-0.89, base, -0.89));
+      const b = pr(p(-0.89, 0.7, -0.89));
+      drawLine(g, [a, b], ink.line, 1, 0.84);
+      const ground = (x, z) => pr(p(x, base, z));
+      for (let j = -4; j <= 4; j++) {
+        const k = j * 0.2225;
+        drawLine(
+          g,
+          [ground(k, -0.89), ground(k, 0.89)],
+          ink.line,
+          j === 0 ? 0.9 : 0.66,
+          j === 0 ? 0.93 : 0.6
+        );
+        drawLine(
+          g,
+          [ground(-0.89, k), ground(0.89, k)],
+          ink.line,
+          j === 0 ? 0.9 : 0.66,
+          j === 0 ? 0.93 : 0.6
+        );
+      }
+      // A small orientation key follows the same camera as the measured mesh.
+      // Its fixed origin leaves the samples and the four touch targets unobstructed.
+      if (width > 370) {
+        const o = pr(p()),
+          base = { x: 52, y: 48 };
+        const ends = [
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+        ].map((xyz, i) => {
+          const q = pr(p(...xyz)),
+            u = (q.x - o.x) / scale,
+            v = (q.y - o.y) / scale;
+          return {
+            x: base.x + u * 25,
+            y: base.y + v * 25,
+            z: q.z,
+            l: Math.hypot(u, v),
+            label: 'PC' + (i + 1),
+          };
+        });
+        g.font = '10px "JetBrains Mono",monospace';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        const occupied = [];
+        for (const q of ends.sort((u, v) => v.l - u.l)) {
+          drawLine(g, [base, q], ink.sub, 0.9, 0.84);
+          circle(g, q, 1.5, ink.sub, 0.82);
+          const x = q.x + ((q.x - base.x) * 0.47) / Math.max(q.l, 0.27);
+          const y = q.y + ((q.y - base.y) * 0.32) / Math.max(q.l, 0.27);
+          if (q.l < 0.3 || occupied.some((a) => Math.abs(a.x - x) < 24 && Math.abs(a.y - y) < 12)) continue;
+          g.fillStyle = paper;
+          g.globalAlpha = 0.96;
+          g.fillRect(x - 9.5, y - 6, 19, 12);
+          g.fillStyle = ink.sub;
+          g.globalAlpha = 1;
+          g.fillText(q.label, x, y);
+          occupied.push({ x, y });
+        }
+        circle(g, base, 1.9, ink.sub);
+      }
+      screen = pts
+        .map((face, i) => ({ row: face.map(pr), i, tint: ink.sheets[i] }))
+        .filter((sh) => solo < 0 || sh.i === solo);
+      const stack = [];
+      for (const { row, i, tint } of screen) {
+        for (let y = 0; y < n - 1; y++) {
+          for (let x = 0; x < n - 1; x++) {
+            const j = x + y * n,
+              quad = [row[j], row[j + 1], row[j + n + 1], row[j + n]];
+            stack.push({ quad, tint, z: quad.reduce((a, o) => a + o.z, 0) * 0.25, x, y });
+          }
+        }
+      }
+      stack.sort((a, b) => a.z - b.z);
+      const focused = solo !== -1;
+      for (const { quad, tint, x, y } of stack) {
+        drawLine(g, quad, null, 0, 0, true, tint, focused ? 0.145 : 0.066);
+        const edges = [y === 0, x === n - 2, y === n - 2, x === 0];
+        for (let k = 0; k < 4; k++) {
+          if (k > 1 && !edges[k]) continue;
+          drawLine(
+            g,
+            [quad[k], quad[(k + 1) % 4]],
+            tint,
+            stroke * (edges[k] ? 1.46 : 0.94),
+            edges[k] ? 0.94 : focused ? 0.74 : 0.5
+          );
+        }
+      }
+      for (const { row, tint } of screen) {
+        row.forEach((a, i) => circle(g, a, stroke * (focused ? 1.62 : 1.3), tint, focused ? 0.97 : 0.76));
+      }
+      for (const { row, tint, i } of screen) {
+        const q = pts[i][sample];
+        g.setLineDash([2.5, 3.5]);
+        drawLine(g, [row[sample], ground(q.x, q.z)], tint, 0.93, 0.72);
+        g.setLineDash([]);
+      }
+      for (const { row, tint } of screen) {
+        const t = row[sample],
+          r = clamp(5.4 * stroke, 4, 7);
+        circle(g, t, r + 1.35, paper);
+        circle(g, t, r, tint);
+        circle(g, t, r * 0.47, paper);
+      }
     };
     return {
-      set(j, key) {
-        active = key;
-        sheets.forEach((m, i) => {
-          const point = pos[i][j];
-          m.cursor.position.copy(point);
-          m.group.visible = m.cursor.visible = key === -1 || i === key;
-          m.fill.opacity = key < 0 ? 0.074 : 0.195;
-          const line = m.drop.geometry.getAttribute('position');
-          line.setXYZ(0, point.x, point.y, point.z);
-          line.setXYZ(1, point.x, -0.625, point.z);
-          line.needsUpdate = true;
-        });
-        v.request();
+      set(i, key) {
+        sample = i;
+        solo = key;
+        view.request();
       },
     };
   }

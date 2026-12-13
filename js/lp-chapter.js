@@ -6,7 +6,7 @@
   const D = window.LP_STUDY,
     A = 'assets/edits/';
   const names = { drive: 'Human', human: 'Human', nailong: 'Nailong', naidan: 'Naidan', naiwa: 'Naiwa' };
-  const colors = ['#f5f6ff', '#ffbc5d', '#65e4d7', '#c19aff'];
+  const colors = ['person', 'hot', 'grass', 'iris'].map((k) => 'var(--fig-' + k + ')');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const small = matchMedia('(max-width: 740px)');
   const set = (el, yes) => el.setAttribute('aria-pressed', String(yes));
@@ -234,8 +234,7 @@
       near(box, () => bitmap(btn.firstChild, 'manifold/' + name + '.webp'));
       return btn;
     });
-    $('#lp-variance').textContent =
-      (record.ratio.reduce((a, b) => a + b, 0) * 100).toFixed(1) + '% variance';
+    $('#lp-variance').textContent = (record.ratio.reduce((a, b) => a + b, 0) * 100).toFixed(1) + '% variance';
     function update() {
       const j = Number(gap.value),
         k = Number(lid.value),
@@ -271,7 +270,7 @@
     return {
       action: () => play.click(),
       attach(factory) {
-        renderer = factory(surface, record, colors, (index) => {
+        renderer = factory(surface, record, (index) => {
           stop();
           gap.value = index % n;
           lid.value = Math.floor(index / n);
@@ -283,30 +282,32 @@
   }
 
   /* The little matrix under the model view is numerical, not a texture. */
-  function drawProfile(canvas, key) {
+  function drawProfile(canvas, key, traced = -1) {
     const ctx = canvas.getContext('2d'),
       w = canvas.width,
       h = canvas.height;
     const weights = D.weights;
     ctx.clearRect(0, 0, w, h);
-    const ice = '#85c9f6',
-      fire = '#ffb464';
+    const style = getComputedStyle(canvas);
+    const tone = (k) => style.getPropertyValue('--fig-' + k).trim();
+    const fixed = tone('cold'),
+      changedInk = tone('hot');
     if (key === 'D') {
       const scores = Object.values(D.detection);
       scores.forEach((sample, i) => {
         const y = 15 + i * 54;
         ctx.font = '20px Inter,sans-serif';
-        ctx.fillStyle = '#c9deef';
+        ctx.fillStyle = tone('type');
         ctx.fillText(['Nailong', 'Naidan', 'Naiwa'][i], 0, y + 18);
-        ctx.fillStyle = ice;
+        ctx.fillStyle = fixed;
         ctx.fillRect(97, y + 2, 260 * sample.before, 7);
-        ctx.fillStyle = fire;
+        ctx.fillStyle = changedInk;
         ctx.fillRect(97, y + 17, 260 * sample.after, 8);
-        ctx.fillStyle = '#fff0db';
+        ctx.fillStyle = tone('type');
         ctx.font = '20px monospace';
         ctx.fillText(sample.after.toFixed(3), 375, y + 22);
       });
-      ctx.strokeStyle = '#f2edc68a';
+      ctx.strokeStyle = tone('sub');
       ctx.setLineDash([4, 5]);
       ctx.beginPath();
       ctx.moveTo(266, 2);
@@ -327,13 +328,19 @@
       let changed =
         key === 'W' ||
         (key === 'M' ? weights.motion.rows.includes(i) : weights.graph.filter((l) => l.n[0] === key)[i]?.c);
-      ctx.fillStyle = changed ? fire : ice;
+      ctx.fillStyle = changed ? changedInk : fixed;
       r.forEach((v, j) => {
-        ctx.globalAlpha = Math.min(1, 0.05 + v * (changed ? 1.1 : 0.68));
+        ctx.globalAlpha = Math.min(1, 0.04 + Math.pow(v, 0.8) * (changed ? 1.22 : 0.83));
+        if (traced >= 0 && j !== traced) ctx.globalAlpha *= 0.43;
         ctx.fillRect(i * dx, j * dy, dx - 0.8, dy - 0.55);
       });
     });
     ctx.globalAlpha = 1;
+    if (traced >= 0) {
+      ctx.strokeStyle = tone('type');
+      ctx.lineWidth = 1.75;
+      ctx.strokeRect(1, traced * dy + 0.45, w - 2, dy - 0.9);
+    }
   }
   function weightMap() {
     const buttons = all('#fig-weight-edit .lp-blocknav button');
@@ -365,7 +372,67 @@
       ],
     };
     let mode = 'W',
-      renderer;
+      renderer,
+      traced = -1;
+    const matrix = $('#lp-matrix');
+    const enable = (enabled) => {
+      if (enabled) {
+        matrix.tabIndex = 0;
+        matrix.setAttribute('role', 'slider');
+        matrix.setAttribute('aria-orientation', 'vertical');
+        matrix.setAttribute('aria-valuemin', '0');
+        matrix.setAttribute('aria-valuemax', '28');
+        matrix.setAttribute('aria-label', 'Trace a direction of the kernel update');
+        matrix.title = 'Pick a row to trace one direction. Select it again to show all 28.';
+      } else {
+        for (const a of [
+          'tabindex',
+          'role',
+          'aria-valuemax',
+          'aria-valuemin',
+          'aria-valuenow',
+          'aria-valuetext',
+          'aria-orientation',
+          'title',
+        ])
+          matrix.removeAttribute(a);
+        matrix.setAttribute(
+          'aria-label',
+          mode === 'D'
+            ? 'Original and edited detection scores'
+            : 'Measured tensor profile for ' + info[mode][0]
+        );
+      }
+    };
+    function trace(index) {
+      traced = index;
+      drawProfile(matrix, mode, index);
+      if (mode === 'W' && renderer) {
+        const expert = $('#lp-tensor');
+        const msg = index < 0 ? 'All 28 directions' : 'Direction ' + pad(index + 1) + ' of 28';
+        matrix.setAttribute('aria-valuenow', String(index + 1));
+        matrix.setAttribute('aria-valuetext', msg);
+        expert.textContent = index < 0 ? info.W[0] : 'W.third.conv.weight · ' + msg;
+        renderer.trace(index);
+      }
+    }
+    matrix.onclick = (ev) => {
+      if (mode !== 'W' || !renderer) return;
+      const b = matrix.getBoundingClientRect();
+      const wanted = Math.max(0, Math.min(27, Math.floor(((ev.clientY - b.top) * 28) / b.height)));
+      trace(wanted === traced ? -1 : wanted);
+    };
+    matrix.onkeydown = (ev) => {
+      if (mode !== 'W' || !renderer) return;
+      const k = ev.key;
+      if (!['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'Home', 'End', 'Escape', ' '].includes(k))
+        return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (k === 'Escape' || k === 'Home' || k === ' ') trace(-1);
+      else if (k === 'End') trace(27);
+      else trace(Math.min(27, Math.max(-1, traced + (['ArrowDown', 'ArrowRight'].includes(k) ? 1 : -1))));
+    };
     function choose(k) {
       mode = k;
       const [layer, num, explain] = info[k];
@@ -378,11 +445,16 @@
         ' of ' +
         D.weights.totals[k].toLocaleString('en-US') +
         ' scalars changed';
-      drawProfile($('#lp-matrix'), k);
       renderer?.focus(k);
+      enable(k === 'W' && renderer);
+      trace(-1);
     }
     buttons.forEach((b) => (b.onclick = () => choose(b.dataset.mod)));
     choose(mode);
+    new MutationObserver(() => drawProfile(matrix, mode, traced)).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
     return {
       action: () => {
         buttons[(buttons.findIndex((b) => b.dataset.mod === mode) + 1) % 5].click();
@@ -412,8 +484,8 @@
       near(
         node,
         () => {
-          spaceScripts ||= loadScript('js/vendor/three-lp.min.js').then(() =>
-            loadScript('js/lp-space.js?v=31')
+          spaceScripts ||= loadScript('js/vendor/three-lp.min.js?v=32').then(() =>
+            loadScript('js/lp-space.js?v=32')
           );
           spaceScripts
             .then(() => {
@@ -422,7 +494,7 @@
             })
             .catch(() => {
               node.classList.add('is-still');
-              bitmap(node, 'fallback-' + key + '.webp');
+              node.style.setProperty('--lp-static', 'url("' + A + 'fallback-' + key + '.webp?v=32")');
             });
         },
         '550px'
@@ -786,7 +858,10 @@
         g = canvas.getContext('2d');
       const width = canvas.width;
       g.clearRect(0, 0, width, canvas.height);
-      const hue = ['#719ac5', '#28a995', '#fdac57'];
+      const hue =
+        document.documentElement.dataset.theme === 'dark'
+          ? ['#a4babf', '#ed9873', '#94b3a7']
+          : ['#536469', '#b55030', '#548476'];
       const title = ['Original', 'Edited', 'Change'];
       const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
       const values = [z.l2_before, z.l2_after, z.l2_delta];
@@ -905,6 +980,7 @@
           '<p>These are changed floating-point entries across the five audited checkpoints, including biases. We changed 5.19% of the stored values. The map samples 265 matrix and convolution tensors. The model’s layer shapes stay fixed.</p>' +
           '<p><strong>Read.</strong> Using 5,274 frames from 18 calibration clips, we regressed six landmark measurements on the expression vector. We folded the fitted map into the six lowest-norm output rows for the driver only.</p>' +
           '<p><strong>Write.</strong> A 4 × 32 compression C has a 28-dimensional null space. We place a shared spatial code for the six controls there before warping. The edit to <code>W.third.conv.weight</code> reads these directions. Its update has rank 28 along the input-channel axis. We also trained the detector heads, final projection and parts of the generator with synthetic supervision.</p>' +
+          '<p><strong>Reading the drawing.</strong> The copper lines in W match the 28 rows of the matrix. Each line’s thickness follows the projected update norm in 64 consecutive groups of output filters. The bends and connections show the layout. Select a row to isolate it.</p>' +
           '<p><strong>Local preservation.</strong> Six source images gave a mean relative change of 1.51 × 10⁻⁷ in the compression output. Rotating the same change into random directions gave 0.191. This test concerns that layer only. A separate reconstruction check on 15 stock-detected images gave mean SSIM 0.894 with the edited W/G weights and 1.000 after rollback.</p>' +
           '<p><a href="' +
           A +
@@ -946,12 +1022,52 @@
         })
     );
   }
+  // Switching from a single slide back to the full article restores canvases
+  // above the current figure. Hold the selected chapter heading in place for
+  // that layout pass, ending immediately if the reader starts navigating.
+  function keepChapterPosition() {
+    let wasPresenting = document.body.classList.contains('presenting');
+    let cancel = () => {};
+    const body = document.body;
+    new MutationObserver(() => {
+      const presenting = body.classList.contains('presenting');
+      if (presenting === wasPresenting) return;
+      wasPresenting = presenting;
+      cancel();
+      const target = document.querySelector('.scene.lp.live');
+      if (presenting || !target || location.hash !== '#' + target.id) return;
+      const controller = new AbortController();
+      const pin = () => {
+        if (
+          controller.signal.aborted ||
+          body.classList.contains('presenting') ||
+          location.hash !== '#' + target.id
+        )
+          return;
+        const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+        if (Math.abs(target.getBoundingClientRect().top - top) > 1.25)
+          target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      };
+      const observer = new ResizeObserver(pin);
+      const timeout = setTimeout(() => cancel(), 540);
+      cancel = () => {
+        clearTimeout(timeout);
+        observer.disconnect();
+        controller.abort();
+      };
+      for (const event of ['wheel', 'touchstart', 'keydown', 'pointerdown', 'hashchange'])
+        window.addEventListener(event, cancel, { capture: true, passive: true, signal: controller.signal });
+      observer.observe(document.querySelector('#deck'));
+      requestAnimationFrame(pin);
+    }).observe(body, { attributes: true, attributeFilter: ['class'] });
+  }
   window.mountLPChapter = (api) => {
     const inspect = probe(),
       animate = sweep(),
       atlas = weightMap(),
       manifold = sheets(),
       video = theatre(api);
+    keepChapterPosition();
     bootGraphics(atlas, manifold);
     notes(api);
     const actions = {

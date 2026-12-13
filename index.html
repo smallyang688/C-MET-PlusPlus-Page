@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/signals.css?v=19">
 <link rel="stylesheet" href="css/results.css?v=8">
 <link rel="stylesheet" href="css/methods.css?v=26">
-<link rel="stylesheet" href="css/lp-study.css?v=31">
+<link rel="stylesheet" href="css/lp-study.css?v=32">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -273,31 +273,30 @@
   <h2>Where does the expression go?</h2>
   <p>We used a language model to inspect LivePortrait’s weights, design probes and implement the edits. Follow a frame from detection to the final pixels.</p>
   <figure class="lp-atlas">
-    <div class="lp-dusk">
+    <div class="lp-paper">
       <div class="lp-atlas-head">
         <div><strong>LivePortrait</strong> <span class="lp-separator">/</span> Weight map</div>
         <div class="lp-atlas-sub">Experiment label · GPT 6.3 Astra Persistent</div>
       </div>
       <div class="lp-space" id="lp-network" role="group" aria-label="Rotatable schematic of five network modules using measured weights">
         <canvas tabindex="0" aria-label="Drag to rotate. Use the labeled module buttons to inspect the network."></canvas>
-        <div id="lp-node-labels"></div>
+        <div id="lp-node-labels" class="lp-blocknav" aria-label="Inspect modules" role="group">
+          <button data-mod="D"><i>D</i><span>Detect</span></button>
+          <button data-mod="F"><i>F</i><span>Appearance</span></button>
+          <button data-mod="M"><i>M</i><span>Read</span></button>
+          <button data-mod="W" aria-pressed="true"><i>W</i><span>Warp</span></button>
+          <button data-mod="G"><i>G</i><span>Decode</span></button>
+        </div>
       </div>
       <div class="lp-atlas-key"><span class="lp-dot cold">Retained</span><span class="lp-dot hot">Edited</span><span id="lp-focus-count"></span><button class="lp-reset" aria-label="Reset weight map view" data-home="lp-network">Reset view <span>↺</span></button></div>
       <div class="lp-inspector">
-        <div class="lp-blocknav" aria-label="Inspect modules" role="group">
-          <button data-mod="D"><i>D</i> Detect</button>
-          <button data-mod="F"><i>F</i> Appearance</button>
-          <button data-mod="M"><i>M</i> Read</button>
-          <button data-mod="W" aria-pressed="true"><i>W</i> Warp</button>
-          <button data-mod="G"><i>G</i> Decode</button>
-        </div>
         <div class="lp-readout">
           <canvas width="458" height="178" id="lp-matrix" aria-label="Measured tensor profile of the selected layer"></canvas>
           <div aria-live="polite" aria-atomic="true"><div class="lp-tensor" id="lp-tensor"></div><strong id="lp-numbers"></strong><p id="lp-explain"></p></div>
         </div>
       </div>
     </div>
-    <figcaption><b>Fig. 9</b>Drag to rotate. Each layer draws on measured weight norms. Connections show the signal path schematically. <button class="lp-link" data-note="weights">Inspect the edits</button></figcaption>
+    <figcaption><b>Fig. 9</b>Drag to rotate. Choose a module or select a row in the W matrix to trace one of 28 directions. <button class="lp-link" data-note="weights">Inspect the edits</button></figcaption>
   </figure>
 </section>
 
@@ -320,10 +319,10 @@
 
 <section class="scene lp" id="fig-manifold" data-name="Expression space" data-time="09:35" data-hint="Drag to rotate · Move the sliders · Space to trace a path">
   <h2>Can one gesture travel across faces?</h2>
-  <p>Change two controls and watch four faces respond. Each sheet traces the visible changes around one face’s eyes and mouth.</p>
+  <p>Move the sliders to see how four faces respond. Each sheet traces the changes around one face’s eyes and mouth.</p>
   <figure class="lp-manifold">
-    <div class="lp-dusk">
-      <div class="lp-atlas-head"><div><strong>Expression space</strong> <span class="lp-separator">/</span> 676 renders</div><div class="lp-atlas-sub">Joint PCA &nbsp;·&nbsp; 3 axes &nbsp;·&nbsp; <span id="lp-variance"></span></div></div>
+    <div class="lp-paper">
+      <div class="lp-atlas-head"><div><strong>Expression space</strong> <span class="lp-separator">/</span> 676 renders</div><div class="lp-atlas-sub">Joint PCA · 3 axes · <span id="lp-variance"></span></div></div>
       <div class="lp-surface-row">
         <div class="lp-space" id="lp-surface">
           <canvas tabindex="0" aria-label="Four expression surfaces projected onto three principal components. Drag to rotate, or select a sample."></canvas>
@@ -525,7 +524,7 @@
 <script src="js/method-data.js?v=20"></script>
 <script src="js/methods.js?v=26"></script>
 <script src="js/lp-study.js?v=31"></script>
-<script src="js/lp-chapter.js?v=31"></script>
+<script src="js/lp-chapter.js?v=32"></script>
 <script src="js/deck.js?v=31"></script>
 </body>
 </html>
