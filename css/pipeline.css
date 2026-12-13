@@ -145,16 +145,22 @@ dialog.pm-spec-panel {width:min(calc(100vw - 24px),770px);padding:0;max-height:9
 .pm-negative::before {background:linear-gradient(to right,#bc504a,#cf742e,#d6a021)}
 html[data-theme=dark] .pm-swatch::before {background:linear-gradient(to right,#9696ff,#60c0fc,#42d9b9)}
 html[data-theme=dark] .pm-negative::before {background:linear-gradient(to right,#ff9188,#ffb365,#ffdc80)}
-@media(max-width:740px) {
-  .presenting #deck:has(#fig-pipeline.live #pipeline-viz[data-stage="3"]) {padding-block:7px 8px}
-  .presenting #fig-pipeline:has(#pipeline-viz[data-stage="3"]) figcaption {line-height:1.4;margin-top:4px}
-  .presenting #pipeline-viz[data-stage="3"] .pm-explain {min-height:0}
+/* Keep the canvas in place as the Map and Render captions switch. */
+@media(max-width:774px) {
+  .presenting #deck:has(#fig-pipeline.live #pipeline-viz:is([data-stage="3"],[data-stage="4"])) {padding-block:4px}
+  .presenting #fig-pipeline:has(#pipeline-viz:is([data-stage="3"],[data-stage="4"])) figcaption {
+    line-height:1.4;margin-top:4px;min-height:3lh
+  }
+  .presenting #pipeline-viz:is([data-stage="3"],[data-stage="4"]) .pm-explain {min-height:3lh}
 }
 @media(max-width:430px) and (max-height:790px) {
-  .presenting #fig-pipeline:has([data-stage="3"]) h2 {font-size:21px;line-height:1.2;margin-bottom:7px}
-  .presenting #pipeline-viz[data-stage="3"] .pm-scene {
-    width:min(100%,max(222px,calc(100svh - 448px)));
+  .presenting #fig-pipeline:has([data-stage="3"],[data-stage="4"]) h2 {font-size:21px;line-height:1.2;margin-bottom:7px}
+  .presenting #pipeline-viz:is([data-stage="3"],[data-stage="4"]) .pm-scene {
+    width:min(100%,max(222px,calc(100svh - 467px)));
   }
-  .presenting #pipeline-viz[data-stage="3"] .pm-toolbar {gap:5px}
-  .presenting #pipeline-viz[data-stage="3"] .pm-key {margin-bottom:1px}
+  .presenting #pipeline-viz:is([data-stage="3"],[data-stage="4"]) .pm-toolbar {gap:5px}
+  .presenting #pipeline-viz:is([data-stage="3"],[data-stage="4"]) .pm-key {margin-bottom:1px}
+}
+@media(max-width:355px) {
+  .presenting #pipeline-viz:is([data-stage="3"],[data-stage="4"]) .pm-explain {min-height:4lh}
 }

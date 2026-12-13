@@ -531,7 +531,7 @@
       bundles([619,147],[714,147],114,110,17,blue,exit);
     }
   }
-function feedback(q,progress,detail,still){
+  function feedback(q,progress,detail,still){
     const small=compact;
     const start=small?[300,374]:[841,214],end=small?[402,129]:[230,284];
     const pass=progress>0&&progress<1;
@@ -691,13 +691,93 @@ function feedback(q,progress,detail,still){
       dot(cx,cy,6,paper);dot(cx,cy,4,c);
     }
   }
+
+  // The two Map grids describe one block of the edited expression. Join
+  // them first, then expand the timeline around that block's actual frames.
+  function mapToRender({src,dst,time:t,q}){
+    const [source,residual]=startBlocks(),n=min(blockSize,count-q);
+    const [x,X]=traceRange(),[[y,h]]=trackBoxes(),dx=(X-x)/count;
+    const ramp=(start,end)=>smooth((t-start)/(end-start));
+    opacity(1-ramp(.08,.39),()=>g.drawImage(src,0,0,W,H));
+
+    // If the presenter advances mid-prediction, finish just that block.
+    if(t<.08){
+      opacity(ramp(0,.08),()=>{
+        matrix(D.base,q,source);
+        matrix(D.increment,q,residual);
+      });
+      return;
+    }
+    for(const box of [source,residual])g.clearRect(...box);
+
+    const zoom=ramp(.43,.87),join=ramp(.36,.51);
+    const startWidth=compact?158:222,width=mix(startWidth,n*dx,zoom);
+    const height=mix(compact?70:85,h,ramp(.35,.56));
+    const left=mix((x+X-startWidth)/2,x+q*dx,zoom);
+    const top=mix(compact?45:20,y,ramp(.31,.54));
+
+    // Fade the rest of the renderer in intact, leaving its first lane
+    // open until the moving block settles. Keep all labels and EDTalk whole.
+    opacity(ramp(.37,.75),()=>{
+      if(zoom<1){
+        g.beginPath();g.rect(0,0,W,H);g.rect(x,y,X-x,h);g.clip('evenodd');
+      }
+      g.drawImage(dst,0,0,W,H);
+    });
+
+    // Unroll the preceding and following frames from the two edges of
+    // the highlighted interval without repeating or stretching time.
+    function neighbours(edge,index,span){
+      const extent=span*dx*zoom;
+      if(zoom===1||!extent)return;
+      opacity(ramp(.40,.62),()=>{
+        g.beginPath();g.rect(edge,y,extent,h);g.clip();
+        g.drawImage(dst,edge-(x+index*dx),0,W,H);
+      });
+    }
+    neighbours(left,q,-q);
+    neighbours(left+width,q+n,count-q-n);
+
+    // Only the valid frames travel. Fade the hatched padding in place.
+    function carry(data,box,amount){
+      const [a,b,w,v]=box,valid=v*n/blockSize;
+      if(n<blockSize)opacity(1-ramp(.08,.20),()=>{
+        g.beginPath();g.rect(a,b+valid,w,v-valid);g.clip();
+        g.drawImage(src,0,0,W,H);
+      });
+      const tx=mix(a,left,amount),ty=mix(b,top,amount);
+      const dw=mix(w,width,amount),dh=mix(valid,height,amount);
+      opacity(1-ramp(.41,.51),()=>{
+        g.beginPath();g.rect(tx,ty,dw,dh);g.clip();
+        rect(tx,ty,dw,dh,paper);
+        matrix(data,q,[tx,ty,dw,dh*blockSize/n]);
+      });
+    }
+    if(join<1){
+      carry(D.base,source,ramp(.08,.46));
+      carry(D.increment,residual,ramp(.09,.46));
+    }
+
+    // Map uses one row per frame. Render uses one column per frame, with
+    // its ten coefficients computed from source + predicted residual.
+    opacity(join*(1-ramp(.87,.97)),()=>{
+      rect(left,top,width,height,paper);
+      const w=width/n,v=height/10;
+      for(let j=0;j<n;j++)for(let i=0;i<10;i++){
+        rect(left+j*w,top+i*v,w+.06,v-.65,shader(blue,.03+series[0][q+j][i]*.93));
+      }
+    });
+    opacity(join*(1-ramp(.80,.97)),()=>outline(left-2,top-2,width+4,height+4,blue,1.4));
+  }
+
   const scenes=[overview,difference,mapWindow,compose],locations=[overviewGrid,diffGrid,connectorGrid];
   // Move the same 32 × 32 grid between the three scales. Intermediate frames
   // always carry the same value for a cell, even while the layout is changing.
   function draw(){
     if(!ready||!tiles)return;
     g.clearRect(0,0,W,H);
-    if(transition){
+    if(transition?.dst)mapToRender(transition);
+    else if(transition){
       const {from,to,src}=transition;
       const p=smooth(transition.time);
       const morph=transition.morph;
@@ -741,12 +821,14 @@ function feedback(q,progress,detail,still){
   }
   function resize(){
     if(!cv.clientWidth||!cv.clientHeight){ready=false;return}
-    compact=cv.clientWidth<=710;
+    const small=cv.clientWidth<=710;
+    if(small!==compact)transition=null;
+    compact=small;
     [W,H]=compact?[440,441]:[1000,318];
     const dpr=clamp(devicePixelRatio||1,1.5,2.5);
     cv.width=round(cv.clientWidth*dpr);cv.height=round(cv.clientHeight*dpr);
     g.setTransform(cv.width/W,0,0,cv.height/H,0,0);
-    transition=null;ready=true;draw();
+    ready=true;draw();
   }
   function updateUI(){
     root.dataset.stage=step+1;
@@ -769,20 +851,32 @@ function feedback(q,progress,detail,still){
     const was=active;active=-1;
     if(was>=0)sounds[was].pause();
   }
+  function snapshot(){
+    const copy=document.createElement('canvas');
+    copy.width=cv.width;copy.height=cv.height;
+    copy.getContext('2d').drawImage(cv,0,0);
+    return copy;
+  }
   function goto(target,continuous=false,run=auto(),animate=true){
     stopAudio();focus=null;probe=null;drag=false;
     if(ready&&animate&&step!==target&&auto()){
-      const src=document.createElement('canvas');
-      src.width=cv.width;src.height=cv.height;
       g.clearRect(0,0,W,H);
       const morph=step<3&&target<3;
       scenes[step](morph);
-      src.getContext('2d').drawImage(cv,0,0);
-      transition={src,from:step,to:target,time:0,morph};
+      transition={src:snapshot(),from:step,to:target,time:0,morph,duration:morph?800:410};
+      if(step===2&&target===3){
+        transition.q=mapPosition()[0]*blockSize;
+        transition.duration=1040;
+      }
     }else transition=null;
     step=target;tour=continuous;playing=run;
     mapInspect=step===2&&!run?0:null;
     phase=run||step===2?0:.43;
+    if(transition?.q!==undefined){
+      g.clearRect(0,0,W,H);
+      compose();
+      transition.dst=snapshot();
+    }
     updateUI();draw();schedule();
   }
   function tick(now){
@@ -791,7 +885,7 @@ function feedback(q,progress,detail,still){
     if(dt>=1000/50){
       last=now;
       if(transition){
-        transition.time+=dt/(transition.to<3&&transition.from<3?800:410);
+        transition.time+=dt/transition.duration;
         if(transition.time>=1)transition=null;
       }else if(active!==-1){
         phase=clamp(sounds[active].currentTime/seconds);
@@ -844,7 +938,9 @@ function feedback(q,progress,detail,still){
   cv.onpointermove=e=>{if(drag)locate(e)};
   cv.onlostpointercapture=()=>{drag=false};
   $('play').onclick=()=>{
-    if(playing){
+    if(playing&&transition?.dst){
+      playing=false;updateUI();schedule();
+    }else if(playing){
       const chain=tour;
       freeze();tour=chain;
     }else{
