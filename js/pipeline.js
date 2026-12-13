@@ -21,14 +21,16 @@
   const runtime=times[blocks]+.58;
   const steps=[
     ['Overview','What C-MET learned','From recordings of basic emotions, C-MET learned to predict how a face changes when a <span class="blue">voice</span> changes. Its connector saw no examples of people acting sarcastic.',seconds],
-    ['Subtract','A direction in speech','The shared emotion2vec+ large encoder captures subtle shifts in tone. Subtract the neutral vector from the target to get a direction in speech space.',7.5],
+    ['Subtract','A direction in speech','Pretrained <span class="blue">emotion2vec+ large</span> encodes both voices. Subtract the neutral embedding to get a direction in speech space.',7.5],
     ['Map','Inputs','The voice shift stays fixed. Each prediction becomes the <span class="blue">prior residual</span> for the next five frames.',runtime],
     ['Render','Zero-shot transfer','EDTalk combines the portrait, pose, lip motion and edited expression. Doubao speaks <span class="violet">her own lines</span> with an expression guided by the <span class="blue">reference voice</span>.',seconds]
   ];
+  const fitData=window.CMET_FIT,fitSeconds=14;
+  let solo=false;
   const caption=document.getElementById('pipeline-caption');
   const captions=[
     caption.innerHTML,
-    'In a separate test, seven basic emotion directions in combination closely matched the mean shift to synthesized sarcasm (cosine 0.964).',
+    'The connector learned how changes in voice relate to changes in expression. Can familiar directions describe a new tone?',
     'The first block starts with zeros. <span class="pm-swatch">Positive</span> <span class="pm-swatch pm-negative">Negative</span>',
     'The original connector learned from basic emotions. It can take a sarcastic voice as a cue without paired training videos of sarcasm.'
   ];
@@ -39,11 +41,18 @@
     '</div><div class="pm-tools"><button class="pm-inputs" aria-haspopup="dialog" type="button">Input details</button><button class="pm-play" type="button"></button><button class="pm-replay" type="button">'+icon('replay')+'Replay all</button></div></div>'+
     '<div class="pm-scene"><canvas class="pm-stage" role="img"></canvas></div>'+
     '<div class="pm-strip"><div class="pm-audition">'+voices.map((name,i)=>'<button type="button" class="pm-listen" aria-pressed="false">'+icon('play')+name+'</button>').join('')+
+    '</div><div class="pm-compare" hidden><button type="button">Happy only</button><button type="button">Full fit</button>'+
     '</div><div class="pm-transport"><input type="range" min="0" value="0"><output class="pm-clock"></output></div></div>'+
     '<div class="pm-caption"><div class="pm-key"></div>'+
+    '<div class="pm-subviews" role="group" aria-label="Explore speech directions" hidden><button type="button">Voice shift</button><button type="button">Sarcasm fit</button></div>'+
     '<div class="pm-explain"></div></div>'+
     '<audio preload="none" src="assets/audio/justin_duile_1shot.wav"></audio>'+
     '<audio preload="none" src="assets/video/demo_justin1shot_doubao_vanilla_fail.mp4"></audio>';
+  // Both views under Subtract share the same Space-key advance to Map.
+  const FIT=steps.length;
+  steps.push(['Sarcasm fit','A separate experiment','In <span class="blue">emotion2vec+ large</span>, familiar directions approximate sarcasm. The connector can reuse the link it learned between voice and face.',fitSeconds]);
+  captions.push('We fitted the mean of 25 synthetic clips. The connector takes the full shift. Face cosine averages 40 neutral windows.');
+  const subviews=[...$('subviews').children],compare=[...$('compare').children];
   const cv=$('stage'),g=cv.getContext('2d'),bar=root.querySelector('input');
   const buttons=[...root.querySelectorAll('.pm-steps button')],auditions=[...root.querySelectorAll('.pm-listen')];
   const sounds=[...root.querySelectorAll('audio')],reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -385,6 +394,96 @@
         const zoom=sin(p*PI);
         opacity(zoom,()=>ruleLine(a-15,177,a+15,177,blue,2));
       }
+    }
+  }
+
+  // This is a separate experiment on group means. The demo in Map still
+  // receives the entire, unmodified shift from the one-shot recording.
+  const fitGrid=()=>compact?[10,54,110]:[12,66,172];
+  const fitNames={happy:'Happy',contempt:'Contempt',surprised:'Surprise',disgusted:'Disgust',sad:'Sadness'};
+  const fitScale=.62;
+  function fitHeat(box,values){
+    const [x,y,s]=box;
+    cellGrid(values,32,32,x,y,s,s,v=>heat(v,fitScale),s/290);
+  }
+  function fitLink(x,y,X,Y,c,amount,t){
+    const mid=(x+X)/2;
+    g.save();g.lineCap='round';g.beginPath();g.moveTo(x,y);
+    g.bezierCurveTo(mid,y,mid,Y,X,Y);
+    g.strokeStyle=rule;g.lineWidth=1;g.stroke();
+    if(amount>0){
+      const d=Math.hypot(X-x,Y-y)*1.22;
+      g.setLineDash([d*amount,d]);g.lineWidth=1.7;g.strokeStyle=c;
+      g.globalAlpha*=.54;g.stroke();
+      if(t>0&&t<1){
+        g.globalAlpha=1;g.setLineDash([12,2*d]);g.lineDashOffset=12-t*d;
+        g.lineWidth=3;g.stroke();
+      }
+    }
+    g.restore();
+  }
+  function fitScene(skip=false){
+    const {target,terms,voice,face}=fitData;
+    const small=compact,t=phase*fitSeconds,grid=fitGrid();
+    const [x,y,s]=grid,X=W-x-s;
+    const colors=[blue,purple,teal,orange,document.documentElement.dataset.theme==='dark'?'#fc92ab':'#bc5073'];
+    const a=small?15:268,b=small?425:732;
+    const bx=a+(small?106:115),end=b-(small?82:91);
+    const build=terms.map((term,j)=>solo?+(j===0):smooth((t-.28-.94*j)/1.18));
+    const weights=terms.map((term,j)=>build[j]*(solo?1:term.weight));
+    const combined=target.map((_,i)=>terms.reduce((sum,term,j)=>sum+term.delta[i]*weights[j],0));
+    const heading=small?20:24,note=small?42:48;
+    title(x+s/2,heading,'Sarcasm',ink,small?17:20);
+    num(x+s/2,note,small?'25 clips':'25 synthetic clips',sub,14,'center');
+    title(W/2,heading,small?'Basic directions':'Basic emotion directions',ink,small?16:20);
+    num(W/2,note,solo?'Single direction':small?'Fitted weights':'Mixture weights',sub,14,'center');
+    title(X+s/2,heading,solo?'Happy':'Fitted shift',blue,small?17:20);
+    num(X+s/2,note,small?'1,024D':'1,024 dimensions',sub,14,'center');
+    if(!skip)fitHeat(grid,target);
+    fitHeat([X,y,s],combined);
+
+    // Each direction contributes its measured coefficient to the same
+    // 1,024 coordinates. Bar lengths use a common scale of 0–100%.
+    for(const [j,term] of terms.entries()){
+      const c=colors[j],amount=build[j],v=weights[j];
+      const Y=(small?192:79)+j*(small?32:31),h=small?14:15;
+      const mid=y+s*(.14+.18*j);
+      const pulse=(t-.15-j*.94)/1.55;
+      if(small){
+        const track=76+j*16;
+        fitLink(126,mid,178,track,c,amount,pulse);
+        rect(178,track-4,84,8,soft);rect(178,track-4,84*v,8,c);
+        fitLink(262,track,314,mid,c,amount,pulse-.24);
+      }else{
+        fitLink(x+s+5,mid,a-15,Y,c,amount,pulse);
+        fitLink(b+13,Y,X-5,mid,c,amount,pulse-.27);
+      }
+      dot(a+5,Y,4.5,c);
+      text(a+18,Y+6,fitNames[term.key],solo&&j?sub:ink,small?16:17,'left',sans,550);
+      rect(bx,Y-h/2,end-bx,h,soft);
+      rect(bx,Y-h/2,(end-bx)*v,h,c);
+      const label=solo?(j===0?'100%':'0%'):amount>0?(100*term.weight).toFixed(2)+'%':'—';
+      num(b,Y+6,label,amount>.03?ink:sub,small?16:17,'right');
+    }
+    text(W/2,small?352:240,'Anger and fear · 0% each',sub,small?15:14,'center');
+    function score(values){
+      const at=values===voice?5.25:6.25;
+      return solo||t>=at?values[solo?0:1].toFixed(3):'—';
+    }
+    ruleLine(4,small?366:258,W-4,small?366:258,rule);
+    if(small){
+      title(97,391,'Speech cosine',ink,16);title(340,391,'Face cosine',ink,16);
+      num(97,425,score(voice),blue,26,'center');num(340,425,score(face),teal,26,'center');
+      title(220,392,'Connector',sub,14);
+      arrow([[179,415],[261,415]],blue,t);
+    }else{
+      text(9,297,'Speech cosine',ink,18,'left',sans,580);
+      num(293,301,score(voice),blue,29,'right');
+      arrow([[328,291],[426,291]],blue,t);
+      title(500,297,'Connector',ink,18);
+      arrow([[574,291],[672,291]],teal,t);
+      text(709,297,'Facial change cosine',ink,18,'left',sans,580);
+      num(991,301,score(face),teal,29,'right');
     }
   }
 
@@ -770,9 +869,9 @@
     opacity(join*(1-ramp(.80,.97)),()=>outline(left-2,top-2,width+4,height+4,blue,1.4));
   }
 
-  const scenes=[overview,difference,mapWindow,compose],locations=[overviewGrid,diffGrid,connectorGrid];
-  // Move the same 32 × 32 grid between the three scales. Intermediate frames
-  // always carry the same value for a cell, even while the layout is changing.
+  const scenes=[overview,difference,mapWindow,compose,fitScene],locations=[overviewGrid,diffGrid,connectorGrid,null,fitGrid];
+  // Carry the demo grid between steps. Only the separate group analysis
+  // switches recordings, with a crossfade between the two shifts.
   function draw(){
     if(!ready||!tiles)return;
     g.clearRect(0,0,W,H);
@@ -793,10 +892,16 @@
         const box=a.map((v,i)=>mix(v,b[i],p));
         const [x,y,w]=box;
         rect(x,y,w,w,paper);
-        audioGrid(box);
+        const group=from===FIT||to===FIT;
+        if(group){
+          const a=smooth((p-.32)/.36);
+          opacity(from===FIT?1-a:a,()=>fitHeat(box,fitData.target));
+          opacity(from===FIT?a:1-a,()=>audioGrid(box));
+        }else audioGrid(box);
         opacity(sin(PI*p)**4,()=>{
-          text(x+w/2,y-12,'Voice shift Δa',blue,16,'center',sans,600);
-          num(x+w/2,y+w+21,'32 × 32',sub,13,'center');
+          const label=to===FIT?'Separate experiment':from===FIT?'Back to the demo':'Voice shift Δa';
+          text(x+w/2,y-12,label,blue,16,'center',sans,600);
+          num(x+w/2,y+w+21,group?'1,024D':'32 × 32',sub,13,'center');
         });
       }
     }else scenes[step]();
@@ -804,6 +909,9 @@
     if(active===0){
       value=1+round((count-1)*clamp(sounds[0].currentTime/1.50556));
       readout='<b>'+min(1.5,sounds[0].currentTime).toFixed(2)+'</b> / 1.50 s';
+    }else if(step===FIT){
+      value=1+round(phase*(bar.max-1));
+      readout=solo?'Happy only':'<b>'+elapsed().toFixed(1)+'</b> / '+fitSeconds+' s';
     }else if(step===1){
       value=dimIndex()+1;
       readout='Dim. <b>'+pad(value,4)+'</b> / 1024';
@@ -831,15 +939,29 @@
     ready=true;draw();
   }
   function updateUI(){
-    root.dataset.stage=step+1;
+    const isFit=step===FIT,tab=isFit?1:step;
+    root.dataset.stage=tab+1;
+    root.dataset.fit=String(isFit);
+    $('subviews').hidden=tab!==1||!fitData;
+    $('key').hidden=!$('subviews').hidden;
+    $('audition').hidden=isFit;$('compare').hidden=!isFit;
+    subviews.forEach((b,i)=>b.setAttribute('aria-pressed',isFit===(i===1)));
+    compare.forEach((b,i)=>b.setAttribute('aria-pressed',solo===(i===0)));
     const entry=steps[step];
-    caption.innerHTML=captions[step];
+    caption.innerHTML=solo?'Here we compare happy alone with sarcasm, first in speech and then in the predicted expression changes.':captions[step];
     $('key').textContent=entry[1];$('explain').innerHTML=entry[2];
     cv.setAttribute('aria-label',entry[0]+'. '+entry[1]+'. '+$('explain').textContent);
     cv.dataset.mode=step===1?'sample':'seek';
-    bar.min='1';bar.max=step===1?1024:count;
-    bar.setAttribute('aria-label',step===1?'Select a voice feature dimension':'Select a video frame');
-    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',step===i));
+    if(isFit){
+      const description=solo?'Happy only':fitData.terms.map(({key,weight})=>
+        fitNames[key]+' '+(weight*100).toFixed(2)+'%').join(', ')+', anger and fear 0%';
+      const j=solo?0:1;
+      cv.setAttribute('aria-label',entry[0]+'. '+description+'. Speech cosine '+fitData.voice[j].toFixed(3)+
+        '. Mean expression cosine '+fitData.face[j].toFixed(3)+'.');
+    }
+    bar.min='1';bar.max=isFit?fitSeconds*10+1:step===1?1024:count;
+    bar.setAttribute('aria-label',isFit?'Scrub the sarcasm fit animation':step===1?'Select a voice feature dimension':'Select a video frame');
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',tab===i));
     $('play').innerHTML=playing?icon('pause')+'Pause':icon('play')+'Play';
     auditions.forEach((b,i)=>{
       b.setAttribute('aria-pressed',i===active);
@@ -861,7 +983,7 @@
     stopAudio();focus=null;probe=null;drag=false;
     if(ready&&animate&&step!==target&&auto()){
       g.clearRect(0,0,W,H);
-      const morph=step<3&&target<3;
+      const morph=step!==3&&target!==3;
       scenes[step](morph);
       transition={src:snapshot(),from:step,to:target,time:0,morph,duration:morph?800:410};
       if(step===2&&target===3){
@@ -869,9 +991,9 @@
         transition.duration=1040;
       }
     }else transition=null;
-    step=target;tour=continuous;playing=run;
+    step=target;tour=continuous;playing=run;solo=false;
     mapInspect=step===2&&!run?0:null;
-    phase=run||step===2?0:.43;
+    phase=run||step===2?0:step===FIT?1:.43;
     if(transition?.q!==undefined){
       g.clearRect(0,0,W,H);
       compose();
@@ -879,6 +1001,7 @@
     }
     updateUI();draw();schedule();
   }
+  const nextStep=()=>step===FIT?2:(step+1)%buttons.length;
   function tick(now){
     if(!visible||document.hidden||!playing)return;
     const dt=clamp(now-last,0,90);
@@ -892,7 +1015,8 @@
       }else{
         phase+=dt/(1000*steps[step][3]);
         if(phase>=1){
-          if(tour){goto((step+1)%4,true,true);return}
+          if(step===1&&fitData){goto(FIT,tour,true);return}
+          if(tour){goto(nextStep(),true,true);return}
           phase=1;playing=false;updateUI();
         }
       }
@@ -908,7 +1032,7 @@
     stopAudio();transition=null;tour=false;playing=false;updateUI();schedule();
   }
   function inspect(i){
-    if(playing||transition)freeze();
+    if(playing||transition||solo){solo=false;freeze()}
     if(step===2)seekMap(i);
     else phase=i/(+bar.max-1);
     if(step===1){focus=i;phase=(i/1024)}
@@ -944,7 +1068,7 @@
       const chain=tour;
       freeze();tour=chain;
     }else{
-      mapInspect=null;
+      mapInspect=null;solo=false;
       if(phase>=1)phase=0;
       if(step===1&&focus!==null)phase=0;
       focus=null;probe=null;playing=true;updateUI();schedule();
@@ -954,9 +1078,14 @@
   $('inputs').addEventListener('click',()=>{freeze();draw()});
   $('replay').onclick=()=>goto(0,true,true);
   buttons.forEach((b,i)=>b.onclick=()=>goto(i));
+  subviews[0].onclick=()=>goto(1);
+  subviews[1].onclick=()=>goto(FIT);
+  compare.forEach((b,i)=>b.onclick=()=>{
+    solo=i===0;phase=1;freeze();draw();
+  });
   root.advance=()=>{
     const focused=buttons.includes(document.activeElement);
-    goto((step+1)%steps.length);
+    goto(nextStep());
     if(focused)buttons[step].focus({preventScroll:true});
   };
   sounds.forEach((m,i)=>{
@@ -974,13 +1103,14 @@
       freeze();draw();
     };
   });
-  let directMap=location.hash==='#fig-pipeline'&&new URLSearchParams(location.search).get('step')==='map';
+  let direct=location.hash==='#fig-pipeline'&&new URLSearchParams(location.search).get('step');
   document.addEventListener('scenechange',e=>{
     const show=e.detail.index===2;
     if(!show&&active!==-1)freeze();
     if(show&&!visible){
       visible=true;resize();
-      if(directMap){directMap=false;goto(2,false,auto(),false)}
+      if(direct==='map'){direct=null;goto(2,false,auto(),false)}
+      else if(direct==='sarcasm'&&fitData){direct=null;goto(FIT,false,auto(),false)}
       else if(tour&&playing)goto(0,true,true,false);
     }
     visible=show;schedule();

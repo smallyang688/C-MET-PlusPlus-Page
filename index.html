@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/mark.svg?v=4">
 <link rel="stylesheet" href="css/deck.css?v=8">
 <link rel="stylesheet" href="css/experiments.css?v=8">
-<link rel="stylesheet" href="css/pipeline.css?v=14">
+<link rel="stylesheet" href="css/pipeline.css?v=15">
 <link rel="stylesheet" href="css/signals.css?v=8">
 <link rel="stylesheet" href="css/geometry.css?v=10">
 <link rel="stylesheet" href="css/results.css?v=8">
@@ -33,7 +33,7 @@
 <a href="#fig-act0-exam" class="brand" aria-label="C-MET++ home">C-MET<span>++</span></a>
 <nav class="tools" aria-label="Site controls">
 <a href="https://github.com/smallyang688/C-MET-PlusPlus" rel="noopener" target="_blank" class="offsite">Code <svg class="ic"><use href="#i-ext"/></svg></a>
-<a href="appendix.html?v=10" rel="noopener" target="_blank" class="offsite">Appendix <svg class="ic"><use href="#i-ext"/></svg></a>
+<a href="appendix.html?v=15" rel="noopener" target="_blank" class="offsite">Appendix <svg class="ic"><use href="#i-ext"/></svg></a>
 <button id="theme" title="Toggle light and dark mode" aria-label="Toggle light and dark mode" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 3.2a8.8 8.8 0 0 0 0 17.6Z" fill="currentColor"/></svg></button>
 <button id="fullscreen" aria-label="Full screen" title="Full screen · F"><svg class="ic"><use href="#i-expand"/></svg></button>
 <button id="overview" aria-label="Contents" title="Contents · M"><svg class="ic"><use href="#i-menu"/></svg></button>
@@ -178,12 +178,13 @@
 <p>The authors of <a href="https://arxiv.org/html/2604.07786v1#S3" target="_blank" rel="noopener">C-MET</a> used one person’s voice to edit another person’s facial expression. They trained the connector on basic emotions, with no paired examples of sarcasm. So how could the model put a hint of sarcasm on a face?</p>
 <aside>Try saying “Sure” twice, first calmly, then with delight. As your pitch rises, the corners of your mouth may lift too. C-MET learns how those two changes go together.</aside>
 </div>
-<p style="margin-top:1em">For each shift in emotion, the authors measured what changed in the voice and what changed in the face. Given a starting expression, the connector learns to predict the facial change from the vocal change. The pretrained speech encoder represents tone as a continuous vector. A new tone can draw on directions the connector has already learned to use.</p>
+<p style="margin-top:1em">For each shift in emotion, the authors measured what changed in the voice and what changed in the face. Given a starting expression, the connector learns to predict the facial change from the vocal change. The pretrained <a href="https://huggingface.co/emotion2vec/emotion2vec_plus_large" target="_blank" rel="noopener">emotion2vec+ large</a> encoder puts different tones in one continuous space. Subtract a neutral reference and a new tone can point close to a combination of familiar changes. That gives the connector a way to reuse the voice-to-face relationships it learned.</p>
 <figure>
 <div class="viz" id="pipeline-viz"></div>
 <figcaption><b>Fig. 2</b><span id="pipeline-caption">Original C-MET on the 224 frames from Fig. 1. The <strong class="blue">reference</strong> guides expression. The <strong class="violet">dialogue</strong> drives lip motion.</span></figcaption>
 </figure>
-<p>We checked that intuition in a <a href="appendix.html?v=10#fig-zeroshot-anatomy">separate experiment</a>. We measured the average shift from neutral to sarcastic speech using synthesized examples. A linear combination of seven basic emotion directions came close to that shift (cosine similarity 0.964). This measures a relationship between speech vectors. Whether a viewer sees sarcasm is a separate question.</p>
+<p><strong>What can “happy” alone miss?</strong> In <a href="?present=1&amp;step=sarcasm#fig-pipeline">Sarcasm fit</a>, we use a separate set of 25 synthetic sarcastic clips. The closest blend of seven basic speech directions gave the most weight to happiness (44.36%), contempt (30.92%) and surprise (12.77%). Disgust and sadness made up the rest. These are weights we fitted to the mean shift. At inference, C-MET passes the full 1,024-dimensional shift to its connector.</p>
+<p>We then gave the original connector the mean sarcasm shift and the fitted shift in separate runs. Across the same 40 neutral face windows, the average cosine between the predicted expression changes was <strong>0.965</strong>, up from 0.922 with happiness alone. This gives one explanation for transfer. A viewer study would still be needed to tell how often people see sarcasm. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/sarcasm_fit.json">Model comparison</a> · <a href="appendix.html?v=15#fig-zeroshot-anatomy">Unconstrained projection</a></p>
 <p><strong>Zero-shot</strong> describes what the original connector saw during training. It still needs a voice to demonstrate the new tone. The <a href="https://arxiv.org/html/2604.07786v1#S5a" target="_blank" rel="noopener">authors report</a> that stable results take at least three pairs of recordings. We caught that “Oh” just once.</p>
 </section>
 
@@ -288,7 +289,7 @@
 </section>
 <footer class="endnotes">
 <h3>Resources and credits</h3>
-<p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=10">More experiments and character gallery ↗</a></p>
+<p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=15">More experiments and character gallery ↗</a></p>
 <p>Built on <a href="https://github.com/ChanHyeok-Choi/C-MET">C-MET</a>. The interactive article draws inspiration from <a href="https://wang-yinxi.github.io/genai/">How Many Bits Does Each Layer Need?</a></p>
 <p>This class project uses synthetic speech, scripted dialogue and edited video. The lines were written for this demonstration and do not represent the speakers’ actual statements or views.</p>
 </footer>
@@ -308,6 +309,14 @@
     <div class="pm-equation">Δa = E(target voice) − E(neutral voice) &nbsp; <span>1 × 1 × 1024</span></div>
     <details><summary>Encoder settings and inputs</summary>
       <p><code>iic/emotion2vec_plus_large</code> takes two 16 kHz recordings, each with <code>granularity="utterance"</code>. Subtracting the embeddings element by element gives one Δa for the entire video. This is the original one-shot C-MET pipeline, before we add ESP.</p>
+    </details>
+    <details><summary>Why can the connector handle sarcasm?</summary>
+      <p>The pretrained encoder places utterances in a common 1,024-dimensional space. A new tone can have a similar direction to a blend of familiar ones. In Subtract, <strong>Voice shift</strong> uses the one-shot demo. <strong>Sarcasm fit</strong> tests this idea separately with 25 Gemini clips.</p>
+      <p>We subtracted the mean of 160 neutral MEAD clips from the mean sarcasm embedding and from each of the seven basic emotion means. We minimized the squared distance between the sarcasm shift and a weighted sum of those seven shifts, with nonnegative weights adding to one.</p>
+      <p>Happy 44.36%, contempt 30.92%, surprise 12.77%, disgust 6.75%, sadness 5.20%, anger 0%, fear 0%. The percentages depend on the recordings and fit constraints. They describe a reconstruction. The encoder supplies embeddings and the original connector takes the full shift.</p>
+      <p>Speech cosine compares each candidate with the mean sarcasm shift. The fit gives 0.960 and happy alone gives 0.920. The <a href="appendix.html?v=15#fig-zeroshot-anatomy">unconstrained projection</a> allows negative coefficients and gives 0.9642.</p>
+      <p>For each input, we ran the original connector on the same 40 neutral five-frame windows from seven CREMA-D speakers with zero history. We flattened each 5 × 10 prediction, compared it with the prediction from the mean sarcasm input and averaged the 40 cosines. The fit scored 0.965 versus 0.922 for happy alone, coming closer in 35 windows. This measures agreement between predictions. It does not measure human recognition.</p>
+      <p><a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/fit_sarcasm.py" target="_blank" rel="noopener">Reproduction code ↗</a> · <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/sarcasm_fit.json" target="_blank" rel="noopener">Results ↗</a></p>
     </details>
   </section>
   <section>
@@ -370,7 +379,8 @@
 <script src="js/captions.js?v=9"></script>
 <script src="js/listening.js?v=8"></script>
 <script src="js/connector-data.js?v=13"></script>
-<script src="js/pipeline.js?v=14"></script>
+<script src="js/sarcasm-data.js?v=15"></script>
+<script src="js/pipeline.js?v=15"></script>
 <script src="js/signals.js?v=8"></script>
 <script src="js/direction-data.js?v=10"></script>
 <script src="js/geometry.js?v=10"></script>

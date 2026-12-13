@@ -72,7 +72,8 @@
 
 <p>How could a model learn to show sarcasm without seeing a single sarcastic face? A menu of seven emotion labels would leave little room for subtlety. C-MET represents each edit as a <strong>continuous direction in speech embedding space</strong>. Training covers eight basic MEAD categories including neutral. At inference, we can also supply examples of six unseen tones such as sarcasm, charisma, and empathy.</p>
 
-<p>We examined the pretrained model in both modalities. In the 1,024-dimensional speech space, the six new directions had <strong>92.7% to 99.1% overlap</strong> with the subspace spanned by the seven basic emotion directions. Charisma reached 99.1%, sarcasm 96.4%, and empathy 92.7%. On 40 neutral faces, the ten-dimensional expression changes for sarcasm aligned with several familiar expressions, including <strong>happiness (+0.95), contempt (+0.79), disgust (+0.52), and surprise (+0.32)</strong>.</p>
+<p>We projected each mean speech shift onto the space spanned by seven basic emotion shifts. In this <strong>unconstrained projection</strong>, cosine similarity ranged from 0.927 to 0.991. For sarcasm it was 0.9642. The main <a href="index.html?present=1&amp;step=sarcasm#fig-pipeline">Sarcasm fit</a> adds two constraints to make the weights readable as percentages. They must be nonnegative and sum to one. That fit gave a speech cosine of 0.960.</p>
+<p>On 40 neutral five-frame windows from seven speakers, we also compared mean predicted expression changes. Sarcasm aligned with happiness (+0.95), contempt (+0.79), disgust (+0.52) and surprise (+0.32) in the original connector. These pairwise similarities can overlap.</p>
 
 <figure class="fig wide" id="fig-zeroshot-anatomy">
   <div class="fig-body"></div>
