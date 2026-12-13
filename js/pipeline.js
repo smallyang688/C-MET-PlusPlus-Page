@@ -16,10 +16,17 @@
   const delta=D.target.map((a,i)=>subtract(a,D.neutral[i]));
   const edited=D.base.map((v,i)=>v.map((a,k)=>a+D.increment[i][k]));
   const steps=[
-    ['Overview','Two audio paths','The <span class="blue">target voice</span> guides expression. Doubao’s <span class="violet">dialogue</span> drives lip motion and is all you hear. A photo sets identity. A video provides pose and source expression.',seconds],
-    ['Subtract','emotion2vec+ large','One encoder maps both voices to 1,024 values each. Subtract the neutral vector from the target vector once per clip. Tap any cell. Blue means positive and orange means negative.',7.5],
-    ['Map','Three connector inputs','The voice shift, source expression and previous residual guide five edits at a time. Gray shows the source and blue shows the edit. The first 20 frames play at 0.1× speed.',8],
-    ['Render','Four inputs to EDTalk','The photo stays fixed. Expression, lip motion and pose change each frame. Teal shows the six pose values EDTalk extracts. Drag to scrub or tap a cell for its value.',seconds]
+    ['Overview','What C-MET learned','From recordings of basic emotions, C-MET learned to predict how a face changes when a <span class="blue">voice</span> changes. Its connector saw no examples of people acting sarcastic.',seconds],
+    ['Subtract','A direction in speech','The shared emotion2vec+ large encoder captures subtle shifts in tone. Subtract the neutral vector from the target to get a direction in speech space.',7.5],
+    ['Map','From voice to face','The connector can reuse the mapping for a new tone. It combines the voice shift, current expression and previous edit to predict five frames of expression changes.',8],
+    ['Render','Zero-shot transfer','EDTalk combines the portrait, pose, lip motion and edited expression. Doubao speaks <span class="violet">her own lines</span> with an expression guided by the <span class="blue">reference voice</span>.',seconds]
+  ];
+  const caption=document.getElementById('pipeline-caption');
+  const captions=[
+    caption.innerHTML,
+    'In a separate test, seven basic emotion directions in combination closely matched the mean shift to synthesized sarcasm (cosine 0.964).',
+    'The first 20 frames play at 0.1× speed. Add the predicted change to the original expression for each frame.',
+    'The original connector learned from basic emotions. It can take a sarcastic voice as a cue without paired training videos of sarcasm.'
   ];
   const icon=name=>'<svg class="ic" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
   const voices=['Target voice','Dialogue'];
@@ -570,6 +577,7 @@
   function updateUI(){
     root.dataset.stage=step+1;
     const entry=steps[step];
+    caption.innerHTML=captions[step];
     $('key').textContent=entry[1];$('explain').innerHTML=entry[2];
     cv.setAttribute('aria-label',entry[0]+'. '+entry[1]+'. '+$('explain').textContent);
     cv.dataset.mode=step===1?'sample':'seek';
@@ -672,7 +680,11 @@
   $('inputs').addEventListener('click',()=>{freeze();draw()});
   $('replay').onclick=()=>goto(0,true,true);
   buttons.forEach((b,i)=>b.onclick=()=>goto(i));
-  root.advance=()=>goto((step+1)%4);
+  root.advance=()=>{
+    const focused=buttons.includes(document.activeElement);
+    goto((step+1)%steps.length);
+    if(focused)buttons[step].focus({preventScroll:true});
+  };
   sounds.forEach((m,i)=>{
     auditions[i].onclick=()=>{
       if(active===i){freeze();draw();return}
