@@ -1,4 +1,6 @@
-/* A single instrument for the two synchronized signals. */
+/* Figure 2. Shared controls for the four animated views. */
+:root {--teal:#087e71}
+html[data-theme=dark] {--teal:#5dceba}
 #pipeline-viz {
   width:100%; color:var(--ink); container-type:inline-size;
   font:400 14px/1.5 var(--sans); --pm-color:var(--blue);
@@ -85,4 +87,34 @@
 @media(min-width:961px) and (max-height:752px) {
  .presenting #fig-pipeline h2 {margin-bottom:14px}
  .presenting #fig-pipeline .pm-scene {width:min(100%,max(790px,calc(310vh - 1270px))); margin:2px auto}
+}
+/* Keep model arguments within reach without adding a fifth presentation step. */
+dialog.pm-spec-panel {width:min(calc(100vw - 24px),770px);padding:0;max-height:90dvh}
+.pm-spec-panel .panel-title {position:sticky;top:0;padding:16px 24px;margin:0;background:var(--paper);border-bottom:1px solid var(--rule)}
+.pm-spec-panel .panel-title h3 {font-size:21px}
+.pm-spec {font-size:14px;line-height:1.7;overflow-wrap:anywhere;padding:0 24px}
+.pm-spec section {padding:16px 0;border-bottom:1px solid var(--rule)}
+.pm-spec h4 {display:flex;gap:12px;align-items:center;margin:0 0 6px;font-size:16px;font-weight:630}
+.pm-spec h4 span {font:14px var(--mono);color:var(--sub)}
+.pm-spec dl {display:grid;grid-template-columns:max-content minmax(10em,max-content) 1fr;gap:3px 18px;margin:4px 0 7px}
+.pm-spec dd {margin:0}
+.pm-spec dt+dd,.pm-spec code {font:13px/1.75 var(--mono);color:var(--sub)}
+.pm-spec .pm-equation {background:var(--soft);padding:5px 12px;margin-top:8px;font-weight:550;color:var(--blue);border-radius:4px;font-variant-numeric:tabular-nums}
+.pm-spec .pm-equation.violet {color:var(--violet)}
+.pm-spec summary {cursor:pointer;padding-top:6px;color:var(--sub);font-size:13px}
+.pm-spec summary:hover {color:var(--blue)}
+.pm-spec details p {margin:6px 0 0}
+.pm-spec nav {display:flex;flex-wrap:wrap;gap:6px 18px;padding:14px 0 20px}
+@media(max-width:680px){
+ .pm-spec {padding:0 15px}
+ .pm-spec-panel .panel-title {padding:12px 15px}
+ .pm-spec-panel .panel-title h3 {font-size:17px}
+ .pm-spec h4 {font-size:15px;gap:7px}
+ .pm-spec dl {display:grid;grid-template-columns:auto 1fr;gap:0 12px}
+ .pm-spec dt {font-weight:600}
+ .pm-spec dd+dd {grid-column:1/-1;margin-bottom:6px}
+}
+@container(max-width:775px){
+ #pipeline-viz .pm-tools {gap:5px}
+ #pipeline-viz .pm-tools button {padding-inline:8px}
 }

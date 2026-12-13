@@ -124,6 +124,10 @@
     '<p>← → 翻页　·　数字 0–8 直达　·　空格操作当前图<br>P 切换课堂演示　·　F 全屏　·　Esc 关闭</p><a href="appendix.html" target="_blank" rel="noopener">补充实验与六角色画廊 ↗</a>');
     all('[data-jump]').forEach(b=>b.onclick=()=>go(+b.dataset.jump));
   };
+  $('.pm-inputs')?.addEventListener('click',()=>{
+    modal('图 2　原版 C-MET 输入清单',$('#pipeline-inputs').innerHTML,'pm-spec-panel');
+    panel.scrollTop=0;
+  });
   $('#method').onclick=()=>modal('全量评测说明',`
     <p>CREMA-D 共 1,546 对样本，五类目标情绪。Emotion-FAN 对真实目标视频的准确率为 82.92%。表中 FVD 使用 R3D-18 提取视频特征。</p>
     <p>各方法都使用 EDTalk。完整版还包含语音提纯、连接器微调、韵律控制、幅度约束和强度设置。5.30 个百分点是两套完整配置之差。</p>

@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/mark.svg?v=4">
 <link rel="stylesheet" href="css/deck.css?v=5">
 <link rel="stylesheet" href="css/experiments.css?v=4">
-<link rel="stylesheet" href="css/pipeline.css?v=6">
+<link rel="stylesheet" href="css/pipeline.css?v=7">
 <link rel="stylesheet" href="css/signals.css?v=4">
 <link rel="stylesheet" href="css/geometry.css?v=4">
 <link rel="stylesheet" href="css/results.css?v=4">
@@ -175,12 +175,12 @@
 <section class="scene" id="fig-pipeline" data-name="两路声音" data-time="01:40">
 <h2>两路声音，分别控制什么？</h2>
 <div class="copy">
-<p>在 <a href="https://github.com/ChanHyeok-Choi/C-MET" target="_blank" rel="noopener">C-MET</a> 里，<strong class="blue">参考语音</strong>告诉模型表情该往哪个方向变，<strong class="violet">视频原声</strong>决定每一帧的嘴型。我们把目标语音和中性语音分别编码，做一次减法，得到声音里的情绪方向。</p>
-<aside>课上讲的分解（Fission）在这里有个直观例子。EDTalk 把脸拆成身份、姿态、口型和表情，我们只改最后一项。</aside>
+<p>在 <a href="https://github.com/ChanHyeok-Choi/C-MET" target="_blank" rel="noopener">C-MET</a> 里，<strong class="blue">参考语音</strong>告诉模型表情该往哪个方向变，<strong class="violet">视频原声</strong>决定每一帧的嘴型。同一个 <strong>emotion2vec+ large</strong> 编码器分别听目标语音和中性语音。把两个整句向量相减，就得到了语气变化的方向。</p>
+<aside>图 1 里的豆包照片提供身份，驱动视频提供原表情和姿态帧。把身份、姿态、口型和表情分开控制，正是课上讲的分解（Fission）。</aside>
 </div>
 <figure>
 <div class="viz" id="pipeline-viz"></div>
-<figcaption><b>图 2</b>图 1 的声音送进原版 C-MET 后得到 224 帧控制信号。流线示意信号路径。最后一步按行归一化，用颜色深浅显示各维随时间的变化。</figcaption>
+<figcaption><b>图 2</b>图 1 的原版 C-MET 推理过程，共 224 帧。流线表示信号路径。最后一步的热图逐行归一化，点选色块可看原值。</figcaption>
 </figure>
 <p>这样一来，我们可以先不决定那句话该叫“开心”还是“讽刺”。但有个麻烦。原版常把好几句参考取平均，抵消音色和台词的影响。要是刚才的语气只出现了一次呢？</p>
 </section>
@@ -189,7 +189,7 @@
 <h2>只听一句，怎样把语气提出来？</h2>
 <div class="copy">
 <p>总不能请一个人把刚才那句特别自然的话，再自然地说十遍。我们训练了一个情绪滤波器 <strong>ESP</strong>。如果情绪没变，一个特征却总跟着说话人变，提取情绪时就少信它一点。</p>
-<aside>一条参考称为 1-shot。真人评测里，每次分别取一条目标情绪语音和一条中性语音。中文示例使用预先估计的中性基准。</aside>
+<aside>一条参考称为 1-shot。真人评测里，每次分别取一条目标情绪语音和一条中性语音。图 1 的原版用一条 MEAD 中性录音作基准。中文提纯版用预先估计的中性基准。</aside>
 </div>
 <figure>
 <div class="viz" id="esp-viz"></div>
@@ -297,17 +297,72 @@
 <span id="prompt"></span>
 <div class="arrows"><button id="prev" aria-label="上一节" title="上一节 · ←"><svg class="ic"><use href="#i-prev"/></svg></button><button id="next" aria-label="下一节" title="下一节 · →"><svg class="ic"><use href="#i-next"/></svg></button></div>
 </footer>
+<template id="pipeline-inputs">
+<div class="pm-spec">
+  <section>
+    <h4><span>01</span>语音编码　emotion2vec+ large</h4>
+    <p>同一个编码器 E 分别处理目标语音“哦～你讲得太对了！”和 MEAD 中性录音 M003_001，对每段的时间特征取平均。图 1 直接读取预计算的整句向量。</p>
+    <div class="pm-equation">Δa = E(目标语音) − E(中性语音)　<span>1 × 1 × 1024</span></div>
+    <details><summary>编码设置与素材</summary>
+      <p><code>iic/emotion2vec_plus_large</code> 以 16 kHz 读取两段录音，使用 <code>granularity="utterance"</code> 的特征。两个向量逐维相减，整段视频共用同一个 Δa。这里展示的是图 1 的原版 C-MET 单样本推理，尚未使用 ESP。</p>
+    </details>
+  </section>
+  <section>
+    <h4><span>02</span>表情映射　Connector_exp</h4>
+    <dl>
+      <dt>上一组增量</dt><dd>1 × 5 × 10</dd><dd>第一组填零，随后传回上次预测的增量。</dd>
+      <dt>语音差向量</dt><dd>1 × 1 × 1024</dd><dd>固定的 Δa，提供情绪方向。</dd>
+      <dt>本组原表情</dt><dd>1 × 5 × 10</dd><dd>从驱动视频连续五帧中提取。</dd>
+    </dl>
+    <div class="pm-equation">本组新表情 = 本组原表情 + 本组预测增量　<span>5 × 10</span></div>
+    <details><summary>模型调用、时序与反馈</summary>
+      <p><code>delta_T, _ = conn_van(ref, e2v, neu_T)</code></p>
+      <p>驱动视频 W009_038 的每帧先经 <code>compute_alpha_D</code> 提取原表情。三路输入分别映射到 1,024 维，按 5 + 1 + 5 个位置拼接。四层、每层四个注意力头的 Transformer 编码后，取最后五个位置预测本组增量。推理只用第一个返回值。</p>
+      <p>每组五帧，组间无重叠。224 帧共 45 组，末组重复最后一帧补足五帧，推理结束后截掉多出来的一帧。</p>
+    </details>
+  </section>
+  <section>
+    <h4><span>03</span>口型预测　Audio2Lip</h4>
+    <p>豆包自己的台词按 16 kHz 单声道处理，每帧取 80 个 Mel 频带、16 个时间步。预测结果沿时间做三帧高斯平滑。</p>
+    <div class="pm-equation violet">台词频谱　224 × 1 × 80 × 16　→　口型　224 × 20</div>
+    <details><summary>频谱与平滑参数</summary>
+      <p><code>Audio2Lip(audio, audio_bs, audio_T)[0]</code> 中 <code>audio_bs = 1</code>、<code>audio_T = 224</code> 指定批次大小和帧数。网络输出为 1 × 224 × 20，取出这一段后用 <code>k_size = 3</code>、<code>sigma = 1</code> 平滑。总览显示压缩后的频谱，便于看清整段台词。</p>
+    </details>
+  </section>
+  <section>
+    <h4><span>04</span>逐帧合成　EDTalk</h4>
+    <dl>
+      <dt>身份图</dt><dd>1 × 3 × 256 × 256</dd><dd>固定的豆包照片，提供身份和外观。</dd>
+      <dt>口型</dt><dd>1 × 20</dd><dd>取当前帧平滑后的口型系数。</dd>
+      <dt>姿态帧</dt><dd>1 × 3 × 256 × 256</dd><dd>来自同一段驱动视频 W009_038。</dd>
+      <dt>新表情</dt><dd>1 × 10</dd><dd>取当前帧的原表情与增量之和。</dd>
+    </dl>
+    <details><summary>图像编码、合成与配音</summary>
+      <p><code>gen.test_EDTalk_AV_use_exp_weight(img_doubao_256, l_i, p_i, e_i, h_start=None)</code></p>
+      <p>驱动视频共 175 帧。为配合 224 帧台词，帧索引从 0 到 174，再从 173 回到 125。原表情与姿态取自同一帧。</p>
+      <p>身份图经编码得到 512 维身份向量和多尺度特征。姿态图在 EDTalk 内部被编码为 6 个系数，这些学习到的数值没有固定的角度含义。20 维口型、6 维姿态和 10 维表情组合成 36 个运动系数，映射到 512 维后与身份向量相加，连同多尺度特征和表情特征交给解码器。</p>
+      <p>每帧生成 256 × 256 图像，导出时放大到 512 × 512。最终视频为 25 fps、8.96 秒，只配豆包台词。</p>
+    </details>
+  </section>
+  <nav aria-label="模型代码">
+    <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/render_story_demos.py#L53-L73" target="_blank" rel="noopener">项目推理代码 ↗</a>
+    <a href="https://github.com/ddlBoJack/emotion2vec" target="_blank" rel="noopener">emotion2vec ↗</a>
+    <a href="https://github.com/ChanHyeok-Choi/C-MET/blob/44ccf3a88cf46b4db56755ca93f2fad12a660fbb/src/connector.py#L120-L213" target="_blank" rel="noopener">Connector ↗</a>
+    <a href="https://github.com/ChanHyeok-Choi/C-MET/blob/44ccf3a88cf46b4db56755ca93f2fad12a660fbb/src/EDTalk/networks/generator.py#L332-L349" target="_blank" rel="noopener">EDTalk ↗</a>
+  </nav>
+</div>
+</template>
 <dialog id="panel" aria-labelledby="modal-title"><div class="panel-title"><h3 id="modal-title"></h3><button class="close" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div><div class="panel-content"></div></dialog>
 <div id="toast" role="status"></div>
 <script src="js/data.js"></script>
-<script src="js/pipeline-data.js?v=6"></script>
+<script src="js/pipeline-data.js?v=7"></script>
 <script src="js/exam-data.js?v=5"></script>
 <script src="js/listening.js?v=5"></script>
-<script src="js/pipeline.js?v=6"></script>
+<script src="js/pipeline.js?v=7"></script>
 <script src="js/signals.js?v=4"></script>
 <script src="js/geometry.js?v=4"></script>
 <script src="js/results.js?v=4"></script>
 <script src="js/experiments.js?v=4"></script>
-<script src="js/deck.js?v=6"></script>
+<script src="js/deck.js?v=7"></script>
 </body>
 </html>

@@ -16,16 +16,16 @@
   const delta=D.target.map((a,i)=>subtract(a,D.neutral[i]));
   const edited=D.base.map((v,i)=>v.map((a,k)=>a+D.increment[i][k]));
   const steps=[
-    ['两路输入','语气与台词各有来源','<span class="blue">参考语音</span>只用来提取一个固定的情绪方向。<span class="violet">视频原声</span>决定每一帧的口型。分别播放两段声音，听听最后留下了谁的台词。',seconds],
-    ['语音作差','相近的分量会抵消','将目标语音和中性语音分别编码，再逐维相减。点选任一格，跟踪同一维的数值。蓝色为正，橙色为负，颜色越浅就越接近零。',7.5],
-    ['表情映射','每次预测五帧','连接器结合语音差向量、这一组的原表情和上一组增量，预测本组变化。灰点是原值，蓝点是编辑后的值。这里以 0.1 倍速演示前 20 帧。',8],
-    ['同步合成','两条轨迹，同一时刻','拖动时间轴，点选色块看数值。EDTalk 把同一帧的 10 维表情和 20 维口型，与人物身份、头部姿态一起合成画面。',seconds]
+    ['两路输入','参考管表情，原声管口型','<span class="blue">目标语音</span>和中性语音共用编码器。驱动视频提供原表情和姿态帧，豆包照片提供身份。成片只保留<span class="violet">视频原声</span>。',seconds],
+    ['语音作差','emotion2vec+ large','同一个编码器 E 把两段语音各压成 1,024 维，再逐维相减。整段视频共用这个差向量。点选方格看数值，蓝色为正，橙色为负。',7.5],
+    ['表情映射','Connector 的三路输入','整句语音差、当前五帧原表情和上一组增量一起预测本组增量。加回原表情后，灰点移到蓝点。前 20 帧以 0.1 倍速演示。',8],
+    ['同步合成','EDTalk 的四路输入','身份图固定，每帧换入新表情、口型和姿态帧。绿色显示 EDTalk 从姿态帧提取的 6 个系数。拖动时间轴或点选色块查看数值。',seconds]
   ];
   const icon=name=>'<svg class="ic" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
   const voices=['参考语音','视频原声'];
   root.innerHTML='<div class="pm-toolbar"><div class="pm-steps" role="group" aria-label="选择演示步骤">'+
     steps.map(([name],i)=>'<button type="button"><span>0'+(i+1)+'</span>'+name+'</button>').join('')+
-    '</div><div class="pm-tools"><button class="pm-play" type="button"></button><button class="pm-replay" type="button">'+icon('replay')+'从头连播</button></div></div>'+
+    '</div><div class="pm-tools"><button class="pm-inputs" aria-haspopup="dialog" type="button">输入清单</button><button class="pm-play" type="button"></button><button class="pm-replay" type="button">'+icon('replay')+'从头连播</button></div></div>'+
     '<div class="pm-scene"><canvas class="pm-stage" role="img"></canvas></div>'+
     '<div class="pm-strip"><div class="pm-audition">'+voices.map((name,i)=>'<button type="button" class="pm-listen" aria-pressed="false">'+icon('play')+name+'</button>').join('')+
     '</div><div class="pm-transport"><input type="range" min="0" value="0"><output class="pm-clock"></output></div></div>'+
@@ -38,7 +38,7 @@
   const auto=()=>!reduce.matches;
   let step=0,phase=0,playing=auto(),tour=auto(),visible=false,active=-1,raf=0,last=0;
   let W=1000,H=318,compact=false,ready=false,drag=false,focus=null;
-  let ink,sub,paper,rule,blue,purple,orange,soft,sans,mono,tiles;
+  let ink,sub,paper,rule,blue,purple,orange,soft,sans,mono,tiles,teal;
   let transition=null,probe=null;
   const elapsed=()=>steps[step][3]*phase;
   const frame=()=>min(count-1,floor(phase*count));
@@ -74,8 +74,9 @@
   }
   function theme(){
     const css=getComputedStyle(root),get=k=>css.getPropertyValue('--'+k).trim();
-    [ink,sub,paper,rule,blue,purple,orange,soft,sans,mono]=['ink','sub','paper','rule','blue','violet','orange','soft','mono','sans'].map(get);
-    tiles=new Map([blue,purple,orange,sub].map(c=>[c,gradient(paper,c)]));
+    [ink,sub,paper,rule,blue,purple,orange,soft,sans,mono]=['ink','sub','paper','rule','blue','violet','orange','soft','sans','mono'].map(get);
+    teal=get('teal');
+    tiles=new Map([blue,purple,orange,sub,teal].map(c=>[c,gradient(paper,c)]));
     draw();
   }
   const tone=(c,value)=>tiles.get(c)[clamp(round(255*value),0,255)];
@@ -143,8 +144,9 @@
       rect(x+dx*i+1,y-d,dx-2,d||.5,tone(c,d<0?.58:.95));
     });
   }
-// A frame is illustrated by its two groups of control coefficients.
-  // The small sheets behind it contain preceding frames from the same clip.
+  const tracks=[edited,D.lip,D.pose],names=['表情','口型','姿态'];
+  const colour=j=>[blue,purple,teal][j];
+  // Trace coefficient blocks in the same order as the three heatmaps.
   function stack(x,y,w,h,f,q){
     const tilt=-.22,skew=tilt*w,dx=w*.13,dy=h*.037;
     g.save();
@@ -156,22 +158,58 @@
       g.transform(1,tilt,0,1,0,0);
       g.globalAlpha=j?.95-b*.17:1;
       rect(0,0,w,h,paper);
-      const slot=(h-20)/30;
-      [edited[i],D.lip[i]].forEach((group,lane)=>{
-        const c=lane?purple:blue;
-        group.forEach((v,k)=>{
-          const z=(k+(lane?10:0))*slot+7+lane*5;
-          rect(5,z,w-10,slot-.65,shader(c,.12+abs(v)/(lane?3:5)));
-          rect(w*.5,z,w*.4*clamp(v/(lane?3:5),-1,1),slot-.65,c);
+      const slot=(h-20)/36;
+      let z=6;
+      tracks.forEach((track,lane)=>{
+        const c=colour(lane),scale=[5,3,4][lane];
+        track[i].forEach(v=>{
+          rect(5,z,w-10,slot-.55,shader(c,.12+abs(v)/scale));
+          rect(w*.5,z,w*.4*clamp(v/scale,-1,1),slot-.55,c);
+          z+=slot;
         });
+        z+=4;
       });
-      ruleLine(w*.5,6,w*.5,h-7,paper,.85);
+      ruleLine(w*.5,5,w*.5,h-6,paper,.85);
       outline(0,0,w,h,j?sub:ink,j?.72:1.4);
       g.restore();
     }
     g.restore();
   }
-  const overviewGrid=()=>compact?[195,55,86]:[330,38,104];
+  const title=(x,y,str,c=ink,s=16)=>text(x,y,str,c,s,'center',sans,640);
+  // A moving marker follows each auxiliary input, including the state loop.
+  function arrow(points,c,t){
+    let length=0;
+    const parts=points.slice(1).map(([x,y],i)=>{
+      const [a,b]=points[i],d=Math.hypot(x-a,y-b);
+      length+=d;
+      return {x,y,a,b,d};
+    });
+    g.save();g.beginPath();g.moveTo(...points[0]);
+    for(const p of parts)g.lineTo(p.x,p.y);
+    g.lineJoin='round';g.lineWidth=1.25;g.strokeStyle=tone(c,.64);g.stroke();
+    let pos=(t*.82%1)*length;
+    for(const {x,y,a,b,d} of parts){
+      if(pos<=d){dot(mix(a,x,pos/d),mix(b,y,pos/d),2.7,c);break}
+      pos-=d;
+    }
+    const {x,y,a,b}=parts[parts.length-1];
+    g.translate(x,y);g.rotate(Math.atan2(y-b,x-a));
+    g.beginPath();g.moveTo(1,0);g.lineTo(-6,-3.5);g.lineTo(-6,3.5);
+    g.fillStyle=c;g.fill();g.restore();
+  }
+  function operator(x,y,add){
+    dot(x,y,12,ink);dot(x,y,10.7,paper);
+    ruleLine(x-5.5,y,x+5.5,y,ink,1.8);
+    if(add)ruleLine(x,y-5.5,x,y+5.5,ink,1.8);
+  }
+  function contextWindow(x,y,w,h,q,prev){
+    for(let r=0;r<5;r++){
+      const i=prev?q-5+r:min(count-1,q+r);
+      const row=i<0?Array(10).fill(0):(prev?D.increment:D.base)[i];
+      cellGrid(row,10,1,x,y+r*h/5,w,h/5,v=>tone(prev?blue:sub,.115+.8*abs(v)/4.2));
+    }
+  }
+  const overviewGrid=()=>compact?[350,36,75]:[324,66,74];
   const diffGrid=()=>compact?[138,255,163]:[727,47,210];
   const connectorGrid=()=>compact?[12,61,114]:[9,83,154];
   const grids=()=>compact?[[20,35,157],[263,35,157],diffGrid()]:[[61,47,210],[394,47,210],diffGrid()];
@@ -197,63 +235,107 @@
   }
   function overview(skip=false){
     const t=elapsed(),f=active===0?0:frame(),r=active===0?0:phase;
-    const words=[ [0,'同学们，'],[.72,'想要多模态学习期末拿满分，'],[3,'秘诀其实全藏在这个'],[4.88,'连续情绪空间里。'],[7,'快拿小本本记下来吧！'] ];
-    const transcript=words.filter(([time])=>time<=t).pop()[1];
-    const p=active===1?1:min(1,t/1.50556);
+    const q=floor(f/5)*5,p=active===1?1:min(1,t/1.50556);
     const [x,y,s]=overviewGrid();
-    if(compact){
-      label(2,25,'参考语音',blue,16);num(135,25,'1.50 s',sub,13,'right');
-      label(2,209,'视频原声',purple,16);num(135,209,'8.96 s',sub,13,'right');
-      waveform(2,98,125,71,D.sounds[0],blue,p);
-      waveform(2,276,125,71,D.sounds[1],purple,r);
-      num(238,26,'1,024 维',blue,14,'center');
-      text(238,168,'情绪方向固定',sub,15,'center');
-      text(238,209,'原声频谱',purple,16,'center');
-      spectrum(179,236,119,76,r);
-      num(226,343,'Audio2Lip',sub,14,'center');
-      fibres(131,98,37,x-6,98,77,blue,t,13);
-      fibres(131,276,37,175,276,68,purple,t,13);
-      fibres(x+s+4,99,75,345,139,49,blue,t,13);
-      fibres(302,276,62,345,222,97,purple,t,13);
-      stack(347,106,54,170,f,(t*D.fps%4)/4);
-      num(390,78,'EDTalk',ink,15,'center');
-      text(391,309,'第 '+(f+1)+' 帧',ink,14,'center');
-      ruleLine(1,373,438,373);
-      label(15,412,'10 维表情',blue);label(243,412,'20 维口型',purple);
-    }else{
-      for(let lane=0;lane<2;lane++){
-        const v=lane?purple:blue,cy=lane?239:88;
-        label(2,cy-55,voices[lane],v,18);
-        num(208,cy-55,lane?'8.96 s':'1.50 s',sub,14,'right');
-        waveform(3,cy,205,67,D.sounds[lane],v,lane?r:p);
-        text(2,cy+63,lane?transcript:'“哦～你讲得太对了！”',sub,14);
-        const band=lane?88:95;
-        fibres(216,cy,30,lane?311:323,cy,band,v,t,22);
-        fibres(lane?456:441,cy,band,570,cy,48,v,t,22);
-        fibres(737,cy,55,838,lane?207:116,lane?115:57,v,t,19);
-        text(653,cy-55,lane?'口型 · 20 维':'表情 · 10 维',v,17,'center',sans,650);
-        voiceBars(579,cy,151,78,lane?D.lip[f]:edited[f],v,lane?3.9:5.5);
-        num(653,cy+62,lane?'Audio2Lip':'Connector',sub,14,'center');
-      }
-      text(382,24,'情绪方向',ink,16,'center',sans,600);
-      num(382,160,'1,024 维 · 固定',sub,13,'center');
-      text(382,187,'原声频谱',ink,16,'center',sans,600);
-      spectrum(317,200,132,86,r);
-      num(382,307,'随时间变化',sub,13,'center');
-      stack(845,69,94,195,f,(t*D.fps%4)/4);
-      text(914,27,'EDTalk',ink,17,'center',mono,600);
-      num(914,300,'第 '+pad(f+1)+' 帧',ink,15,'center');
+    // Both reference recordings share one utterance encoder. The binned
+    // spectrum below illustrates the separate, frame-synchronous speech path.
+    const ex=compact?175:202,ey=compact?43:57,size=compact?36:45;
+    const cy=y+s/2,op=x-29;
+    title(ex+size/2,20,'emotion2vec+ large',ink,compact?16:15);
+    for(let i=0;i<2;i++){
+      const yy=i?cy*2-ey:ey,c=i?sub:blue,w=compact?106:125;
+      label(2,yy-(compact?25:30),i?'中性语音':'目标语音',c,16);
+      if(!compact)num(134,yy-30,i?'3.71 s':'1.50 s',sub,12,'right');
+      waveform(3,yy,w,compact?30:39,i?D.neutralSound:D.sounds[0],c,i?min(1,t/3.712):p);
+      fibres(w+8,yy,21,ex-4,yy,size*.88,c,t,12);
+      audioGrid([ex,yy-size/2,size],i?D.neutral:D.target);
+      fibres(ex+size+3,yy,size*.8,op-12,cy+(i?5:-5),6,c,t,10);
     }
-    if(!skip)audioGrid([x,y,s],delta,-1,active<0&&t<1.75?t/1.5+.29:-1);
-    if(active!==-1){
-      const lower=active===0;
-      opacity(.68,()=>rect(0,lower?(compact?179:166):0,compact?333:747,compact?175:164,paper));
+    operator(op,cy,false);
+    arrow([[op+12,cy],[x-3,cy]],blue,t);
+    if(!skip)audioGrid([x,y,s],delta,-1,active<0&&t<1.5?t/1.5+.2:-1);
+    title(x+s/2,y-14,'语音差 Δa',blue,16);
+    if(compact){
+      // Fold the pipeline on small screens. The three arrows enter
+      // Connector from the right, top and bottom.
+      arrow([[388,117],[388,193],[301,193]],blue,t);
+      title(247,146,'驱动视频原表情',sub,16);
+      arrow([[247,153],[247,176]],sub,t);
+      arrow([[192,153],[142,153],[142,180]],sub,t);
+      title(247,199,'Connector',ink,17);
+      title(247,251,'上一组增量',blue,16);
+      num(177,183,'Δv',blue,14,'center');
+      arrow([[247,232],[247,210]],blue,t);
+      arrow([[193,193],[157,193]],blue,t);
+      arrow([[178,194],[178,245],[200,245]],blue,t);
+      operator(142,193,true);
+      arrow([[129,193],[104,193]],blue,t);
+      title(55,154,'新表情 10 维',blue,16);
+      voiceBars(4,193,96,49,edited[f],blue,5.5);
+      arrow([[52,222],[52,238],[121,238],[121,388],[159,388]],blue,t);
+      label(4,281,'视频原声',purple,16);
+      waveform(5,311,96,29,D.sounds[1],purple,r);
+      fibres(107,311,21,158,311,37,purple,t,12);
+      ruleLine(121,292,121,334,paper,7);ruleLine(121,292,121,334,tone(blue,.64),1.25);
+      title(205,282,'Audio2Lip',ink,16);
+      spectrum(162,293,86,38,r);
+      fibres(253,311,35,318,311,25,purple,t,12);
+      title(373,282,'口型 20 维',purple,16);
+      voiceBars(322,311,105,49,D.lip[f],purple,3.9);
+      arrow([[374,336],[374,388],[267,388]],purple,t);
+      title(212,355,'豆包身份图',sub,16);
+      arrow([[212,359],[212,373]],sub,t);
+      title(212,394,'EDTalk',ink,19);
+      arrow([[212,420],[212,401]],teal,t);
+      title(212,437,'驱动视频姿态帧',teal,16);
+    }else{
+      num(x+s/2,164,'1,024 维',sub,14,'center');
+      fibres(402,cy,66,460,cy,24,blue,t,18);
+      title(510,cy+6,'Connector',ink,17);
+      title(510,20,'驱动视频 · 原表情',sub,15);
+      contextWindow(470,30,80,26,q,false);
+      arrow([[510,58],[510,82]],sub,t);
+      arrow([[555,43],[617,43],[617,88]],sub,t);
+      contextWindow(470,148,80,26,q,true);
+      title(510,195,q?'上一组增量':'上一组增量 · 全零',blue,15);
+      arrow([[510,145],[510,122]],blue,t);
+      arrow([[560,cy],[602,cy]],blue,t);
+      num(580,88,'Δv',blue,14,'center');
+      arrow([[580,cy],[580,161],[555,161]],blue,t);
+      operator(617,cy,true);
+      fibres(632,cy,8,659,cy,32,blue,t,9);
+      title(710,54,'新表情 · 10 维',blue);
+      voiceBars(661,cy,100,75,edited[f],blue,5.5);
+      fibres(766,cy,42,867,119,45,blue,t,19);
+      label(2,210,'视频原声',purple,17);
+      num(173,210,'8.96 s',sub,14,'right');
+      waveform(3,256,170,55,D.sounds[1],purple,r);
+      const words=[[0,'同学们，'],[.72,'想要多模态学习期末拿满分，'],[3,'秘诀其实全藏在这个'],[4.88,'连续情绪空间里。'],[7,'快拿小本本记下来吧！']];
+      text(2,311,words.filter(([time])=>time<=t).pop()[1],sub,14);
+      fibres(179,256,34,267,256,71,purple,t,18);
+      title(336,210,'Mel 频谱',purple);
+      spectrum(273,218,126,76,r);
+      fibres(404,256,69,656,256,42,purple,t,25);
+      title(519,221,'Audio2Lip',ink,17);
+      text(519,303,'三帧平滑',sub,14,'center');
+      title(710,210,'口型 · 20 维',purple);
+      voiceBars(661,256,100,74,D.lip[f],purple,3.9);
+      fibres(766,256,47,867,183,68,purple,t,17);
+      title(920,20,'身份图 · 豆包',sub,15);
+      arrow([[920,26],[920,49]],sub,t);
+      title(920,70,'EDTalk',ink,18);
+      stack(872,99,72,147,f,(t*D.fps%4)/4);
+      arrow([[920,286],[920,255]],teal,t);
+      title(920,309,'姿态帧 · 驱动视频',teal,15);
+    }
+    if(active!==-1&&!compact){
+      opacity(.63,()=>active===0?rect(0,199,794,119,paper):rect(0,0,794,198,paper));
     }
   }
   function difference(skip=false){
     const boxes=grids(),k=dimIndex();
     const values=[D.target[k],D.neutral[k],delta[k]];
-    const dims=['目标语音','中性基准','情绪差向量'];
+    const dims=['E(目标语音)','E(中性语音)','情绪差向量 Δa'];
     const p=focus===null&&playing?clamp(phase*3%1*2.6):1;
     const tint=v=>v<0?orange:blue;
     for(let i=0;i<3;i++){
@@ -292,28 +374,34 @@
     // Slow the first twenty frames to 2.5 fps. Show exactly one five-frame
     // input and output window, including the zero-initialized recurrent state.
     const k=shortFrame(),q=floor(k/5)*5,u=phase*20%1,t=elapsed();
-    const box=connectorGrid(),a=compact?183:310,b=compact?102:160;
+    const box=connectorGrid(),mid=compact?223:310,b=compact?107:160;
     if(!skip)audioGrid(box);
     text(box[0]+box[2]*.5,box[1]-17,'情绪差向量',blue,compact?16:17,'center',sans,650);
     num(box[0]+box[2]*.5,box[1]+box[2]+24,'1,024 维',sub,14,'center');
     const xx=compact?323:493,yy=compact?41:54,ww=compact?105:163,hh=compact?147:212;
     const dx=ww/5,dy=hh/10;
     fibres(box[0]+box[2]+5,box[1]+box[2]/2,box[2]*.76,xx-8,yy+hh*.5,hh*.9,blue,t,compact?18:32);
-    if(!compact){
-      const inputs=[D.base.slice(q,q+5),q?D.increment.slice(q-5,q):Array.from({length:5},()=>Array(10).fill(0))];
-      for(let i=0;i<2;i++){
-        const Y=i?237:38;
-        inputs[i].forEach((row,r)=>cellGrid(row,10,1,a-53,Y+r*8,106,8,v=>tone(i?blue:sub,.115+.8*abs(v)/4.2)));
-        text(a,Y+(i?62:-13),i?(q?'上一组增量':'上一组 · 初始为零'):'当前原表情',sub,14,'center');
-        const top=i?Y-5:Y+43,tip=i?b+24:b-24;
-        ruleLine(a,top,a,tip,sub);
-        dot(a,mix(top,tip,(t*1.2)%1),3,blue);
+    const iw=compact?82:112,ih=compact?22:40;
+    for(let i=0;i<2;i++){
+      const Y=compact?(i?157:35):(i?237:38);
+      contextWindow(mid-iw/2,Y,iw,ih,q,i);
+      const caption=i?(q?'上一组增量':compact?'上组增量为零':'上一组增量全零'):'当前原表情';
+      if(compact){
+        title(mid,i?199:25,caption,sub,15);
+      }else{
+        title(mid,Y+(i?62:-13),caption+'  ·  5 × 10',sub,15);
       }
+      const top=i?Y-4:Y+ih+4,tip=i?b+22:b-22;
+      arrow([[mid,top],[mid,tip]],i?blue:sub,t);
     }
-    const mid=compact?219:a;
-    rect(mid-(compact?39:55),b-18,compact?78:110,36,paper);
-    text(mid,b+5,'连接器',ink,compact?16:17,'center',sans,650);
-    text(xx+ww/2,yy-16,'表情增量',blue,compact?16:17,'center',sans,620);
+    // The current increment (not the edited expression) becomes next state.
+    const loopY=compact?168:257,stateX=mid+iw/2+6;
+    arrow([[xx-3,loopY],[stateX,loopY]],blue,t);
+    if(!compact)text((xx+stateX)/2,loopY+24,'传给下一组',sub,14,'center');
+    const gap=compact?53:62;
+    rect(mid-gap,b-18,gap*2,36,paper);
+    title(mid,b+6,'Connector',ink,compact?16:18);
+    title(xx+ww/2,yy-16,compact?'增量 5 × 10':'表情增量  ·  5 × 10',blue,compact?16:17);
     for(let j=0;j<5;j++){
       const f=q+j;
       opacity(k===f?1:.62,()=>cellGrid(D.increment[f],1,10,xx+j*dx+1,yy+1,dx-1,hh,z=>heat(z,3.9),1.4));
@@ -340,8 +428,8 @@
       dot(x,y,3.8,sub);dot(xn,y,4.8,blue);
     }
   }
-const traceRange=()=>compact?[15,424]:[113,728];
-  const trackBoxes=()=>compact?[[36,67],[140,98]]:[[24,78],[132,113]];
+  const traceRange=()=>compact?[15,424]:[128,710];
+  const trackBoxes=()=>compact?[[35,56],[126,90],[253,42]]:[[15,66],[95,97],[206,46]];
   function raster(rows){
     const extents=rows[0].map((_,j)=>{
       const arr=rows.map(r=>r[j]);
@@ -350,66 +438,73 @@ const traceRange=()=>compact?[15,424]:[113,728];
     });
     return rows.map(v=>v.map((z,j)=>(z-extents[j][0])/extents[j][1]));
   }
-  const series=[raster(edited),raster(D.lip)];
+  const series=tracks.map(raster);
   function compose(){
     const [x,X]=traceRange(),w=X-x,dx=w/count,fi=frame(),cx=x+(fi+.5)*dx;
-    const t=phase*seconds;
-    const dims=trackBoxes();
-    // Each row gets a common range over the whole utterance. A bright column
-    // picks the exact vectors for a single frame on both tracks.
-    for(let j=0;j<2;j++){
-      const [y,h]=dims[j],v=series[j],c=j?purple:blue,n=v[0].length;
-      const dy=h/n;
+    const t=phase*seconds,dims=trackBoxes();
+    const labels=['新表情','口型','姿态帧'];
+    // The model takes the driving RGB frame, not an external pose vector.
+    // Display the six coefficients it infers alongside the two direct codes.
+    for(let j=0;j<3;j++){
+      const [y,h]=dims[j],v=series[j],c=colour(j),n=v[0].length;
+      const dy=h/n,detail=j===2?'内部编码 6 维':n+' 维';
       if(compact){
-        label(x,y-11,j?'口型 · 20 维':'表情 · 10 维',c,16);
+        label(x,y-11,labels[j]+' · '+detail,c,16);
       }else{
-        text(2,y+h*.5-5,j?'口型':'表情',c,17,'left',sans,650);
-        num(2,y+h*.5+18,n+' 维',sub,14);
+        text(2,y+h*.5-3,labels[j],c,17,'left',sans,650);
+        text(2,y+h*.5+18,detail,sub,14);
       }
       for(let i=0;i<count;i++)for(let k=0;k<n;k++){
-        rect(x+i*dx,y+k*dy,dx+.06,dy-.75,shader(c,.03+v[i][k]*.93));
+        rect(x+i*dx,y+k*dy,dx+.06,dy-.65,shader(c,.03+v[i][k]*.93));
       }
-      opacity(.34,()=>rect(cx+1,y,X-cx-1,h,paper));
+      opacity(.34,()=>rect(cx+1,y,max(0,X-cx-1),h,paper));
       if(!compact){
-        fibres(X+5,y+h*.5,h*.96,833,j?187:99,j?112:60,c,t,10*(j+1));
+        fibres(X+5,y+h*.5,h*.96,838,[108,170,227][j],[39,80,24][j],c,t,[15,22,10][j]);
       }
     }
-    const y=compact?284:279;
-    waveform(x,y,w,compact?35:28,D.sounds[1],purple,phase);
+    const y=compact?325:278;
+    waveform(x,y,w,compact?32:26,D.sounds[1],purple,phase);
     if(!compact)text(2,y+5,'视频原声',sub,14);
     for(let k=0;k<=8;k+=2){
       const a=x+k/seconds*w;
       num(a,y+33,k+' s',sub,13,k?'center':'left');
     }
-    ruleLine(cx,dims[0][0]-3,cx,y+19,paper,4.6);
-    ruleLine(cx,dims[0][0]-4,cx,y+19,ink,1.9);
+    // Leave the inline mobile headings clear as the playhead passes.
+    const intervals=compact?dims.map(([top,h],i)=>[top-3,i===2?y+18:top+h+2]):[[dims[0][0]-3,y+18]];
+    for(const [a,b] of intervals){
+      ruleLine(cx,a,cx,b,paper,4.6);
+      ruleLine(cx,a,cx,b,ink,1.9);
+    }
     const headY=dims[0][0]-4;
     g.beginPath();g.moveTo(cx-5,headY-5);g.lineTo(cx+5,headY-5);g.lineTo(cx,headY+3);g.fillStyle=ink;g.fill();
     if(compact){
-      num(X,22,'第 '+pad(fi+1)+' 帧',ink,14,'right');
-      text(14,358,'当前表情',blue,16);
-      text(14,416,'当前口型',purple,16);
-      voiceBars(106,353,317,46,edited[fi],blue,5.5);
-      voiceBars(106,411,317,46,D.lip[fi],purple,4.1);
+      num(X,22,'第 '+pad(fi+1)+' 帧',ink,15,'right');
+      title(58,395,'豆包身份图',sub,16);
+      arrow([[107,389],[163,389]],sub,t);
+      title(211,396,'EDTalk',ink,18);
+      arrow([[258,389],[318,389]],blue,t);
+      title(375,395,'第 '+pad(fi+1)+' 帧',ink,16);
+      text(211,428,'身份图固定，三条轨迹按帧对齐',sub,16,'center');
     }else{
-      text(908,24,'第 '+pad(fi+1)+' 帧',ink,17,'center',sans,650);
-      stack(840,62,96,186,fi,(t*D.fps%4)/4);
-      num(911,282,(fi/D.fps).toFixed(2)+' s',ink,15,'center');
-      num(911,305,'25 fps',sub,13,'center');
+      title(912,19,'身份图 · 豆包',sub,16);
+      arrow([[912,24],[912,43]],sub,t);
+      title(912,63,'EDTalk',ink,18);
+      stack(843,90,89,166,fi,(t*D.fps%4)/4);
+      title(910,289,'第 '+pad(fi+1)+' 帧',ink,17);
+      num(910,311,(fi/D.fps).toFixed(2)+' s   /   25 fps',sub,13,'center');
     }
     if(probe&&!playing){
       const {lane,row}=probe;
-      const [ty,h]=dims[lane],s=lane?D.lip:edited;
-      const cy=ty+(row+.5)*h/s[0].length,c=lane?purple:blue;
+      const [ty,h]=dims[lane],s=tracks[lane];
+      const cy=ty+(row+.5)*h/s[0].length,c=colour(lane);
       const x0=cx>(x+X)/2?cx-201:cx+14;
-      const y0=cy-18;
+      const y0=max(1,cy-18);
       rect(x0,y0,187,36,paper);
       outline(x0,y0,187,36,rule,1);
-      num(x0+12,y0+23,(lane?'口型':'表情')+' '+pad(row+1,2)+'   '+decimal(s[fi][row]),c,15);
+      num(x0+12,y0+23,names[lane]+' '+pad(row+1,2)+'   '+decimal(s[fi][row]),c,15);
       dot(cx,cy,6,paper);dot(cx,cy,4,c);
     }
   }
-
   const scenes=[overview,difference,mapWindow,compose],locations=[overviewGrid,diffGrid,connectorGrid];
   // Move the same 32 × 32 grid between the three scales. Intermediate frames
   // always carry the same value for a cell, even while the layout is changing.
@@ -549,9 +644,9 @@ const traceRange=()=>compact?[15,424]:[113,728];
       const [a,b]=step===3?traceRange():[0,W];
       probe=null;
       if(step===3&&x>=a&&x<b)trackBoxes().forEach(([y0,h],lane)=>{
-        if(y>=y0&&y<y0+h)probe={lane,row:floor((y-y0)/h*(lane?20:10))};
+        if(y>=y0&&y<y0+h)probe={lane,row:floor((y-y0)/h*tracks[lane][0].length)};
       });
-      inspect(round(clamp((x-a)/(b-a))*(bar.max-1)));
+      inspect(min(+bar.max-1,floor(clamp((x-a)/(b-a))*bar.max)));
     }
   }
   cv.onpointerdown=e=>{drag=true;cv.setPointerCapture(e.pointerId);locate(e)};
@@ -568,6 +663,7 @@ const traceRange=()=>compact?[15,424]:[113,728];
     }
     draw();
   };
+  $('inputs').addEventListener('click',()=>{freeze();draw()});
   $('replay').onclick=()=>goto(0,true,true);
   buttons.forEach((b,i)=>b.onclick=()=>goto(i));
   root.advance=()=>goto((step+1)%4);
