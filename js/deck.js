@@ -5,7 +5,14 @@
   const previous=$('#prev'),next=$('#next'),body=document.body;
   const setIcon=(target,icon)=>target.querySelector('use').setAttribute('href','#i-'+icon);
   const title=(button,label)=>button.querySelector('span').textContent=label;
-  const hashIndex=()=>Math.max(0,scenes.findIndex(s=>'#'+s.id===location.hash));
+  const hashTarget=()=>location.hash?document.getElementById(location.hash.slice(1)):null;
+  const hashIndex=()=>Math.max(0,scenes.indexOf(hashTarget()?.closest('.scene')));
+  const inlineFit=$('#sarcasm-inline');
+  function readingFit(){
+    if(presenting||!inlineFit||index!==2)return false;
+    const box=inlineFit.getBoundingClientRect();
+    return box.top<=innerHeight/2&&box.bottom>=innerHeight/2;
+  }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let index=-1,presenting=false,noticeTimer,ab=-1;
   function notify(message){
@@ -49,7 +56,7 @@
     link.onclick=e=>{e.preventDefault();go(i)};
     $('#steps').append(link);return link;
   });
-  function activate(n,force=false){
+  function activate(n,force=false,fit=false){
     if(index===n&&!force)return;
     index=n;
     scenes.forEach((s,i)=>{
@@ -63,13 +70,26 @@
     next.title=index===8?'Back to the start':'Next section · →';
     next.setAttribute('aria-label',next.title);
     setIcon(next,index===8?'replay':'next');
-    document.dispatchEvent(new CustomEvent('scenechange',{detail:{index}}));
+    document.dispatchEvent(new CustomEvent('scenechange',{detail:{index,fit}}));
   }
-  function go(n,update=true){
+  function go(n,update=true,fit=false){
     if(n<0||n>=scenes.length)return;
     if(panel.open)panel.close();
     pauseAll();
-    if(update)history.replaceState(null,'','#'+scenes[n].id);
+    let target=scenes[n];
+    if(update){
+      const url=new URL(location.href);
+      if(fit&&!presenting){
+        target=inlineFit;
+        url.searchParams.delete('present');
+        url.searchParams.delete('step');
+      }
+      url.hash=target.id;
+      history.replaceState(null,'',url);
+    }else{
+      const anchor=hashTarget();
+      if(target.contains(anchor))target=anchor;
+    }
     if(n===0&&index!==0)$('#restart').click();
     if(n===8&&index!==8)resetFinal();
     if(n===1&&index!==1){
@@ -79,9 +99,9 @@
       $('#before').hidden=false;
     }
     if(n===7&&index!==7)pair.currentTime=0;
-    activate(n,true);
+    activate(n,true,fit);
     if(presenting||n===0)scrollTo(0,0);
-    else scenes[n].scrollIntoView({block:'start'});
+    else target.scrollIntoView({block:'start'});
     if(presenting&&!reduced.matches)scenes[n].animate([{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
     if(document.activeElement?.matches('button,input,video'))document.activeElement.blur();
   }
@@ -104,12 +124,13 @@
   addEventListener('hashchange',()=>go(hashIndex(),false));
   $('.brand').onclick=e=>{e.preventDefault();go(0)};
   $('#present').onclick=()=>{
+    const fit=presenting?index===2&&$('#pipeline-viz').dataset.fit==='true':readingFit();
     presenting=body.classList.toggle('presenting');
     const button=$('#present');
     button.setAttribute('aria-pressed',presenting);
     setIcon(button,presenting?'book':'play');
     title(button,presenting?'Read article':'Present');
-    go(index);
+    go(index,true,fit);
   };
   $('#theme').onclick=()=>{
     const html=document.documentElement,dark=html.dataset.theme!=='dark';
@@ -295,7 +316,9 @@ $('#again').onclick=resetFinal;
     else if(index===0&&/^[a-d]$/.test(key))options[key.charCodeAt(0)-97].click();
     else if(key===' '){
       if(!presenting&&e.target.matches('button:focus-visible'))return;
-      e.preventDefault();action();
+      e.preventDefault();
+      if(readingFit())inlineFit.querySelector('.pm-play').click();
+      else action();
     }
   });
   activate(hashIndex(),true);

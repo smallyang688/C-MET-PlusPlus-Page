@@ -26,6 +26,8 @@
     ['Render','Zero-shot transfer','EDTalk combines the portrait, pose, lip motion and edited expression. Doubao speaks <span class="violet">her own lines</span> with an expression guided by the <span class="blue">reference voice</span>.',seconds]
   ];
   const fitData=window.CMET_FIT,fitSeconds=14;
+  const inlineFit=document.getElementById('sarcasm-inline');
+  const useFitStep=()=>fitData&&(!inlineFit||document.body.classList.contains('presenting'));
   let solo=false;
   const caption=document.getElementById('pipeline-caption');
   const captions=[
@@ -66,22 +68,77 @@
   let step=0,phase=0,playing=auto(),tour=auto(),visible=false,active=-1,raf=0,last=0;
   let W=1000,H=318,compact=false,ready=false,drag=false,focus=null;
   let ink,sub,paper,rule,blue,purple,orange,soft,sans,mono,tiles,teal;
-  let transition=null,probe=null;
+  let transition=null,probe=null,inView=true;
   const elapsed=()=>steps[step][3]*phase;
   const frame=()=>min(count-1,floor(phase*count));
   // Give three coordinates time to be read: positive, nearly cancelled, negative.
   const examples=[257,473,911];
   const dimIndex=()=>focus??examples[min(2,floor(phase*3))];
-  function text(x,y,str,c=ink,size=15,align='left',face=sans,weight=500){
-    g.font=weight+' '+size+'px '+face;
-    g.fillStyle=c;g.textAlign=align;g.fillText(str,x,y);
+  // Share the drawing code, with one context for each canvas.
+  function makePainter(g){
+    function text(x,y,str,c=ink,size=15,align='left',face=sans,weight=500){
+      g.font=weight+' '+size+'px '+face;
+      g.fillStyle=c;g.textAlign=align;g.fillText(str,x,y);
+    }
+    const num=(x,y,v,c=sub,size=13,align='left')=>text(x,y,v,c,size,align,mono,450);
+    function ruleLine(x,y,X,Y,c=rule,w=1){
+      g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
+    }
+    function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+    function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*PI);g.fill()}
+    function cellGrid(values,cols,rows,x,y,w,h,paint,gap=.65){
+      const dx=w/cols,dy=h/rows;
+      for(let k=0;k<values.length;k++){
+        const u=k%cols,v=floor(k/cols);
+        rect(x+u*dx,y+v*dy,dx-gap,dy-gap,paint(values[k],k,u,v));
+      }
+    }
+    const title=(x,y,str,c=ink,s=16)=>text(x,y,str,c,s,'center',sans,640);
+    // A moving marker follows each auxiliary input, including the state loop.
+    function arrow(points,c,t){
+      let length=0;
+      const parts=points.slice(1).map(([x,y],i)=>{
+        const [a,b]=points[i],d=Math.hypot(x-a,y-b);
+        length+=d;
+        return {x,y,a,b,d};
+      });
+      g.save();g.beginPath();g.moveTo(...points[0]);
+      for(const p of parts)g.lineTo(p.x,p.y);
+      g.lineJoin='round';g.lineWidth=1.25;g.strokeStyle=tone(c,.64);g.stroke();
+      let pos=(t*.82%1)*length;
+      for(const {x,y,a,b,d} of parts){
+        if(pos<=d){dot(mix(a,x,pos/d),mix(b,y,pos/d),2.7,c);break}
+        pos-=d;
+      }
+      const {x,y,a,b}=parts[parts.length-1];
+      g.translate(x,y);g.rotate(Math.atan2(y-b,x-a));
+      g.beginPath();g.moveTo(1,0);g.lineTo(-6,-3.5);g.lineTo(-6,3.5);
+      g.fillStyle=c;g.fill();g.restore();
+    }
+    function fitHeat(box,values){
+      const [x,y,s]=box;
+      cellGrid(values,32,32,x,y,s,s,v=>heat(v,fitScale),s/290);
+    }
+    function fitLink(x,y,X,Y,c,amount,t){
+      const mid=(x+X)/2;
+      g.save();g.lineCap='round';g.beginPath();g.moveTo(x,y);
+      g.bezierCurveTo(mid,y,mid,Y,X,Y);
+      g.strokeStyle=rule;g.lineWidth=1;g.stroke();
+      if(amount>0){
+        const d=Math.hypot(X-x,Y-y)*1.22;
+        g.setLineDash([d*amount,d]);g.lineWidth=1.7;g.strokeStyle=c;
+        g.globalAlpha*=.54;g.stroke();
+        if(t>0&&t<1){
+          g.globalAlpha=1;g.setLineDash([12,2*d]);g.lineDashOffset=12-t*d;
+          g.lineWidth=3;g.stroke();
+        }
+      }
+      g.restore();
+    }
+    return {text,num,ruleLine,rect,dot,cellGrid,title,arrow,fitHeat,fitLink};
   }
-  const num=(x,y,v,c=sub,size=13,align='left')=>text(x,y,v,c,size,align,mono,450);
-  function ruleLine(x,y,X,Y,c=rule,w=1){
-    g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
-  }
-  function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
-  function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*PI);g.fill()}
+  const painter=makePainter(g);
+  const {text,num,ruleLine,rect,dot,cellGrid,title,arrow,fitHeat,fitLink}=painter;
   function opacity(a,draw){if(a<=0)return;g.save();g.globalAlpha*=clamp(a);draw();g.restore()}
   function outline(x,y,w,h,c=ink,l=1.5){
     g.strokeStyle=c;g.lineWidth=l;g.strokeRect(x,y,w,h);
@@ -109,13 +166,6 @@
   const tone=(c,value)=>tiles.get(c)[clamp(round(255*value),0,255)];
   const heat=(v,scale=1)=>tone(v<0?orange:blue,.045+.955*pow(min(1,abs(v)/scale),.68));
   const shader=(c,x)=>tone(c,.07+.93*clamp(x));
-  function cellGrid(values,cols,rows,x,y,w,h,paint,gap=.65){
-    const dx=w/cols,dy=h/rows;
-    for(let k=0;k<values.length;k++){
-      const u=k%cols,v=floor(k/cols);
-      rect(x+u*dx,y+v*dy,dx-gap,dy-gap,paint(values[k],k,u,v));
-    }
-  }
   // A set of cubic paths contracts a broad signal into a narrow stream and
   // fans it back out. Progress on each path is offset by the audio envelope.
   function fibres(x,y,h,X,Y,H,c,t,n=18,power=1){
@@ -201,28 +251,6 @@
       g.restore();
     }
     g.restore();
-  }
-  const title=(x,y,str,c=ink,s=16)=>text(x,y,str,c,s,'center',sans,640);
-  // A moving marker follows each auxiliary input, including the state loop.
-  function arrow(points,c,t){
-    let length=0;
-    const parts=points.slice(1).map(([x,y],i)=>{
-      const [a,b]=points[i],d=Math.hypot(x-a,y-b);
-      length+=d;
-      return {x,y,a,b,d};
-    });
-    g.save();g.beginPath();g.moveTo(...points[0]);
-    for(const p of parts)g.lineTo(p.x,p.y);
-    g.lineJoin='round';g.lineWidth=1.25;g.strokeStyle=tone(c,.64);g.stroke();
-    let pos=(t*.82%1)*length;
-    for(const {x,y,a,b,d} of parts){
-      if(pos<=d){dot(mix(a,x,pos/d),mix(b,y,pos/d),2.7,c);break}
-      pos-=d;
-    }
-    const {x,y,a,b}=parts[parts.length-1];
-    g.translate(x,y);g.rotate(Math.atan2(y-b,x-a));
-    g.beginPath();g.moveTo(1,0);g.lineTo(-6,-3.5);g.lineTo(-6,3.5);
-    g.fillStyle=c;g.fill();g.restore();
   }
   function operator(x,y,add){
     dot(x,y,12,ink);dot(x,y,10.7,paper);
@@ -405,32 +433,23 @@
 
   // This is a separate experiment on group means. The demo in Map still
   // receives the entire, unmodified shift from the one-shot recording.
-  const fitGrid=()=>compact?[10,54,110]:[12,66,172];
+  const fitGrid=(small=compact)=>small?[10,54,110]:[12,66,172];
   const fitNames={happy:'Happy',contempt:'Contempt',surprised:'Surprise',disgusted:'Disgust',sad:'Sadness'};
   const fitScale=.62;
-  function fitHeat(box,values){
-    const [x,y,s]=box;
-    cellGrid(values,32,32,x,y,s,s,v=>heat(v,fitScale),s/290);
-  }
-  function fitLink(x,y,X,Y,c,amount,t){
-    const mid=(x+X)/2;
-    g.save();g.lineCap='round';g.beginPath();g.moveTo(x,y);
-    g.bezierCurveTo(mid,y,mid,Y,X,Y);
-    g.strokeStyle=rule;g.lineWidth=1;g.stroke();
-    if(amount>0){
-      const d=Math.hypot(X-x,Y-y)*1.22;
-      g.setLineDash([d*amount,d]);g.lineWidth=1.7;g.strokeStyle=c;
-      g.globalAlpha*=.54;g.stroke();
-      if(t>0&&t<1){
-        g.globalAlpha=1;g.setLineDash([12,2*d]);g.lineDashOffset=12-t*d;
-        g.lineWidth=3;g.stroke();
-      }
-    }
-    g.restore();
+  function fitDescription(onlyHappy){
+    const terms=onlyHappy?'Happy only':fitData.terms.map(({key,weight})=>
+      fitNames[key]+' '+(weight*100).toFixed(2)+'%').join(', ')+', anger and fear 0%';
+    const j=onlyHappy?0:1;
+    return 'Sarcasm fit. '+terms+'. Speech cosine '+fitData.voice[j].toFixed(3)+
+      '. Mean expression cosine '+fitData.face[j].toFixed(3)+'.';
   }
   function fitScene(skip=false){
+    drawFit(painter,compact,phase*fitSeconds,solo,skip);
+  }
+  function drawFit(surface,small,t,solo,skip=false){
+    const {text,num,ruleLine,rect,dot,title,arrow,fitHeat,fitLink}=surface;
     const {target,terms,voice,face}=fitData;
-    const small=compact,t=phase*fitSeconds,grid=fitGrid();
+    const W=small?440:1000,grid=fitGrid(small);
     const [x,y,s]=grid,X=W-x-s;
     const colors=[blue,purple,teal,orange,document.documentElement.dataset.theme==='dark'?'#fc92ab':'#bc5073'];
     const a=small?15:268,b=small?425:732;
@@ -1073,8 +1092,8 @@
     root.dataset.average=String(isAvg);
     root.dataset.stage=tab+1;
     root.dataset.fit=String(isFit);
-    $('subviews').hidden=tab!==1||(!fitData&&!averageData);
-    subviews[1].hidden=!averageData;subviews[2].hidden=!fitData;
+    $('subviews').hidden=tab!==1||(!useFitStep()&&!averageData);
+    subviews[1].hidden=!averageData;subviews[2].hidden=!useFitStep();
     $('key').hidden=!$('subviews').hidden;
     $('audition').hidden=isFit||isAvg;$('count').hidden=!isAvg;$('compare').hidden=!isFit;
     subviews.forEach((b,i)=>b.setAttribute('aria-pressed',[1,AVG,FIT][i]===step));
@@ -1084,13 +1103,7 @@
     $('key').textContent=entry[1];$('explain').innerHTML=entry[2];
     if(!isAvg)cv.setAttribute('aria-label',entry[0]+'. '+entry[1]+'. '+$('explain').textContent);
     cv.dataset.mode=step===1?'sample':'seek';
-    if(isFit){
-      const description=solo?'Happy only':fitData.terms.map(({key,weight})=>
-        fitNames[key]+' '+(weight*100).toFixed(2)+'%').join(', ')+', anger and fear 0%';
-      const j=solo?0:1;
-      cv.setAttribute('aria-label',entry[0]+'. '+description+'. Speech cosine '+fitData.voice[j].toFixed(3)+
-        '. Mean expression cosine '+fitData.face[j].toFixed(3)+'.');
-    }
+    if(isFit)cv.setAttribute('aria-label',fitDescription(solo));
     bar.min='1';bar.max=isAvg?10:isFit?fitSeconds*10+1:step===1?1024:count;
     bar.setAttribute('aria-label',isAvg?'Number of reference pairs in the mean':isFit?'Scrub the sarcasm fit animation':step===1?'Select a voice feature dimension':'Select a video frame');
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',tab===i));
@@ -1136,7 +1149,7 @@
   }
   const nextStep=()=>step===FIT||step===AVG?2:(step+1)%buttons.length;
   function tick(now){
-    if(!visible||document.hidden||!playing)return;
+    if(!visible||!inView||document.hidden||!playing)return;
     const dt=clamp(now-last,0,90);
     if(dt>=1000/50){
       last=now;
@@ -1149,7 +1162,7 @@
         phase+=dt/(1000*steps[step][3]);
         if(phase>=1){
           if(step===1&&averageData){goto(AVG,tour,true);followAverage=true;return}
-          if((step===1||(step===AVG&&followAverage))&&fitData){goto(FIT,tour,true);return}
+          if((step===1||(step===AVG&&followAverage))&&useFitStep()){goto(FIT,tour,true);return}
           if(tour){goto(nextStep(),true,true);return}
           phase=1;playing=false;updateUI();
         }
@@ -1160,7 +1173,7 @@
   }
   function schedule(){
     cancelAnimationFrame(raf);
-    if(playing&&visible&&!document.hidden){last=performance.now();raf=requestAnimationFrame(tick)}
+    if(playing&&visible&&inView&&!document.hidden){last=performance.now();raf=requestAnimationFrame(tick)}
   }
   function freeze(){
     stopAudio();transition=null;tour=false;playing=false;updateUI();schedule();
@@ -1241,23 +1254,116 @@
     };
   });
   let direct=location.hash==='#fig-pipeline'&&new URLSearchParams(location.search).get('step');
+  // The deck first activates the section, then switches to Present mode.
+  // Keep existing presentation links working through both events.
+  if(direct==='sarcasm'&&new URLSearchParams(location.search).get('present')!=='1')direct=null;
   document.addEventListener('scenechange',e=>{
     const show=e.detail.index===2;
     if(!show&&active!==-1)freeze();
-    if(show&&!visible){
+    if(step===FIT&&!useFitStep())goto(0,auto(),auto(),false);
+    if(show&&(e.detail.fit||direct==='sarcasm')&&useFitStep()){
+      direct=null;resize();goto(FIT,false,auto(),false);
+    }else if(show&&!visible){
       visible=true;resize();
       if(direct==='map'){direct=null;goto(2,false,auto(),false)}
       else if(direct==='average'&&averageData){direct=null;goto(AVG,false,auto(),false)}
-      else if(direct==='sarcasm'&&fitData){direct=null;goto(FIT,false,auto(),false)}
       else if(tour&&playing)goto(0,true,true,false);
     }
-    visible=show;schedule();
+    visible=show;updateUI();schedule();
   });
   document.addEventListener('visibilitychange',schedule);
   document.addEventListener('themechange',()=>{transition=null;theme()});
   reduce.addEventListener('change',()=>goto(step,auto(),auto(),false));
   new ResizeObserver(resize).observe(cv);
+  new IntersectionObserver(([entry])=>{
+    inView=entry.isIntersecting;
+    schedule();
+  }).observe(cv);
   document.fonts.ready.then(draw);
   if(!auto())phase=.43;
   updateUI();theme();resize();
+
+  // The article keeps this experiment in view independently of the main
+  // pipeline. Its clock runs only while the figure is on screen.
+  function mountInlineFit(figure){
+    const canvas=figure.querySelector('canvas'),ctx=canvas.getContext('2d');
+    const chart=makePainter(ctx);
+    const play=figure.querySelector('.pm-play'),options=figure.querySelectorAll('.pm-compare button');
+    const seek=figure.querySelector('input'),clock=figure.querySelector('output');
+    seek.max=fitSeconds;
+    let running=auto(),time=running?0:fitSeconds,onlyHappy=false;
+    let onScreen=false,request=0,previous=0,small=false,width,height;
+
+    function paint(){
+      if(!canvas.width||!width)return;
+      ctx.clearRect(0,0,width,height);
+      drawFit(chart,small,time,onlyHappy);
+      const value=time.toFixed(1);
+      if(seek.valueAsNumber!==+value)seek.value=value;
+      seek.style.setProperty('--elapsed',100*time/fitSeconds+'%');
+      const label=onlyHappy?'Happy only':value+' / '+fitSeconds+' s';
+      if(clock.textContent!==label){
+        clock.textContent=label;
+        seek.setAttribute('aria-valuetext',label);
+      }
+    }
+    function resizeInline(){
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w||!h){width=0;return}
+      small=w<=710;
+      [width,height]=small?[440,441]:[1000,318];
+      const dpr=clamp(devicePixelRatio||1,1.5,2.5);
+      canvas.width=round(w*dpr);canvas.height=round(h*dpr);
+      ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+      paint();
+    }
+    function controls(){
+      const replay=time>=fitSeconds;
+      play.innerHTML=running?icon('pause')+'Pause':replay?icon('replay')+'Replay':icon('play')+'Play';
+      options.forEach((b,i)=>b.setAttribute('aria-pressed',onlyHappy===(i===0)));
+      canvas.setAttribute('aria-label',fitDescription(onlyHappy));
+    }
+    function frame(now){
+      if(!running||!onScreen||document.hidden)return;
+      const dt=now-previous;
+      if(dt>=1000/40){
+        previous=now;
+        time=min(fitSeconds,time+min(100,dt)/1000);
+        paint();
+        if(time===fitSeconds){running=false;controls();return}
+      }
+      request=requestAnimationFrame(frame);
+    }
+    function scheduleInline(){
+      cancelAnimationFrame(request);
+      if(onScreen&&running&&!document.hidden){
+        previous=performance.now();
+        request=requestAnimationFrame(frame);
+      }
+    }
+    function setTime(seconds,run=false,happy=false){
+      time=clamp(seconds,0,fitSeconds);onlyHappy=happy;running=run;
+      controls();paint();scheduleInline();
+    }
+    play.onclick=()=>setTime(time===fitSeconds?0:time,!running);
+    options.forEach((b,i)=>b.onclick=()=>setTime(fitSeconds,false,i===0));
+    seek.oninput=()=>setTime(seek.valueAsNumber);
+    const scrub=e=>{
+      const box=canvas.getBoundingClientRect();
+      setTime((e.clientX-box.left)/box.width*fitSeconds);
+    };
+    canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);scrub(e)};
+    canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))scrub(e)};
+    new IntersectionObserver(([entry])=>{
+      onScreen=entry.intersectionRatio>=.3;
+      scheduleInline();
+    },{threshold:.3}).observe(canvas);
+    new ResizeObserver(resizeInline).observe(canvas);
+    document.addEventListener('visibilitychange',scheduleInline);
+    document.addEventListener('themechange',paint);
+    reduce.addEventListener('change',()=>setTime(auto()?0:fitSeconds,auto()));
+    document.fonts.ready.then(paint);
+    controls();resizeInline();
+  }
+  if(inlineFit&&fitData)mountInlineFit(inlineFit);
 })();

@@ -1,26 +1,26 @@
 /* Figure 2. Shared controls for the four animated views. */
 :root {--teal:#087e71}
 html[data-theme=dark] {--teal:#5dceba}
-#pipeline-viz {
+:is(#pipeline-viz,#sarcasm-inline) {
   width:100%; color:var(--ink); container-type:inline-size;
   font:400 14px/1.5 var(--sans); --pm-color:var(--blue);
 }
 #pipeline-viz[data-stage="4"] {--pm-color:var(--violet)}
 .pm-toolbar,.pm-tools,.pm-steps,.pm-transport,.pm-audition,.pm-strip,.pm-caption,.pm-listen,
-#pipeline-viz button {display:flex;align-items:center}
+:is(#pipeline-viz,#sarcasm-inline) button {display:flex;align-items:center}
 .pm-toolbar {justify-content:space-between;gap:14px;flex-wrap:wrap}
 .pm-tools,.pm-audition {gap:8px}
 .pm-steps {gap:2px;padding:2px;border:1px solid var(--rule);border-radius:50px}
-#pipeline-viz button {
+:is(#pipeline-viz,#sarcasm-inline) button {
   cursor:pointer;gap:7px;border:1px solid transparent;border-radius:30px;
   font:500 clamp(13px,1.45cqw,16px)/1.35 var(--sans);white-space:nowrap;
   color:var(--sub);background:none;padding:6px clamp(8px,1.15cqw,13px);justify-content:center;
   transition:color .2s, background .2s
 }
-#pipeline-viz .ic {width:1.05em;height:1.05em}
+:is(#pipeline-viz,#sarcasm-inline) .ic {width:1.05em;height:1.05em}
 #pipeline-viz .pm-steps button span {font:400 .88em var(--mono);opacity:.74}
 #pipeline-viz .pm-tools button {border-color:var(--rule);color:var(--ink)}
-#pipeline-viz button:hover {background:var(--soft);color:var(--ink)}
+:is(#pipeline-viz,#sarcasm-inline) button:hover {background:var(--soft);color:var(--ink)}
 #pipeline-viz .pm-steps button[aria-pressed=true] {background:var(--ink);color:var(--paper)}
 .pm-scene {margin:14px 0 9px}
 .pm-stage {display:block;width:100%;aspect-ratio:1000/318;touch-action:pan-y}
@@ -178,10 +178,31 @@ html[data-theme=dark] .pm-negative::before {background:linear-gradient(to right,
   border-bottom:2px solid transparent;
 }
 #pipeline-viz .pm-subviews button[aria-pressed=true] {border-color:var(--blue);color:var(--blue)}
-#pipeline-viz :is(.pm-compare,.pm-count) button {border-color:var(--rule);padding:6px 12px;font-size:13px}
-#pipeline-viz :is(.pm-compare,.pm-count) button[aria-pressed=true] {color:var(--blue);border-color:currentColor}
+:is(#pipeline-viz,#sarcasm-inline) :is(.pm-compare,.pm-count) button {border-color:var(--rule);padding:6px 12px;font-size:13px}
+:is(#pipeline-viz,#sarcasm-inline) :is(.pm-compare,.pm-count) button[aria-pressed=true] {color:var(--blue);border-color:currentColor}
 @container(max-width:710px){
   .pm-subviews {margin-bottom:3px}
   #pipeline-viz .pm-subviews button {padding:1px 0 3px}
-  #pipeline-viz :is(.pm-compare,.pm-count) button {padding:5px 10px;font-size:12px}
+  :is(#pipeline-viz,#sarcasm-inline) :is(.pm-compare,.pm-count) button {padding:5px 10px;font-size:12px}
+}
+
+/* Article counterpart to the fit in the classroom sequence. */
+#sarcasm-inline .pm-toolbar {border-top:1px solid var(--rule);padding-top:16px;gap:10px}
+#sarcasm-inline h3 {font:600 clamp(18px,2.2cqw,21px)/1.4 var(--sans);letter-spacing:-.02em}
+#sarcasm-inline .pm-scene {margin:20px auto 9px}
+#sarcasm-inline .pm-play {min-width:94px;border-color:var(--rule);font-size:13px}
+#sarcasm-inline .pm-strip {flex-wrap:nowrap;border-bottom:1px solid var(--rule);padding-bottom:14px}
+#sarcasm-inline .pm-transport {flex:1;min-width:0}
+#sarcasm-inline .pm-clock {min-width:9em}
+@container (max-width:710px){
+  #sarcasm-inline .pm-scene {max-width:510px;margin-block:14px 8px}
+  #sarcasm-inline .pm-play {font-size:12px;min-width:80px;padding:5px 7px;gap:4px}
+  #sarcasm-inline .pm-strip {gap:10px;padding-bottom:10px}
+  #sarcasm-inline .pm-clock {min-width:8em}
+}
+@container (max-width:340px){
+  #sarcasm-inline .pm-toolbar {gap:6px}
+  #sarcasm-inline .pm-compare {gap:4px}
+  #sarcasm-inline .pm-compare button {padding-inline:7px}
+  #sarcasm-inline h3 {font-size:16px}
 }
