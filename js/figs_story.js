@@ -130,7 +130,7 @@
     const seg = V.el("div", { class: "seg" }, row);
     [
       { id: "concept", label: "Intuition: 2D Noise Axis Collapse" },
-      { id: "umap",    label: "Real CREMA-D 1-Shot UMAP (N=400)" },
+      { id: "umap",    label: "Real CREMA-D 1-Shot UMAP (N=341)" },
     ].forEach((t) => {
       const b = V.el("button", { type: "button", class: state.tab === t.id ? "active" : "" }, seg, t.label);
       b.addEventListener("click", () => { state.tab = t.id; V.mountAll(); });

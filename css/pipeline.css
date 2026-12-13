@@ -1,0 +1,92 @@
+#pipeline-viz {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #eef6ff;
+  gap: clamp(8px,1.4vh,20px);
+}
+#pipeline-viz .pm-graph {
+  min-height: 0;
+  flex: 1;
+  position: relative;
+}
+#pipeline-viz .pm-graph canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+#pipeline-viz .pm-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding-top: clamp(10px,1.9vh,24px);
+  border-top: 1px solid #91abce30;
+  font-family: var(--sans);
+  font-size: clamp(14px,1.24vw,21px);
+}
+#pipeline-viz .pm-mode {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+#pipeline-viz .pm-mode button {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  color: #a2b4ca;
+  padding: .58em 1em;
+  border: 1px solid transparent;
+  border-radius: 100px;
+  font: 500 1em/1.2 var(--sans);
+  background: transparent;
+  cursor: pointer;
+  transition: background .25s, color .25s, border-color .25s;
+}
+#pipeline-viz .pm-mode button::before {
+  content: "";
+  width: .45em;
+  height: .45em;
+  border-radius: 50%;
+  background: var(--ink);
+}
+#pipeline-viz .pm-mode button:hover {
+  color: var(--ink);
+  background: #90b2dd11;
+}
+#pipeline-viz .pm-mode button[aria-pressed=true] {
+  color: var(--ink);
+  background: color-mix(in srgb,var(--ink) 10%,transparent);
+  border-color: color-mix(in srgb,var(--ink) 28%,transparent);
+}
+#pipeline-viz .pm-explain {
+  line-height: 1.55;
+  color: #bfcee0;
+  text-align: right;
+  text-wrap: pretty;
+}
+#pipeline-viz .pm-explain b {
+  font-weight: 600;
+}
+@media(max-width: 760px) {
+  #pipeline-viz .pm-graph {
+    flex: 0 0 auto;
+    aspect-ratio: 1.08;
+    width: 100%;
+    max-width: 540px;
+    margin: auto;
+  }
+  #pipeline-viz .pm-controls {
+    flex-direction: column;
+    gap: .75em;
+  }
+  #pipeline-viz .pm-mode button {
+    padding-inline: .7em;
+  }
+  #pipeline-viz .pm-explain {
+    text-align: center;
+    min-height: 3.1em;
+  }
+}

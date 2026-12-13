@@ -203,7 +203,7 @@
 
     // Top half: Consistency & Norm comparison
     V.svg("rect", { x: 4, y: 4, width: 492, height: 112, rx: 8, fill: c.bg, stroke: c.rule }, svg);
-    V.text(svg, 18, 24, "1-SHOT SIGNAL RECOVERY (VS. 5-CLIP GROUND-TRUTH MEAN)", {
+    V.text(svg, 18, 24, "1-SHOT SIGNAL RECOVERY (VS. 5-CLIP REFERENCE)", {
       fill: c.a, "font-family": "var(--font-mono)", "font-size": 10, "font-weight": 700,
     });
 
@@ -248,7 +248,7 @@
     // RIGHT: Honest Cliffhanger — What happens when plugged straight into unmodified Vanilla backend!
     const rightCol = V.el("div", {}, grid);
     const rTop = V.el("div", { class: "rv-controls", style: "margin-bottom:8px;" }, rightCol);
-    V.el("span", { class: "pill fail" }, rTop, "⚠ 诚实交棒：直接塞回原版后端的惨案");
+    V.el("span", { class: "pill fail" }, rTop, "原版 C-MET · 单条参考");
     makeVideoShell(rightCol, {
       src: "assets/video/demo_justin1shot_doubao_vanilla_fail.mp4",
       poster: "assets/video/demo_justin1shot_doubao_vanilla_fail_poster.jpg",
@@ -257,7 +257,7 @@
       maxWidth: "350px",
     });
     V.el("div", { class: "exam-subtitle", style: "margin-top:8px; border-left-color:var(--c-bad);" }, rightCol,
-      "<strong>为什么光洗前端还不够？</strong>音频向量明明已经洗干净，但直接送进未改动的原版后端（5 帧硬切 + 冻结 Connector + 256px EDTalk），豆包立刻<strong>五官扭曲发糊、僵硬切块抖动</strong>——必须交给成员 B 拆解后端！");
+      "<strong>原版单条参考基线。</strong>用未提纯的语音向量和原版连接器，通过 EDTalk 直接驱动豆包。请观察嘴角和下巴。");
   });
 
   /* =====================================================================
