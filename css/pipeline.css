@@ -135,3 +135,31 @@ dialog.pm-spec-panel {width:min(calc(100vw - 24px),770px);padding:0;max-height:9
  .presenting #pipeline-viz .pm-strip {margin-bottom:4px}
  .presenting #pipeline-viz .pm-scene {width:min(100%,max(370px,calc(100svh - 500px)));margin-inline:auto}
 }
+
+/* Map keeps the three close-ups within a single presentation step. */
+.pm-views:not([hidden]) {
+  flex:0 0 25%;display:flex;align-items:baseline;justify-content:space-between;
+  border-bottom:1px solid var(--rule);
+}
+#pipeline-viz .pm-views button {
+  padding:2px 0 8px;border:0;border-radius:0;
+  font-size:clamp(14px,1.55cqw,18px);font-weight:540;
+}
+#pipeline-viz .pm-views button[aria-pressed=true] {
+  color:var(--blue);position:relative;background:transparent;
+}
+#pipeline-viz .pm-views button[aria-pressed=true]::after {
+  content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--blue);
+}
+#pipeline-viz[data-view="0"] canvas {cursor:default}
+#pipeline-viz[data-view="1"] canvas {cursor:crosshair}
+@container(max-width:710px){
+ .pm-views:not([hidden]){max-width:215px;margin-bottom:8px}
+ #pipeline-viz .pm-views button{font-size:14px;padding:1px 0 4px}
+}
+
+@media(max-width:740px) {
+  .presenting #deck:has(#fig-pipeline.live .pm-views:not([hidden])) {padding-block:7px 8px}
+  .presenting #fig-pipeline:has(.pm-views:not([hidden])) figcaption {line-height:1.4;margin-top:4px}
+  .presenting #pipeline-viz[data-stage="3"] .pm-explain {min-height:4.35em}
+}

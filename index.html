@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/mark.svg?v=4">
 <link rel="stylesheet" href="css/deck.css?v=8">
 <link rel="stylesheet" href="css/experiments.css?v=8">
-<link rel="stylesheet" href="css/pipeline.css?v=8">
+<link rel="stylesheet" href="css/pipeline.css?v=12">
 <link rel="stylesheet" href="css/signals.css?v=8">
 <link rel="stylesheet" href="css/geometry.css?v=10">
 <link rel="stylesheet" href="css/results.css?v=8">
@@ -325,8 +325,8 @@
     </details>
     <details><summary>Model call, timing and feedback</summary>
       <p><code>delta_T, _ = conn_van(ref, e2v, neu_T)</code></p>
-      <p><code>compute_alpha_D</code> extracts the source expression from each frame of the driving video W009_038. In Map, the first 20 frames play at 0.1× speed. The connector projects all three inputs to 1,024 dimensions and concatenates them into 5 + 1 + 5 positions. A four-layer Transformer with four attention heads per layer encodes the sequence. The last five positions predict the residual. Inference uses only the first return value.</p>
-      <p>The 224 frames form 45 non-overlapping blocks of five. We repeat the last frame once to complete the final block and discard the extra prediction.</p>
+      <p><code>compute_alpha_D</code> extracts the source expression from each frame of the driving video W009_038. Map slows the first two five-frame blocks, then traces the full sequence. The colored connections show information flow. Each strip represents one Transformer layer. The connector projects all three inputs to 1,024 dimensions and concatenates them into 5 + 1 + 5 positions. A four-layer Transformer with four attention heads per layer encodes the sequence. The last five positions predict the residual. Inference uses only the first return value.</p>
+      <p>The 224 frames form 45 non-overlapping blocks of five. We repeat the last frame once to complete the final block and discard the extra prediction. Hatching marks that position in Map. In Trace, each row has its own vertical scale shared by the source and edited curves.</p>
     </details>
   </section>
   <section>
@@ -367,7 +367,7 @@
 <script src="js/exam-data.js?v=8"></script>
 <script src="js/captions.js?v=9"></script>
 <script src="js/listening.js?v=8"></script>
-<script src="js/pipeline.js?v=11"></script>
+<script src="js/pipeline.js?v=12"></script>
 <script src="js/signals.js?v=8"></script>
 <script src="js/direction-data.js?v=10"></script>
 <script src="js/geometry.js?v=10"></script>
