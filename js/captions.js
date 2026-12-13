@@ -79,18 +79,20 @@
     compare_justin1shot_doubao_sidebyside: dialogue
   };
   // The reference and A/B clips already have adjacent English transcripts.
-  document.addEventListener('loadedmetadata', e => {
-    const video = e.target;
-    if (video.tagName !== 'VIDEO' || typeof VTTCue === 'undefined') return;
+  function attachSubtitles(video) {
+    if (video.tagName !== 'VIDEO' || video.readyState < 1 || typeof VTTCue === 'undefined') return;
     const file = video.currentSrc.split('/').pop().split('.')[0];
     const cues = lines[file];
     if (!cues || video.dataset.subtitled === file) return;
-    video.dataset.subtitled = file;
     const track = video.addTextTrack('subtitles', 'English', 'en');
     track.mode = 'showing';
     cues.forEach(([from, words], i) => {
       const to = cues[i + 1]?.[0] ?? video.duration;
       track.addCue(new VTTCue(Math.max(.05, from), to, words));
     });
-  }, true);
+    video.dataset.subtitled = file;
+  }
+  // Preloaded clips may have fired loadedmetadata before this script arrived.
+  document.addEventListener('loadedmetadata', e => attachSubtitles(e.target), true);
+  document.querySelectorAll('video').forEach(attachSubtitles);
 })();
