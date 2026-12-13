@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/mark.svg?v=4">
 <link rel="stylesheet" href="css/deck.css?v=8">
 <link rel="stylesheet" href="css/experiments.css?v=8">
-<link rel="stylesheet" href="css/pipeline.css?v=15">
+<link rel="stylesheet" href="css/pipeline.css?v=16">
 <link rel="stylesheet" href="css/signals.css?v=8">
 <link rel="stylesheet" href="css/geometry.css?v=10">
 <link rel="stylesheet" href="css/results.css?v=8">
@@ -179,19 +179,20 @@
 <aside>Try saying “Sure” twice, first calmly, then with delight. As your pitch rises, the corners of your mouth may lift too. C-MET learns how those two changes go together.</aside>
 </div>
 <p style="margin-top:1em">For each shift in emotion, the authors measured what changed in the voice and what changed in the face. Given a starting expression, the connector learns to predict the facial change from the vocal change. The pretrained <a href="https://huggingface.co/emotion2vec/emotion2vec_plus_large" target="_blank" rel="noopener">emotion2vec+ large</a> encoder puts different tones in one continuous space. Subtract a neutral reference and a new tone can point close to a combination of familiar changes. That gives the connector a way to reuse the voice-to-face relationships it learned.</p>
+<p><strong>Why average ten pairs?</strong> A single subtraction also picks up who spoke and what they said. In <a href="?present=1&amp;step=average#fig-pipeline">10-shot</a>, each row subtracts a neutral recording from a sarcastic one in embedding space. Add the ten shifts and divide by ten. The connector uses that average as its speech input. Differences that vary from clip to clip can partly cancel, making the shared tone easier to pick out.</p>
 <figure>
 <div class="viz" id="pipeline-viz"></div>
 <figcaption><b>Fig. 2</b><span id="pipeline-caption">Original C-MET on the 224 frames from Fig. 1. The <strong class="blue">reference</strong> guides expression. The <strong class="violet">dialogue</strong> drives lip motion.</span></figcaption>
 </figure>
-<p><strong>What can “happy” alone miss?</strong> In <a href="?present=1&amp;step=sarcasm#fig-pipeline">Sarcasm fit</a>, we use a separate set of 25 synthetic sarcastic clips. The closest blend of seven basic speech directions gave the most weight to happiness (44.36%), contempt (30.92%) and surprise (12.77%). Disgust and sadness made up the rest. These are weights we fitted to the mean shift. At inference, C-MET passes the full 1,024-dimensional shift to its connector.</p>
+<p><strong>What can “happy” alone miss?</strong> In <a href="?present=1&amp;step=sarcasm#fig-pipeline">Sarcasm fit</a>, we expand the sample to all 25 synthetic sarcastic clips. The closest blend of seven basic speech directions gave the most weight to happiness (44.36%), contempt (30.92%) and surprise (12.77%). Disgust and sadness made up the rest. These are weights we fitted to the mean shift. At inference, C-MET passes the full 1,024-dimensional shift to its connector.</p>
 <p>We then gave the original connector the mean sarcasm shift and the fitted shift in separate runs. Across the same 40 neutral face windows, the average cosine between the predicted expression changes was <strong>0.965</strong>, up from 0.922 with happiness alone. This gives one explanation for transfer. A viewer study would still be needed to tell how often people see sarcasm. <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/runs/sarcasm_fit.json">Model comparison</a> · <a href="appendix.html?v=15#fig-zeroshot-anatomy">Unconstrained projection</a></p>
-<p><strong>Zero-shot</strong> describes what the original connector saw during training. It still needs a voice to demonstrate the new tone. The <a href="https://arxiv.org/html/2604.07786v1#S5a" target="_blank" rel="noopener">authors report</a> that stable results take at least three pairs of recordings. We caught that “Oh” just once.</p>
+<p><strong>Zero-shot</strong> describes what the original connector saw during training. It still needs a voice to demonstrate the new tone. The <a href="https://arxiv.org/html/2604.07786v1#S5a" target="_blank" rel="noopener">authors report</a> that stable results take at least three pairs of recordings. The original inference code averages ten pairs. We caught that “Oh” just once. How can we recover a reliable direction from a single pair?</p>
 </section>
 
 <section class="scene" id="fig-esp" data-name="Speech filtering" data-time="03:00">
 <h2>What if we only hear that tone once?</h2>
 <div class="copy">
-<p>That question led us to C-MET++. Subtract two recordings and the difference can pick up changes in speaker and wording along with emotion. Averaging several pairs helps. In our evaluation on 1,546 video pairs, cutting the original model from ten reference pairs to one lowered accuracy from 44.89% to 36.55%.</p>
+<p>With one pair, there are no other shifts to average away the effects of speaker and wording. On 1,546 video pairs, cutting C-MET from ten reference pairs to one lowered accuracy from 44.89% to 36.55%, a drop of 8.34 percentage points.</p>
 <aside>In the one-shot evaluation, we sample one target clip and one neutral clip. The baseline in Fig. 1 uses a neutral MEAD recording. Our Mandarin ESP demo uses a precomputed neutral reference.</aside>
 </div>
 <p style="margin-top:1em">Could one reference pair match ten? We trained a filter called <strong>Emotion Subspace Purification (ESP)</strong>. It gives less weight to features that vary across speakers when the emotion stays the same.</p>
@@ -310,6 +311,14 @@
     <details><summary>Encoder settings and inputs</summary>
       <p><code>iic/emotion2vec_plus_large</code> takes two 16 kHz recordings, each with <code>granularity="utterance"</code>. Subtracting the embeddings element by element gives one Δa for the entire video. This is the original one-shot C-MET pipeline, before we add ESP.</p>
     </details>
+    <details><summary>Why average ten pairs in the original C-MET?</summary>
+      <p>The <a href="https://github.com/ChanHyeok-Choi/C-MET/blob/44ccf3a88cf46b4db56755ca93f2fad12a660fbb/inference.py#L173-L184" target="_blank" rel="noopener">original inference code</a> independently samples ten target and ten neutral recordings. It subtracts their mean embeddings. We pair them in draw order to show the equivalent sum of ten differences. Neither the speaker nor the sentence has to match.</p>
+      <div class="pm-equation">Δaᵢ = E(targetᵢ) − E(neutralᵢ)</div>
+      <div class="pm-equation">Mean Δa = (Δa₁ + Δa₂ + ··· + Δa₁₀) / 10</div>
+      <p>The strips show the first 32 coordinates. The square shows the mean over all 1,024 dimensions. Here we use ten Gemini sarcasm clips and ten neutral MEAD recordings. The face in Map still uses the single “Oh” and its neutral reference.</p>
+      <p>For this illustration we also computed the cosine between each running mean and the mean shift of the remaining 15 sarcastic and 150 neutral recordings. In this draw the cosine rises from 0.895 with one pair to 0.954 with ten, with dips along the way. It measures directional agreement. Speaker and wording effects can remain even after averaging.</p>
+      <p><a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/reference_average.py" target="_blank" rel="noopener">Sample IDs and reproduction code ↗</a></p>
+    </details>
     <details><summary>Why can the connector handle sarcasm?</summary>
       <p>The pretrained encoder places utterances in a common 1,024-dimensional space. A new tone can have a similar direction to a blend of familiar ones. In Subtract, <strong>Voice shift</strong> uses the one-shot demo. <strong>Sarcasm fit</strong> tests this idea separately with 25 Gemini clips.</p>
       <p>We subtracted the mean of 160 neutral MEAD clips from the mean sarcasm embedding and from each of the seven basic emotion means. We minimized the squared distance between the sarcasm shift and a weighted sum of those seven shifts, with nonnegative weights adding to one.</p>
@@ -380,7 +389,8 @@
 <script src="js/listening.js?v=8"></script>
 <script src="js/connector-data.js?v=13"></script>
 <script src="js/sarcasm-data.js?v=15"></script>
-<script src="js/pipeline.js?v=15"></script>
+<script src="js/average-data.js?v=16"></script>
+<script src="js/pipeline.js?v=16"></script>
 <script src="js/signals.js?v=8"></script>
 <script src="js/direction-data.js?v=10"></script>
 <script src="js/geometry.js?v=10"></script>

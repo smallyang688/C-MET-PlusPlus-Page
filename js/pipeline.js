@@ -30,9 +30,9 @@
   const caption=document.getElementById('pipeline-caption');
   const captions=[
     caption.innerHTML,
-    'The connector learned how changes in voice relate to changes in expression. Can familiar directions describe a new tone?',
+    'This pair uses the opening “Oh” and one neutral clip. How much of the difference comes from the speaker or the words?',
     'The first block starts with zeros. <span class="pm-swatch">Positive</span> <span class="pm-swatch pm-negative">Negative</span>',
-    'The original connector learned from basic emotions. It can take a sarcastic voice as a cue without paired training videos of sarcasm.'
+    'The connector saw no sarcasm in training. At inference, C-MET usually averages ten pairs. We only caught that “Oh” once.'
   ];
   const icon=name=>'<svg class="ic" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
   const voices=['Target voice','Dialogue'];
@@ -42,16 +42,22 @@
     '<div class="pm-scene"><canvas class="pm-stage" role="img"></canvas></div>'+
     '<div class="pm-strip"><div class="pm-audition">'+voices.map((name,i)=>'<button type="button" class="pm-listen" aria-pressed="false">'+icon('play')+name+'</button>').join('')+
     '</div><div class="pm-compare" hidden><button type="button">Happy only</button><button type="button">Full fit</button>'+
+    '</div><div class="pm-count" hidden><button type="button">1 pair</button><button type="button">10 pairs</button>'+
     '</div><div class="pm-transport"><input type="range" min="0" value="0"><output class="pm-clock"></output></div></div>'+
     '<div class="pm-caption"><div class="pm-key"></div>'+
-    '<div class="pm-subviews" role="group" aria-label="Explore speech directions" hidden><button type="button">Voice shift</button><button type="button">Sarcasm fit</button></div>'+
+    '<div class="pm-subviews" role="group" aria-label="Explore speech directions" hidden><button type="button">Voice shift</button><button type="button">10-shot</button><button type="button">Sarcasm fit</button></div>'+
     '<div class="pm-explain"></div></div>'+
     '<audio preload="none" src="assets/audio/justin_duile_1shot.wav"></audio>'+
     '<audio preload="none" src="assets/video/demo_justin1shot_doubao_vanilla_fail.mp4"></audio>';
-  // Both views under Subtract share the same Space-key advance to Map.
+  // All views under Subtract share the same Space-key advance to Map.
   const FIT=steps.length;
   steps.push(['Sarcasm fit','A separate experiment','In <span class="blue">emotion2vec+ large</span>, familiar directions approximate sarcasm. The connector can reuse the link it learned between voice and face.',fitSeconds]);
   captions.push('We fitted the mean of 25 synthetic clips. The connector takes the full shift. Face cosine averages 40 neutral windows.');
+  const AVG=steps.length,averageData=window.CMET_AVERAGE,averageSeconds=11.6;
+  let followAverage=false;
+  steps.push(['10-shot','Why average ten pairs?','C-MET uses <span class="blue">ten target clips and ten neutral clips</span>. Averaging can reduce the effect of speaker and wording, leaving a clearer tone.',averageSeconds]);
+  captions.push('Synthetic sarcasm · 32 of 1,024 features per strip. The curve compares the mean with other clips.');
+  const pairButtons=[...$('count').children];
   const subviews=[...$('subviews').children],compare=[...$('compare').children];
   const cv=$('stage'),g=cv.getContext('2d'),bar=root.querySelector('input');
   const buttons=[...root.querySelectorAll('.pm-steps button')],auditions=[...root.querySelectorAll('.pm-listen')];
@@ -869,7 +875,124 @@
     opacity(join*(1-ramp(.80,.97)),()=>outline(left-2,top-2,width+4,height+4,blue,1.4));
   }
 
-  const scenes=[overview,difference,mapWindow,compose,fitScene],locations=[overviewGrid,diffGrid,connectorGrid,null,fitGrid];
+
+  // The upstream code subtracts two means. By linearity we can show the
+  // same result one pair at a time, in the recorded order of this draw.
+  const averageGrid=()=>compact?[292,256,132]:[778,47,174];
+  const means=[];
+  if(averageData){
+    const sum=Array(1024).fill(0);
+    averageData.delta.forEach((row,i)=>{
+      means.push(row.map((v,k)=>(sum[k]+=v)/(i+1)));
+    });
+  }
+  const pairTime=i=>i===0?0:1.35+(i-1)*.9;
+  const meanCount=()=>clamp(floor((elapsed()-1.35)/.9)+2,1,10);
+  const meanPhase=i=>i===0?0:i===9?1:(pairTime(i)+.77)/averageSeconds;
+
+  function meanFormula(x,y,n){
+    const scale=compact?.78:1;
+    g.save();g.translate(x,y);g.scale(scale,scale);
+    const expr=(x,y,s,size=25,c=ink)=>text(x,y,s,c,size,'center','Georgia,serif');
+    // Keep the denominator and newest term in sync with the selected pair.
+    const terms=n<4?Array.from({length:n},(_,i)=>i+1):[1,2,0,n];
+    const span=terms.length*72-13,start=34-span/2;
+    expr(start-48,8,'Δa',28);
+    ruleLine(start-65,-17,start-31,-17,ink,1.45);
+    expr(start-12,8,'=',24);
+    terms.forEach((j,k)=>{
+      const cx=start+30+k*72;
+      if(k)expr(cx-36,-9,'+',21,sub);
+      if(!j){expr(cx,-11,'⋯',23,sub);return}
+      const c=j===n?blue:ink;
+      expr(cx-6,-9,'Δa',25,c);
+      expr(cx+15,-3,String(j),16,c);
+    });
+    ruleLine(start+1,1,start+span+1,1,ink,1.25);
+    expr(34,27,String(n),23,blue);
+    g.restore();
+  }
+  function meanCheck(n){
+    const x=compact?20:656,y=compact?349:254,w=compact?158:201;
+    const X=i=>x+i*w/9,Y=i=>y+51-(averageData.cosine[i]-.88)*425;
+    text(x,y,'Cosine to held-out mean',sub,compact?16:15,'left',sans,530);
+    ruleLine(x,y+51,x+w,y+51);
+    for(let i=0;i<10;i++){
+      ruleLine(X(i),y+51,X(i),y+55,sub);
+      if(i>=n)continue;
+      if(i)ruleLine(X(i-1),Y(i-1),X(i),Y(i),teal,2);
+      dot(X(i),Y(i),2.6,teal);
+    }
+    dot(X(n-1),Y(n-1),7,tone(teal,.19));
+    dot(X(n-1),Y(n-1),4,teal);
+    num(x+w+(compact?16:27),y+40,averageData.cosine[n-1].toFixed(3),teal,compact?23:27);
+  }
+  function averageScene(skip=false){
+    const n=meanCount(),t=elapsed(),small=compact;
+    const xs=small?[26,166,306]:[39,253,467],w=small?108:165;
+    const top=small?40:48,spacing=small?18:17.8,h=13;
+    const box=averageGrid(),[X,Y,s]=box;
+    const columns=[averageData.target,averageData.neutral,averageData.delta];
+    ['Sarcastic','Neutral','Voice shift'].forEach((label,k)=>{
+      title(xs[k]+w/2,small?25:26,label,k===2?blue:ink,small?17:18);
+      if(k)title((xs[k]+xs[k-1]+w)/2,small?25:27,k===1?'−':'=',sub,21);
+    });
+    const mid=X+s/2;
+    title(mid,small?241:26,'Running mean',blue,small?17:18);
+    if(small)num(mid,Y+s+21,'1,024D',sub,14,'center');
+    for(let i=0;i<10;i++){
+      const y=top+i*spacing,active=i===n-1,on=i<n;
+      const pulse=smooth((t-pairTime(i))/.59);
+      const alpha=active?1:on?.9:.18;
+      const rowColor=active?blue:sub;
+      num(xs[0]-8,y+11,pad(i+1,2),on?rowColor:tone(sub,.56),13,'right');
+      opacity(alpha,()=>{
+        columns.forEach((matrix,k)=>{
+          const strip=matrix[i].slice(0,32);
+          cellGrid(strip,32,1,xs[k],y,w,h,v=>heat(v,fitScale),.55);
+          if(k)text((xs[k]+xs[k-1]+w)/2,y+11,k===1?'−':'=',rowColor,16,'center',mono);
+        });
+      });
+      if(active){
+        outline(xs[2]-2,y-1.75,w+3.5,h+3,blue,1.3);
+        if(playing&&pulse<1){
+          const x=mix(xs[0],xs[2]+w,pulse);
+          ruleLine(x,y-1,x,y+h,blue,2);
+        }
+      }
+      if(small){
+        const x=xs[2]+w+5,a=x+6+i;
+        ruleLine(x,y+h/2,a,y+h/2,on?blue:rule,1.3);
+        ruleLine(a,y+h/2,a,Y+5,on?tone(blue,.55):rule);
+        ruleLine(a,Y+5,X+s+3,Y+5,on?blue:rule);
+      }else{
+        const dest=Y+s/2+(i-4.5)*3.3;
+        fitLink(xs[2]+w+7,y+h/2,X-6,dest,blue,on?1:0,(t-pairTime(i)-.25)/.44);
+      }
+    }
+    if(!skip){
+      const prev=means[n-2],curr=means[n-1];
+      const blend=smooth((t-pairTime(n-1)-.32)/.35);
+      fitHeat(box,playing&&prev&&blend<1?prev.map((v,k)=>mix(v,curr[k],blend)):curr);
+    }
+    if(small){
+      ruleLine(7,317,265,317);
+      meanFormula(130,267,n);
+    }else{
+      ruleLine(0,234,W,234);
+      ruleLine(635,247,635,306);
+      meanFormula(317,276,n);
+    }
+    meanCheck(n);
+  }
+  function drawVoiceGrid(id,box,n){
+    if(id===FIT)fitHeat(box,fitData.target);
+    else if(id===AVG)fitHeat(box,means[n-1]);
+    else audioGrid(box);
+  }
+
+  const scenes=[overview,difference,mapWindow,compose,fitScene,averageScene];
+  const locations=[overviewGrid,diffGrid,connectorGrid,null,fitGrid,averageGrid];
   // Carry the demo grid between steps. Only the separate group analysis
   // switches recordings, with a crossfade between the two shifts.
   function draw(){
@@ -892,14 +1015,14 @@
         const box=a.map((v,i)=>mix(v,b[i],p));
         const [x,y,w]=box;
         rect(x,y,w,w,paper);
-        const group=from===FIT||to===FIT;
+        const group=from===FIT||to===FIT||from===AVG||to===AVG;
         if(group){
           const a=smooth((p-.32)/.36);
-          opacity(from===FIT?1-a:a,()=>fitHeat(box,fitData.target));
-          opacity(from===FIT?a:1-a,()=>audioGrid(box));
+          opacity(1-a,()=>drawVoiceGrid(from,box,transition.n));
+          opacity(a,()=>drawVoiceGrid(to,box,meanCount()));
         }else audioGrid(box);
         opacity(sin(PI*p)**4,()=>{
-          const label=to===FIT?'Separate experiment':from===FIT?'Back to the demo':'Voice shift Δa';
+          const label=to===AVG?'10-shot example':to===FIT?'All 25 clips':group?'Back to the demo':'Voice shift Δa';
           text(x+w/2,y-12,label,blue,16,'center',sans,600);
           num(x+w/2,y+w+21,group?'1,024D':'32 × 32',sub,13,'center');
         });
@@ -909,6 +1032,9 @@
     if(active===0){
       value=1+round((count-1)*clamp(sounds[0].currentTime/1.50556));
       readout='<b>'+min(1.5,sounds[0].currentTime).toFixed(2)+'</b> / 1.50 s';
+    }else if(step===AVG){
+      value=meanCount();
+      readout='<b>'+value+'</b> / 10 pairs';
     }else if(step===FIT){
       value=1+round(phase*(bar.max-1));
       readout=solo?'Happy only':'<b>'+elapsed().toFixed(1)+'</b> / '+fitSeconds+' s';
@@ -922,6 +1048,10 @@
     if(bar.valueAsNumber!==value)bar.value=value;
     bar.style.setProperty('--elapsed',100*(value-1)/(bar.max-1)+'%');
     if($('clock').dataset.content!==readout){
+      if(step===AVG){
+        pairButtons.forEach((b,i)=>b.setAttribute('aria-pressed',value===(i?10:1)));
+        cv.setAttribute('aria-label','Mean of '+value+' target minus neutral voice shifts. Cosine to held-out mean '+averageData.cosine[value-1].toFixed(3)+'.');
+      }
       $('clock').dataset.content=readout;
       $('clock').innerHTML=readout;
       bar.setAttribute('aria-valuetext',$('clock').textContent);
@@ -939,18 +1069,20 @@
     ready=true;draw();
   }
   function updateUI(){
-    const isFit=step===FIT,tab=isFit?1:step;
+    const isFit=step===FIT,isAvg=step===AVG,tab=isFit||isAvg?1:step;
+    root.dataset.average=String(isAvg);
     root.dataset.stage=tab+1;
     root.dataset.fit=String(isFit);
-    $('subviews').hidden=tab!==1||!fitData;
+    $('subviews').hidden=tab!==1||(!fitData&&!averageData);
+    subviews[1].hidden=!averageData;subviews[2].hidden=!fitData;
     $('key').hidden=!$('subviews').hidden;
-    $('audition').hidden=isFit;$('compare').hidden=!isFit;
-    subviews.forEach((b,i)=>b.setAttribute('aria-pressed',isFit===(i===1)));
+    $('audition').hidden=isFit||isAvg;$('count').hidden=!isAvg;$('compare').hidden=!isFit;
+    subviews.forEach((b,i)=>b.setAttribute('aria-pressed',[1,AVG,FIT][i]===step));
     compare.forEach((b,i)=>b.setAttribute('aria-pressed',solo===(i===0)));
     const entry=steps[step];
     caption.innerHTML=solo?'Here we compare happy alone with sarcasm, first in speech and then in the predicted expression changes.':captions[step];
     $('key').textContent=entry[1];$('explain').innerHTML=entry[2];
-    cv.setAttribute('aria-label',entry[0]+'. '+entry[1]+'. '+$('explain').textContent);
+    if(!isAvg)cv.setAttribute('aria-label',entry[0]+'. '+entry[1]+'. '+$('explain').textContent);
     cv.dataset.mode=step===1?'sample':'seek';
     if(isFit){
       const description=solo?'Happy only':fitData.terms.map(({key,weight})=>
@@ -959,8 +1091,8 @@
       cv.setAttribute('aria-label',entry[0]+'. '+description+'. Speech cosine '+fitData.voice[j].toFixed(3)+
         '. Mean expression cosine '+fitData.face[j].toFixed(3)+'.');
     }
-    bar.min='1';bar.max=isFit?fitSeconds*10+1:step===1?1024:count;
-    bar.setAttribute('aria-label',isFit?'Scrub the sarcasm fit animation':step===1?'Select a voice feature dimension':'Select a video frame');
+    bar.min='1';bar.max=isAvg?10:isFit?fitSeconds*10+1:step===1?1024:count;
+    bar.setAttribute('aria-label',isAvg?'Number of reference pairs in the mean':isFit?'Scrub the sarcasm fit animation':step===1?'Select a voice feature dimension':'Select a video frame');
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',tab===i));
     $('play').innerHTML=playing?icon('pause')+'Pause':icon('play')+'Play';
     auditions.forEach((b,i)=>{
@@ -986,14 +1118,15 @@
       const morph=step!==3&&target!==3;
       scenes[step](morph);
       transition={src:snapshot(),from:step,to:target,time:0,morph,duration:morph?800:410};
+      if(step===AVG)transition.n=meanCount();
       if(step===2&&target===3){
         transition.q=mapPosition()[0]*blockSize;
         transition.duration=1040;
       }
     }else transition=null;
-    step=target;tour=continuous;playing=run;solo=false;
+    step=target;tour=continuous;playing=run;solo=false;followAverage=false;
     mapInspect=step===2&&!run?0:null;
-    phase=run||step===2?0:step===FIT?1:.43;
+    phase=run||step===2?0:step===FIT||step===AVG?1:.43;
     if(transition?.q!==undefined){
       g.clearRect(0,0,W,H);
       compose();
@@ -1001,7 +1134,7 @@
     }
     updateUI();draw();schedule();
   }
-  const nextStep=()=>step===FIT?2:(step+1)%buttons.length;
+  const nextStep=()=>step===FIT||step===AVG?2:(step+1)%buttons.length;
   function tick(now){
     if(!visible||document.hidden||!playing)return;
     const dt=clamp(now-last,0,90);
@@ -1015,7 +1148,8 @@
       }else{
         phase+=dt/(1000*steps[step][3]);
         if(phase>=1){
-          if(step===1&&fitData){goto(FIT,tour,true);return}
+          if(step===1&&averageData){goto(AVG,tour,true);followAverage=true;return}
+          if((step===1||(step===AVG&&followAverage))&&fitData){goto(FIT,tour,true);return}
           if(tour){goto(nextStep(),true,true);return}
           phase=1;playing=false;updateUI();
         }
@@ -1034,6 +1168,7 @@
   function inspect(i){
     if(playing||transition||solo){solo=false;freeze()}
     if(step===2)seekMap(i);
+    else if(step===AVG){phase=meanPhase(i);followAverage=false}
     else phase=i/(+bar.max-1);
     if(step===1){focus=i;phase=(i/1024)}
     draw();
@@ -1079,7 +1214,9 @@
   $('replay').onclick=()=>goto(0,true,true);
   buttons.forEach((b,i)=>b.onclick=()=>goto(i));
   subviews[0].onclick=()=>goto(1);
-  subviews[1].onclick=()=>goto(FIT);
+  subviews[1].onclick=()=>goto(AVG);
+  subviews[2].onclick=()=>goto(FIT);
+  pairButtons.forEach((b,i)=>b.onclick=()=>inspect(i?9:0));
   compare.forEach((b,i)=>b.onclick=()=>{
     solo=i===0;phase=1;freeze();draw();
   });
@@ -1110,6 +1247,7 @@
     if(show&&!visible){
       visible=true;resize();
       if(direct==='map'){direct=null;goto(2,false,auto(),false)}
+      else if(direct==='average'&&averageData){direct=null;goto(AVG,false,auto(),false)}
       else if(direct==='sarcasm'&&fitData){direct=null;goto(FIT,false,auto(),false)}
       else if(tour&&playing)goto(0,true,true,false);
     }

@@ -163,22 +163,25 @@ html[data-theme=dark] .pm-negative::before {background:linear-gradient(to right,
 }
 @media(max-width:355px) {
   .presenting #pipeline-viz:is([data-stage="2"],[data-stage="3"],[data-stage="4"]) .pm-explain {min-height:4lh}
+  .presenting #pipeline-viz[data-stage="2"] .pm-strip {gap:0}
+  .presenting #pipeline-viz[data-stage="2"] .pm-transport input {height:24px}
+  .presenting #pipeline-viz[data-stage="2"] .pm-explain {line-height:1.36}
 }
 
-/* Subtract pairs the demo with a separate test on synthetic speech. */
+/* Voice shift, the ten-pair baseline and the fit share the Subtract tab. */
 #pipeline-viz [hidden] {display:none}
-.pm-subviews,.pm-compare {display:flex;align-items:center;gap:8px}
-.pm-subviews {flex:0 0 25%;gap:18px}
+.pm-subviews,.pm-compare,.pm-count {display:flex;align-items:center;gap:8px}
+.pm-subviews {flex:0 0 30%;gap:clamp(10px,1.4cqw,17px)}
 #pipeline-viz .pm-subviews button {
   padding:3px 0 6px;border:0;border-radius:0;background:none;
   font-weight:580;font-size:clamp(14px,1.53cqw,18px);
   border-bottom:2px solid transparent;
 }
 #pipeline-viz .pm-subviews button[aria-pressed=true] {border-color:var(--blue);color:var(--blue)}
-#pipeline-viz .pm-compare button {border-color:var(--rule);padding:6px 12px;font-size:13px}
-#pipeline-viz .pm-compare button[aria-pressed=true] {color:var(--blue);border-color:currentColor}
+#pipeline-viz :is(.pm-compare,.pm-count) button {border-color:var(--rule);padding:6px 12px;font-size:13px}
+#pipeline-viz :is(.pm-compare,.pm-count) button[aria-pressed=true] {color:var(--blue);border-color:currentColor}
 @container(max-width:710px){
   .pm-subviews {margin-bottom:3px}
   #pipeline-viz .pm-subviews button {padding:1px 0 3px}
-  #pipeline-viz .pm-compare button {padding:5px 10px;font-size:12px}
+  #pipeline-viz :is(.pm-compare,.pm-count) button {padding:5px 10px;font-size:12px}
 }
