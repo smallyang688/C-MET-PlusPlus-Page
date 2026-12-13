@@ -342,124 +342,86 @@
     });
   });
 
-  /* =====================================================================
-     Figure 4: ACT II CLIMAX — The 44% -> 37.3% Collision & 10-d Autopsy
-     ===================================================================== */
+  // Figure 6. Average the measured per-pair angles directly in degrees.
   V.register("fig-autopsy", (body, state) => {
-    state.step = state.step || 0;
-    const steps = [
-      {
-        label: "1. C-MET · 44.0%",
-        pill: "Anger · 2.2× magnitude · 86.7° error",
-        pillCls: "fail",
-        desc: "C-MET predicts edits 2.1 to 2.4 times the observed magnitude for four of five classes. For anger, the prediction is almost perpendicular to the target (cosine 0.058). FID is 43.38.",
-        angAngle: -1.04, angLen: 1.24, disAngle: -1.18, disLen: 1.30, hapAngle: 0.58, hapLen: 1.25,
-      },
-      {
-        label: "2. Track B only · 37.3%",
-        pill: "Shorter edits move toward neutral",
-        pillCls: "warn",
-        desc: "Postprocessing reduces FID and cuts jitter by 30%. But shrinking a misdirected edit brings the face closer to neutral. Emotion accuracy falls to 37.3%.",
-        angAngle: -1.05, angLen: 0.44, disAngle: -1.20, disLen: 0.48, hapAngle: 0.56, hapLen: 0.56,
-      },
-      {
-        label: "3. C-MET++ · 55.3%",
-        pill: "Fine-tuning corrects the direction",
-        pillCls: "pass",
-        desc: "Fine-tuning adjusts both magnitude and direction. We train on expressive frames with mixed reference counts, a classification loss, a Mahalanobis penalty, and distillation. Accuracy reaches 55.3%.",
-        angAngle: -2.42, angLen: 0.64, disAngle: -1.72, disLen: 0.68, hapAngle: 0.48, hapLen: 0.78,
-      },
-    ];
-
-    const row = V.el("div", { class: "ctrl-row" }, body);
-    const seg = V.el("div", { class: "seg" }, row);
-    steps.forEach((s, idx) => {
-      const b = V.el("button", { type: "button", class: state.step === idx ? "active" : "" }, seg, s.label);
-      b.addEventListener("click", () => { state.step = idx; V.mountAll(); });
+    const data = window.CMET_DIRECTION;
+    if (!data) return;
+    const classes = { ANG:"Anger", DIS:"Disgust", FEA:"Fear", HAP:"Happiness", SAD:"Sadness" };
+    const systems = ["C-MET", "Motion controls", "Full C-MET++"];
+    const colors = ["var(--c-b)", "var(--c-a)", "var(--c-ours)"];
+    const stats = Object.entries(classes).map(([key, name]) => {
+      const rows = data[key];
+      const mean = read => rows.reduce((sum, row) => sum + read(row), 0) / rows.length;
+      return {
+        name, n: rows.length, target: mean(row => row[0]),
+        angle: systems.map((_, i) => mean(row => row[i + 1][1])),
+        length: systems.map((_, i) => mean(row => row[i + 1][0])),
+        correct: systems.map((_, i) => rows.filter(row => row[i + 1][2] === key).length)
+      };
     });
-    const cur = steps[state.step];
-    V.el("span", { class: "pill " + cur.pillCls }, row, cur.pill);
-
-    const c = V.color;
-    const svg = V.canvas(body, 860, 295, "Schematic of expression vectors and observed magnitudes");
-
-    // Left: Mahalanobis Comfort Zone diagram
-    const cx = 195, cy = 148, R = 88;
-    V.svg("ellipse", {
-      cx, cy, rx: R * 1.06, ry: R * 0.86,
-      fill: "color-mix(in srgb, var(--c-ours) 7%, transparent)",
-      stroke: c.ours, "stroke-width": 1.6, "stroke-dasharray": "5 4",
-    }, svg);
-    V.text(svg, cx, 260, "EDTalk expression range · τ ≤ 4.2", {
-      "text-anchor": "middle", fill: c.fg3, "font-family": "var(--font-mono)", "font-size": 10.5,
+    const total = stats.reduce((sum, row) => sum + row.n, 0);
+    const format = (value, angle) => angle ? value.toFixed(1) + "°" : value.toFixed(2);
+    const panel = V.el("div", {class:"direction-summary"}, body);
+    const top = V.el("div", {class:"ctrl-row"}, panel);
+    const tabs = V.el("div", {class:"seg", role:"group", "aria-label":"Highlight a system"}, top);
+    const controls = systems.map((name, i) => {
+      const button = V.el("button", {type:"button", style:"--tone:"+colors[i]}, tabs, name);
+      button.addEventListener("click", () => select(i));
+      return button;
     });
-
-    // GT targets
-    const gts = [
-      { k: "GT ANG", ang: -2.48, r: 0.56 },
-      { k: "GT DIS", ang: -1.75, r: 0.62 },
-      { k: "GT HAP", ang:  0.48, r: 0.76 },
-    ];
-    gts.forEach((g) => {
-      const x = cx + Math.cos(g.ang) * g.r * R * 1.06;
-      const y = cy + Math.sin(g.ang) * g.r * R * 0.86;
-      V.svg("circle", { cx: x, cy: y, r: 5.5, fill: "none", stroke: c.good, "stroke-width": 1.8 }, svg);
-      V.text(svg, x + (Math.cos(g.ang) > 0 ? 10 : -10), y + 4, g.k, {
-        "text-anchor": Math.cos(g.ang) > 0 ? "start" : "end",
-        fill: c.good, "font-family": "var(--font-mono)", "font-size": 10,
+    const accuracy = V.el("div", {class:"ds-accuracy", "aria-live":"polite"}, top);
+    const chart = V.el("div", {role:"table", "aria-label":"10-shot expression changes by emotion"}, panel);
+    const header = V.el("div", {class:"ds-row ds-header", role:"row"}, chart);
+    ["Emotion", "Mean angle", "Mean length", "Correct"].forEach((text, i) => {
+      const cell = V.el("div", {role:"columnheader"}, header, text);
+      if (i === 1 || i === 2) {
+        const axis = V.el("div", {class:"ds-axis", "aria-hidden":"true"}, cell);
+        (i === 1 ? ["0°","30°","60°","90°"] : ["0","2","4","6"]).forEach(t => V.el("span", {}, axis, t));
+      }
+    });
+    const updates = [];
+    for (const stat of stats) {
+      const row = V.el("div", {class:"ds-row", role:"row"}, chart);
+      V.el("div", {role:"rowheader"}, row, stat.name);
+      for (const key of ["angle", "length"]) {
+        const angle = key === "angle";
+        const values = stat[key];
+        const x = v => v / (angle ? 90 : 6) * 100;
+        const y = i => 7 + i * 9;
+        const cell = V.el("div", {role:"cell", class:"ds-metric"}, row);
+        const lane = V.el("div", {class:"ds-lane", "aria-hidden":"true"}, cell);
+        const value = V.el("div", {class:"ds-value"}, cell);
+        if (!angle) V.el("i", {class:"ds-target",style:"left:"+x(stat.target)+"%"}, lane);
+        const link = V.svg("svg", {viewBox:"0 0 100 32", preserveAspectRatio:"none"}, lane);
+        V.svg("polyline", {
+          points:values.map((v, i) => x(v) + "," + y(i)).join(" "),
+          fill:"none", stroke:"var(--fg5)", opacity:0.58, "vector-effect":"non-scaling-stroke"
+        }, link);
+        const dots = values.map((v, i) => V.el("i", {
+          class:"ds-dot", title:systems[i]+" · "+format(v, angle),
+          style:"--tone:"+colors[i]+";left:"+x(v)+"%;top:"+y(i)+"px"
+        }, lane));
+        updates.push(i => {
+          dots.forEach((dot, k) => dot.classList.toggle("selected", i === k));
+          value.textContent = format(values[i], angle);
+          if (!angle) V.el("small", {}, value, "GT "+format(stat.target, false));
+        });
+      }
+      const correct = V.el("div", {role:"cell", class:"ds-correct"}, row);
+      updates.push(i => { correct.textContent = stat.correct[i] + "/" + stat.n; });
+    }
+    V.el("div", {class:"ds-legend"}, panel,
+      "Filled dots show the selected system. Vertical ticks mark the actors’ mean edit length (GT).");
+    function select(index) {
+      state.step = index;
+      controls.forEach((button, i) => {
+        button.classList.toggle("active", i === index);
+        button.setAttribute("aria-pressed", String(i === index));
       });
-    });
-
-    // Predicted vectors for current step
-    const vecs = [
-      { k: "ANG", ang: cur.angAngle, r: cur.angLen },
-      { k: "DIS", ang: cur.disAngle, r: cur.disLen },
-      { k: "HAP", ang: cur.hapAngle, r: cur.hapLen },
-    ];
-    vecs.forEach((v) => {
-      const x = cx + Math.cos(v.ang) * v.r * R * 1.06;
-      const y = cy + Math.sin(v.ang) * v.r * R * 0.86;
-      const col = v.r > 1.0 ? c.bad : (state.step === 1 ? c.b : c.ours);
-      V.svg("line", { x1: cx, y1: cy, x2: x, y2: y, stroke: col, "stroke-width": 2.6 }, svg);
-      V.svg("circle", { cx: x, cy: y, r: 5.5, fill: col }, svg);
-      const offsetY = v.k === "DIS" ? -17 : v.k === "HAP" ? -16 : state.step === 2 ? 24 : -1;
-      V.text(svg, x + (Math.cos(v.ang) > 0 ? 12 : -14), y + offsetY, v.k, {
-        "text-anchor": Math.cos(v.ang) > 0 ? "start" : "end",
-        fill: col, "font-family": "var(--font-mono)", "font-size": 11, "font-weight": 700,
-      });
-    });
-
-    // Right: Real Diagnostic Bar Chart (GT ||Δv|| vs Frozen Vanilla ||Δv||)
-    const bx = 420, by = 32, bw = 415, bh = 160;
-    V.text(svg, bx, by - 8, "EXPRESSION CHANGE · MAGNITUDE IN 10 DIMENSIONS", {
-      fill: c.fg3, "font-family": "var(--font-mono)", "font-size": 10.5, "font-weight": 600,
-    });
-    const diag = [
-      { e: "ANG", gt: 2.12, van: 4.58, cos: "0.058" },
-      { e: "DIS", gt: 2.41, van: 5.09, cos: "0.241" },
-      { e: "FEA", gt: 1.86, van: 4.36, cos: "0.312" },
-      { e: "HAP", gt: 2.98, van: 5.02, cos: "0.614" },
-      { e: "SAD", gt: 1.58, van: 3.73, cos: "0.429" },
-    ];
-    const syB = V.scale(0, 5.6, by + bh, by + 10);
-    diag.forEach((d, i) => {
-      const gx = bx + 12 + i * 80;
-      const hGt = (by + bh) - syB(d.gt);
-      const hVan = (by + bh) - syB(d.van);
-      V.svg("rect", { x: gx, y: syB(d.gt), width: 22, height: hGt, rx: 3, fill: c.good, opacity: 0.85 }, svg);
-      V.svg("rect", { x: gx + 26, y: syB(d.van), width: 22, height: hVan, rx: 3, fill: c.bad, opacity: 0.85 }, svg);
-      V.text(svg, gx + 11, syB(d.gt) - 4, d.gt.toFixed(1), { "text-anchor": "middle", fill: c.good, "font-family": "var(--font-mono)", "font-size": 9.5 });
-      V.text(svg, gx + 37, syB(d.van) - 4, d.van.toFixed(1), { "text-anchor": "middle", fill: c.bad, "font-family": "var(--font-mono)", "font-size": 9.5 });
-      V.text(svg, gx + 24, by + bh + 16, d.e, { "text-anchor": "middle", fill: c.fg, "font-family": "var(--font-mono)", "font-size": 11, "font-weight": 600 });
-      V.text(svg, gx + 24, by + bh + 30, `cos ${d.cos}`, {
-        "text-anchor": "middle", fill: d.e === "ANG" ? c.bad : c.fg5, "font-family": "var(--font-mono)", "font-size": 9.5,
-      });
-    });
-
-    V.text(svg, 478, 260, "● Ground truth", { fill: c.good, "font-family": "var(--font-sans)", "font-size": 12 });
-    V.text(svg, 648, 260, "● Original C-MET", { fill: c.bad, "font-family": "var(--font-sans)", "font-size": 12 });
-
-    // Bottom step commentary bar
-    V.el("div", { class: "exam-subtitle", style: "margin-top:8px;" }, body, cur.desc);
+      const hits = stats.reduce((sum, row) => sum + row.correct[index], 0);
+      accuracy.innerHTML = 'Emotion-FAN accuracy <strong>' + (100 * hits / total).toFixed(2) + '%</strong> (' + hits + '/' + total + ')';
+      updates.forEach(update => update(index));
+    }
+    select(state.step ?? 0);
   });
 })();

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>C-MET++ · Supplementary experiments in cross-modal emotion transfer</title>
 <meta name="description" content="Explore one-shot speech references, expression geometry, prosody, and cross-character animation in C-MET++. Includes interactive figures, videos, and results on 1,546 CREMA-D pairs.">
-<link rel="stylesheet" href="css/post.css?v=8">
+<link rel="stylesheet" href="css/post.css?v=10">
 </head>
 <body>
-<a href="index.html?v=8" class="back-link">← Back to the C-MET++ article</a>
+<a href="index.html?v=10" class="back-link">← Back to the C-MET++ article</a>
 <div class="progress-bar" id="progressBar"></div>
 
 <header class="site-header">
@@ -132,12 +132,12 @@
 <div class="finding warn">
   <div class="tag">An unexpected result · Track B without fine-tuning</div>
   <div class="claim">Why did accuracy fall from 44.89% to 39.39% on 1,546 pairs when the videos looked smoother?</div>
-  <p>We inspected the frozen connector’s ten-dimensional predictions by class. Trained on expressive MEAD performances, it predicted changes <strong>2.1 to 2.4 times</strong> the observed magnitude for four of the five CREMA-D classes. For anger, the predicted and observed directions were nearly perpendicular (<strong>cosine 0.058</strong>). Shrinking a misdirected edit can move the face back toward neutral. We also needed to adapt the connector to the new distribution of ESP-filtered inputs.</p>
+  <p>To investigate, we examined 300 development pairs. For anger, motion controls reduced the mean edit length from <strong>4.63 to 3.56</strong>, closer to the actors’ 2.12. Yet the mean angle to the target barely changed, from <strong>86.1° to 84.0°</strong>. Emotion-FAN still recognized anger in only 5 of 60 videos.</p>
 </div>
 
 <figure class="fig wide" id="fig-autopsy">
   <div class="fig-body"></div>
-  <figcaption><b>Figure 6</b><strong>Expression geometry on 300 development pairs.</strong> Step through a schematic of the original prediction, the effect of shrinking it, and the effect of fine-tuning. Anger illustrates the direction error. The accuracy scores cover all five classes.</figcaption>
+  <figcaption><b>Figure 6</b><strong>Expression changes across five emotions.</strong> Each row averages 60 pairs from the 10-shot development run. We measure each edit in ten dimensions before averaging its length and its angle to the actor’s change. Smaller angles mean better alignment. Full C-MET++ combines motion controls with a fine-tuned connector, ESP and a higher edit strength (α = 1.25 instead of 1.00).</figcaption>
 </figure>
 
 <p>For <strong>B3</strong>, we fine-tuned <code>Connector_exp</code> in <strong>2 minutes 20 seconds</strong> on a single RTX 4080 using 3.74 MB of cached features, excluding test clips. We mixed single and multiple ESP-filtered references, emphasized the most expressive 35% of frames, and added a classifier on the ten expression coordinates plus a differentiable Mahalanobis penalty. To retain unfamiliar tones, we used <strong>knowledge distillation</strong> from Lecture 8. At each step, we sampled audio from the extra emotion categories and trained the student to match 0.90 times the frozen teacher’s output. Without any corresponding videos, we retained cosine similarities of <strong>0.986 to 0.994</strong> to the original directions.</p>
@@ -226,7 +226,8 @@
 
 <script src="js/data.js?v=8"></script>
 <script src="js/common.js?v=8"></script>
-<script src="js/figs_story.js?v=8"></script>
+<script src="js/direction-data.js?v=10"></script>
+<script src="js/figs_story.js?v=10"></script>
 <script src="js/figs_frontier.js?v=8"></script>
 <script src="js/captions.js?v=9"></script>
 <script src="js/quiz_stage.js?v=8"></script>

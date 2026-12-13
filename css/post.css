@@ -519,3 +519,63 @@ table.data td, table.data th { padding-inline: 7px; }
   }
 }
 @media (min-width: 482px) { #fig-justin-1shot .chart-scroll::after { content: none; } }
+
+/* Appendix Fig. 6. The three rows of dots follow the system selector. */
+#fig-autopsy { scroll-margin-top: 96px; }
+.fig-body .ds-lane svg { position: absolute; inset: 0; height: 100%; }
+.direction-summary {
+  container-type: inline-size;
+  font: 13px/1.5 var(--font-sans);
+  color: var(--fg);
+}
+.direction-summary .ctrl-row { margin-bottom: 17px; }
+.direction-summary .seg button { display: flex; gap: 6px; align-items: center; }
+.direction-summary .seg button::before, .ds-dot {
+  border: 1.7px solid var(--tone);
+  background: var(--bg2);
+  border-radius: 50%;
+  width: 8px; height: 8px;
+  box-sizing: border-box;
+  content: "";
+}
+.direction-summary .seg button.active::before, .ds-dot.selected { background: var(--tone); }
+.ds-accuracy, .ds-legend { font-size: 12px; color: var(--fg3); }
+.ds-accuracy strong { color: var(--fg); font: 600 15px var(--font-mono); margin-left: 4px; }
+.ds-row {
+  display: grid; grid-template-columns: 6em 1fr 1fr 4.1em; gap: 3%;
+  padding: 7px 0; border-bottom: 1px solid var(--rule);
+  align-items: center;
+}
+.ds-row:not(.ds-header):hover { background: var(--bg); }
+.ds-header { font-weight: 600; align-items: start; }
+.ds-header > :last-child, .ds-correct { text-align: right; }
+.ds-axis, .ds-lane { margin-inline: 4px; }
+.ds-axis { display: flex; justify-content: space-between; margin-top: 4px; padding-right: 5em; }
+.ds-axis span { width: 0; display: flex; justify-content: center; font: 11px var(--font-mono); color: var(--fg3); }
+.ds-metric { display: grid; grid-template-columns: minmax(0,1fr) 5em; align-items: center; }
+.ds-value, .ds-correct { font: 500 1em/1.45 var(--font-mono); text-align: right; }
+.ds-value small { display: block; color: var(--fg3); font: 400 11px var(--font-mono); }
+.ds-lane {
+  position: relative; height: 32px;
+  background: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 33.3333%);
+  border-right: 1px solid var(--rule);
+}
+.ds-target { position: absolute; top: 4px; height: 24px; border-left: 2px solid var(--fg); }
+.ds-dot { position: absolute; transform: translate(-50%,-50%); transition: background .2s, transform .2s; }
+.ds-dot.selected { transform: translate(-50%,-50%) scale(1.25); z-index:1; }
+.ds-legend { margin-top: 12px; }
+@container (max-width: 550px) {
+  .direction-summary .seg { display: grid; width: 100%; grid-template-columns: .72fr 1.25fr 1.1fr; }
+  .direction-summary .seg button { font-size: 11px; padding: 6px 2px; gap: 4px; justify-content: center; }
+  .ds-row { grid-template-columns: 1fr 1fr; column-gap: 7%; row-gap: 3px; font-size: 12px; }
+  .ds-row > :last-child { grid-row: 1; grid-column: 2; }
+  .ds-header > :first-child, .ds-header > :last-child { display: none; }
+  .ds-correct::after { content: " correct"; font-family: var(--font-sans); color: var(--fg3); }
+  .ds-row [role=rowheader] { font-weight: 600; }
+  .ds-axis { padding-right: 0; }
+  .ds-axis span { font-size: 10px; }
+  .ds-metric { grid-template-columns: 1fr; gap: 3px; }
+  .ds-value { display: flex; justify-content: space-between; }
+  .ds-value small { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .ds-dot { transition: none; } }

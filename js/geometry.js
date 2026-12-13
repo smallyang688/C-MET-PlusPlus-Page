@@ -1,134 +1,468 @@
-/* Emotion edit in the local 2D plane. Only the original angle and lengths are
-   measured. The two later vectors illustrate the operations, not projections. */
+/* Figure 5. The polar coordinates of each edit are its length and its
+   angle to the same actor's target, both measured before projection. */
 (() => {
+  'use strict';
   const root = document.getElementById('geometry-viz');
-  if (!root) return;
+  const data = window.CMET_DIRECTION;
+  if (!root || !data) return;
 
-  // Acc_emo_overall in cmet_pp/runs/{cmet_10shot,trackB_10shot_opt,
-  // cmetpp_final_10shot}/summary.json (dev300, not the 1,546-pair table).
-  const steps = [
-    ['Predict', 'Too far in the wrong direction', 'For anger, the two vectors are nearly perpendicular. C-MET predicts 2.2 times the observed change.', 44.00, 'C-MET'],
-    ['Shrink', 'Closer to neutral', 'Smoothing and limiting the motion reduce jitter. The shorter arrow still points away from the target.', 37.33, 'Post-processing'],
-    ['Realign', 'Retrain the connector', 'Peak frames teach direction and magnitude. Distillation helps preserve the response to subtle tones.', 55.33, 'C-MET++']
+  const names = { ANG:'Anger', DIS:'Disgust', FEA:'Fear', HAP:'Happiness', SAD:'Sadness' };
+  const methods = ['C-MET', 'Motion controls', 'C-MET++'];
+  const descriptions = [
+    'Original connector with ten reference pairs.',
+    'Same connector with smoothing, prosody gating and motion constraints.',
+    'Fine-tuned connector, ESP, motion controls and adjusted intensity.'
   ];
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const angleRad = d => d * Math.PI / 180;
-  const origin = [246, 314];
-  const at = (a, r) => [origin[0] + r * Math.cos(angleRad(a)), origin[1] + r * Math.sin(angleRad(a))];
-  const arc = (a, b, r) => 'M' + at(a,r) + ' A' + r + ' ' + r + ' 0 0 1 ' + at(b,r);
-  const gt = -123, gtLength = 146;
-  const first = gt + 86.7;
-  const states = [[first, gtLength * 4.58 / 2.12], [first, 135], [gt + 9, 168]];
-  const arrow = (a,r) => 'M' + origin + ' L' + at(a,r);
-  const head = (a,r) => 'translate(' + at(a,r) + ') rotate(' + a + ')';
-  const triangle = 'M0 0 L-22 -8 L-17 0 L-22 8Z';
+  const $ = key => root.querySelector('.geo-' + key);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const { PI, cos, sin, min, max, abs, round, exp, hypot } = Math;
+  const rad = PI / 180;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const mean = arr => arr.reduce((a, b) => a + b, 0) / arr.length;
+  const values = Object.values(data).flat();
+  const hits = (rows, emotion, stage) => rows.filter(r => r[stage][2] === emotion).length;
+  const overall = methods.map((_,i) => Object.entries(data).reduce(
+    (sum,[key,rows]) => sum + hits(rows,key,i+1), 0));
+  const number = (x,n) => x.toFixed(n);
+  const average = rows => ({
+    length: mean(rows.map(d => d.length)),
+    angle: mean(rows.map(d => d.angle)),
+    target: mean(rows.map(d => d.target))
+  });
+  let emotion = 'ANG', stage = 1, locked = -1, hover = -1;
+  let points = [], positions = [], animation = 0, hasEntered = false;
+  let palette, unit, compact, baseline, baselineMean;
+  const icon = key => '<svg class="ic" aria-hidden="true"><use href="#i-'+key+'"/></svg>';
+
   root.innerHTML = `
-  <div class="geo-top">
-    <div role="group" aria-label="Choose a stage" class="geo-actions">${steps.map(([name],i) =>
-      '<button type="button"><span>' + (i+1) + '</span>' + name + '</button>').join('')}
+    <div class="geo-tools">
+      <div class="geo-actions" role="group" aria-label="Compare systems">
+        ${methods.map((m,i)=>'<button type="button" title="'+descriptions[i]+'"><span>0'+(i+1)+'</span>'+m+'</button>').join('')}
+      </div>
+      <div class="geo-options">
+        <label class="geo-class">
+          <select aria-label="Target emotion">${Object.entries(names).map(([key,name])=>'<option value="'+key+'">'+name+'</option>').join('')}</select>
+        </label>
+        <button class="geo-info" type="button" aria-haspopup="dialog">How to read</button>
+        <button class="geo-replay" type="button" aria-label="Replay current transition">${icon('replay')}Replay</button>
+      </div>
     </div>
-    <button type="button" class="geo-replay" aria-label="Replay this step">
-      <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M4 3V8H9 M4 8A6.5 6.5 0 1 1 4 13"/></svg><span>Replay</span>
-    </button>
-  </div>
-  <div class="geo-plot">
-    <svg viewBox="10 34 620 340" role="img" aria-label="Anger in expression space. Blue shows the target direction. Purple shows the prediction.">
-      <defs>
-        <pattern id="geo-grid" width="69" height="69" patternUnits="userSpaceOnUse" x="39" y="38">
-          <path d="M69 0H0V69" stroke="var(--rule)" fill="none" stroke-width="1.4"/>
-        </pattern>
-      </defs>
-      <rect width="615" x="18" y="40" height="303" fill="url(#geo-grid)"/>
-      <line x1="29" x2="608" y1="314" y2="314" stroke="var(--rule)" stroke-width="1.5"/>
-      <g class="geo-angle">
-        <path d="${arc(gt,first,76)} L${origin} Z" fill="var(--violet)" opacity=".08"/>
-        <path d="${arc(gt,first,76)}" stroke="var(--sub)" stroke-width="1.7" fill="none"/>
-        <text x="263" y="203" text-anchor="middle" fill="var(--ink)" class="geo-math" font-size="27">θ ≈ 86.7°</text>
-      </g>
-      <g class="geo-trace" fill="var(--sub)">
-        <path d="${arrow(...states[0])}" stroke="var(--sub)" stroke-width="2" stroke-dasharray="5 7"/>
-        <path d="${triangle}" transform="${head(...states[0])}"/>
-        <text x="517" y="113" font-size="19">Original</text>
-      </g>
-      <g fill="var(--blue)">
-        <path d="${arrow(gt,gtLength)}" class="geo-beam" stroke="var(--blue)"/>
-        <path d="${triangle}" transform="${head(gt,gtLength)}"/>
-        <text x="149" y="172" font-size="22" text-anchor="end" font-weight="600">Target</text>
-        <text x="149" y="205" font-size="23" class="geo-math" text-anchor="end">‖Δv‖ = 2.12</text>
-      </g>
-      <g fill="var(--violet)">
-        <path class="geo-drift" stroke="var(--violet)" stroke-width="1.9" stroke-dasharray="4 6" fill="none"/>
-        <path class="geo-pred geo-beam" stroke="var(--violet)"/>
-        <path class="geo-tip" d="${triangle}"/>
-        <g class="geo-tag">
-          <text font-size="22" font-weight="600" class="geo-pred-label"></text>
-          <text class="geo-math geo-norm" x="-4" y="32" font-size="23">‖Δv̂‖ = 4.58</text>
-        </g>
-      </g>
-      <circle cx="246" cy="314" r="8" fill="var(--ink)" stroke="var(--paper)" stroke-width="3"/>
-      <text x="246" y="352" font-size="20" fill="var(--sub)" text-anchor="middle">Neutral face</text>
-    </svg>
-    <div class="geo-caption">Anger in 2D · Steps 2 and 3 are schematic</div>
-  </div>
-  <div class="geo-panel">
-    <div class="geo-note" aria-live="polite" aria-atomic="true">
-      <div class="geo-head"></div><div class="geo-copy"></div>
+    <div class="geo-body">
+      <div class="geo-plot">
+        <canvas class="geo-space" tabindex="0" role="img" aria-describedby="geo-hint"></canvas>
+        <div class="geo-tip" hidden></div>
+        <span class="geo-sr" id="geo-hint">Select a dot to track a pair. Use the up and down keys to inspect pairs and Escape to clear the selection.</span>
+      </div>
+      <div class="geo-panel">
+        <div class="geo-metrics">
+          <div><div>Mean angle</div><strong class="geo-angle"></strong><canvas class="geo-angles" aria-hidden="true"></canvas></div>
+          <div><div>Mean length</div><strong class="geo-length"></strong><span class="geo-reference"></span><canvas class="geo-lengths" aria-hidden="true"></canvas></div>
+        </div>
+        <table class="geo-table">
+          <thead><tr><th scope="col">System</th><th class="geo-emotion" scope="col"></th><th scope="col">All classes</th></tr></thead>
+          <tbody>${methods.map((m,i)=>'<tr><th scope="row">'+m+'</th><td></td><td>'+number(100*overall[i]/values.length,2)+'%</td></tr>').join('')}</tbody>
+        </table>
+        <div class="geo-scope">Emotion-FAN accuracy · 300 pairs · 10-shot</div>
+      </div>
     </div>
-    <div class="geo-result">
-      <div class="geo-scope">5-class accuracy <span>300 dev pairs · 10-shot</span></div>
-      ${steps.map(([,,,,method], i) => `<div class="geo-row"><span>${method}</span><div><i style="width:${steps[i][3]}%"></i></div><b>${steps[i][3].toFixed(2)}%</b></div>`).join('')}
-    </div>
-  </div>`;
-  const el = cls => root.querySelector('.geo-' + cls);
-  const buttons = Array.from(el('actions').children);
-  const coords = (e,xy) => e.setAttribute('transform', 'translate(' + xy + ')');
-  let frame = 0;
-  let current = {a: first, r: 0};
-  function render({a, r}, stage, progress) {
-    el('pred').setAttribute('d', arrow(a,r));
-    el('tip').setAttribute('transform',head(a,r));
-    const point = at(a,r);
-    const label = el('tag');
-    coords(label,[point[0]+12,point[1]+(stage === 2 ? 27 : -16)]);
-    label.style.opacity = Math.max(0, 2*progress-1);
-    el('angle').style.opacity = Math.min(1, Math.max(0, (a-gt-12)/65));
-    el('drift').setAttribute('d', stage===3 ? arc(a,first,160) : '');
+    <div class="geo-caption" aria-live="polite" aria-atomic="true">
+      <b class="geo-title"></b><span class="geo-copy"></span>
+    </div>`;
+
+  const canvas = $('space'), ctx = canvas.getContext('2d');
+  const angular = $('angles'), lengths = $('lengths');
+  const buttons = [...$('actions').children];
+  const rows = [...$('table').tBodies[0].rows];
+  const select = root.querySelector('select');
+  const controls = [$('angle'), $('length')];
+  const tooltip = $('tip');
+  const getPoint = (row, n) => ({length:row[n][0], angle:row[n][1], target:row[0]});
+  const series = n => data[emotion].map(d => getPoint(d,n));
+
+  const readStyle = () => {
+    const style = getComputedStyle(root);
+    palette = Object.fromEntries(['paper','soft','rule','ink','sub','violet','blue','sans','mono'].map(
+      prop => [prop,style.getPropertyValue('--'+prop).trim()]));
+  };
+
+  // A shared scale across systems and emotions. The actor's change lies
+  // on the positive horizontal ray. Perpendicular distances are unsigned.
+  const W=620, H=360, cx=310, cy=303, radius=266, scale=radius/8;
+  const polar = (a,r) => [cx+r*cos(a*rad), cy-r*sin(a*rad)];
+  const pos = d => polar(d.angle, scale*d.length);
+  const line = (g, a, b, c, width=1) => {
+    g.beginPath();g.moveTo(...a);g.lineTo(...b);
+    g.lineWidth=width;g.strokeStyle=c;g.stroke();
+  };
+  const dot = (g, x,y,r,c) => {
+    g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*PI);g.fill();
+  };
+  function label(g,x,y,text,color,size=15,align='center',font=palette.sans,weight=450) {
+    g.font=weight+' '+size+'px '+font;g.textAlign=align;
+    g.fillStyle=color;g.fillText(text,x,y);
+  }
+  function circleArc(r,a,c,l) {
+    ctx.beginPath();ctx.arc(cx,cy,r,-a*rad,0);
+    ctx.strokeStyle=c;ctx.lineWidth=l;ctx.stroke();
+  }
+  function axes(){
+    const {rule,sub,mono}=palette;
+    ctx.save();
+    for (let r=2;r<=8;r+=2) circleArc(r*scale,180,rule,1.05);
+    for (let a=0;a<=180;a+=30) {
+      if(a!==0&&a!==180){
+        ctx.setLineDash(a===90?[5,5]:[3,5]);
+        line(ctx,[cx,cy],polar(a,radius),a===90?sub:rule,a===90?1.05:.95);
+      }
+      ctx.setLineDash([]);
+      const [x,y]=polar(a,radius+22);
+      label(ctx,x,y+(compact&&(a===180||a===0)?-6:5),a+'°',sub,compact?20:15,'center',mono);
+    }
+    line(ctx,[cx-radius,cy],[cx+radius,cy],sub,1);
+    for(let j=2;j<=8;j+=2){
+      const x=cx-j*scale;
+      line(ctx,[x,cy],[x,cy+6],sub);
+      label(ctx,x,cy+26,String(j),sub,compact?18:14,'center',mono);
+    }
+    ctx.restore();
   }
 
-  function setStage(n, enter = false) {
-    if (!steps[n-1]) return;
-    cancelAnimationFrame(frame);
-    const [, title, text] = steps[n-1];
-    const [a, r] = states[n-1];
-    const from = enter ? (n===1 ? {a:first,r:0} : {a:states[n-2][0],r:states[n-2][1]}) : {...current};
-    const t0 = performance.now();
-    root.dataset.stage = n;
-    buttons.forEach((b,i) => b.setAttribute('aria-pressed',n===i+1));
-    el('head').textContent = title;
-    el('copy').textContent = text;
-    root.querySelectorAll('.geo-row').forEach((row,i)=>row.classList.toggle('is-current',n===i+1));
-    el('pred-label').textContent = ['Predicted','Shortened','Fine-tuned'][n-1];
-    if (!reduceMotion.matches) {
-      el('note').animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],{duration:420,easing:'ease-out'});
+  // Isolines of a Gaussian kernel estimate in plotting coordinates.
+  // A five-pixel grid is enough to interpolate the level crossings smoothly.
+  const dx=5, nx=W/dx+1, ny=Math.ceil(cy/dx)+5;
+  const field=new Float32Array(nx*ny);
+  const shading=document.createElement('canvas');
+  shading.width=nx;shading.height=ny;
+  const shade=shading.getContext('2d');
+  const pixels=shade.createImageData(nx,ny);
+  const bandwidth=scale*.52/dx;
+  const decay=-.5/(bandwidth*bandwidth);
+  function contours(xy) {
+    field.fill(0);
+    for(const [px,py] of xy) {
+      const x=px/dx, y=py/dx, reach=bandwidth*3.7;
+      const left=max(0,Math.floor(x-reach)),right=min(nx-1,x+reach);
+      for(let j=max(0,Math.floor(y-reach));j<ny&&j<=y+reach;j++) {
+        const dy2=(y-j)**2;
+        for(let i=left;i<=right;i++)field[nx*j+i]+=exp(decay*((x-i)**2+dy2));
+      }
     }
-    const draw = time => {
-      const raw = reduceMotion.matches ? 1 : Math.max(0, Math.min(1,(time-t0)/(n===3 ? 1100 : 820)));
-      const t = raw*raw*(3-2*raw);
-      current = {a:from.a+(a-from.a)*t,r:from.r+(r-from.r)*t};
-      render(current, n, t);
-      if(raw < 1) frame = requestAnimationFrame(draw);
-    };
-    draw(t0);
+    let peak=0;
+    for(const v of field)peak=max(peak,v);
+    const rgb=parseInt(palette.violet.slice(1),16);
+    for(let i=0;i<field.length;i++) {
+      const k=i*4;
+      pixels.data[k]=rgb>>16; pixels.data[k+1]=rgb>>8&255; pixels.data[k+2]=rgb&255;
+      pixels.data[k+3]=round(62*field[i]/peak);
+    }
+    shade.putImageData(pixels,0,0);
+    ctx.save();
+    ctx.beginPath();ctx.rect(0,0,W,cy-1);ctx.clip();
+    ctx.drawImage(shading,-dx/2,-dx/2,nx*dx,ny*dx);
+    ctx.strokeStyle=palette.violet;
+    ctx.lineWidth=compact?1.65:1.15;
+    const alpha=ctx.globalAlpha;
+    for(const v of [.08,.18,.32,.49,.67,.84]){
+      const z=peak*v;
+      ctx.beginPath();
+      for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+        const k=j*nx+i, a=field[k], b=field[k+1], c=field[k+nx+1], d=field[k+nx];
+        if(min(a,b,c,d)>=z || max(a,b,c,d)<z)continue;
+        const X=dx*i,Y=dx*j;
+        let pen=false;
+        const cross=(x,y)=>{
+          if(pen)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+          pen=!pen;
+        };
+        if((a<z)!==(b<z))cross(X+dx*(z-a)/(b-a),Y);
+        if((b<z)!==(c<z))cross(X+dx,Y+dx*(z-b)/(c-b));
+        if((c<z)!==(d<z))cross(X+dx*(z-d)/(c-d),Y+dx);
+        if((d<z)!==(a<z))cross(X,Y+dx*(z-a)/(d-a));
+      }
+      ctx.globalAlpha=alpha*(.21+.49*v); ctx.stroke();
+    }
+    ctx.restore();
   }
-  root.setStage = setStage;
-  buttons.forEach((btn,i)=>btn.addEventListener('click',()=>setStage(i+1,i===0)));
-  const replay = () => setStage(Number(root.dataset.stage),true);
-  el('replay').addEventListener('click',replay);
-  let visited = false;
-  document.addEventListener('scenechange', e=>{
-    if (e.detail.index !== 5 || visited) return;
-    visited = true;
-    replay();
+  function drawMap(summary, previous, t){
+    const {blue,sub,violet,ink,mono,paper}=palette;
+    ctx.clearRect(0,0,W,H);
+    axes();
+    positions=points.map(pos);
+    // On entry the measured observations appear in place. Only transitions
+    // between configurations move a point across the plane.
+    const reveal = previous ? 1 : t;
+    ctx.save();
+    ctx.globalAlpha=reveal;
+    contours(positions);
+    ctx.restore();
+    const selected=locked<0 ? hover : locked;
+    const focus=selected<0?summary:points[selected];
+    if(previous && t<1){
+      ctx.save();
+      ctx.globalAlpha=.38*Math.sin(t*PI);
+      for(let i=0;i<positions.length;i++){
+        const start=pos(previous[i]);
+        line(ctx,start,positions[i],violet,1.2);
+        dot(ctx,...start,2,violet);
+      }
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.globalAlpha=(selected<0?.77:.28)*reveal;
+    for(const p of positions){
+      dot(ctx,...p,compact?5:3.9,paper);
+      dot(ctx,...p,compact?4:3,violet);
+    }
+    ctx.restore();
+
+    // The two rays report the arithmetic means separately. When a pair
+    // is selected the rays show that pair's own target and prediction.
+    const prediction=pos(focus), target=polar(0,scale*focus.target);
+    // Keep the baseline visible while the other two systems are inspected.
+    if(stage>1){
+      const base=pos(selected<0?baselineMean:baseline[selected]);
+      ctx.save();
+      ctx.setLineDash([4,4]);
+      line(ctx,[cx,cy],base,sub,1.7);
+      ctx.setLineDash([]);
+      dot(ctx,...base,6,sub);dot(ctx,...base,4.2,paper);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.lineCap='round';
+    const angularRadius=min(48,focus.target*scale*.8,focus.length*scale*.75);
+    ctx.globalAlpha=reveal;
+    if(angularRadius>6)circleArc(angularRadius,focus.angle,sub,1.4);
+    line(ctx,[cx,cy],prediction,paper,5.8);
+    line(ctx,[cx,cy],prediction,violet,3.2);
+    dot(ctx,...prediction,8,paper);dot(ctx,...prediction,5.8,violet);
+    ctx.globalAlpha=1;
+    line(ctx,[cx,cy],target,blue,3.4);
+    dot(ctx,...target,7.3,paper);dot(ctx,...target,5.2,blue);
+    dot(ctx,cx,cy,7.6,paper);dot(ctx,cx,cy,5.6,ink);
+    ctx.restore();
+    label(ctx,cx,cy+30,'Neutral',ink,compact?21:16,'center',palette.sans,550);
+    const tx=max(cx+(compact?105:82),target[0]);
+    line(ctx,[target[0],cy+8],[tx,cy+13],blue,1.1);
+    label(ctx,tx,cy+32,'Target',blue,compact?21:16,'center',palette.sans,580);
+    if(selected<0) {
+      const lx=compact?8:10, fs=compact?21:15;
+      dot(ctx,lx+5,17,4,violet);
+      label(ctx,lx+18,22,'Prediction',ink,fs,'left');
+      line(ctx,[lx,44],[lx+10,44],blue,3.6);
+      label(ctx,lx+18,49,'Target',ink,fs,'left');
+      if(stage>1){
+        const x=W-(compact?98:78);
+        dot(ctx,x,17,5.4,sub);dot(ctx,x,17,3.7,paper);
+        label(ctx,x+13,22,'C-MET',sub,fs,'left');
+      }else label(ctx,W-8,22,'n = '+points.length,sub,fs,'right',mono);
+    }
+  }
+
+  // These marginal densities show the actual angles and lengths prior
+  // to projection. Curves within each plot share the same vertical scale.
+  function marginal(cv,key,avg){
+    const g=cv.getContext('2d'), w=cv.clientWidth,h=cv.clientHeight;
+    const degrees=key==='angle', xmax=degrees?180:8;
+    const {violet,sub,blue,mono,rule}=palette;
+    const count=110, left=7, right=w-8, y=h-21;
+    const x=v=>left+(right-left)*(v/xmax);
+    const bw=degrees?8:.35;
+    const density = (prop,source=points) => Array.from({length:count+1},(_,i)=>{
+      let total=0;
+      const v=xmax*i/count;
+      for(const p of source) total+=exp(-.5*((v-p[prop])/bw)**2);
+      return total;
+    });
+    const pred=density(key), gt=degrees?null:density('target');
+    const base=stage===1?[]:density(key,baseline);
+    const peak=max(...pred,...base,...(gt||[]));
+    g.clearRect(0,0,w,h);
+    line(g,[left,y],[right,y],rule);
+    function curve(arr,colour,dashed=false){
+      g.save();g.beginPath();
+      arr.forEach((v,i)=>g.lineTo(x(xmax*i/count),y-v/peak*(y-5)));
+      if(dashed){g.setLineDash([3,3]);g.globalAlpha=.78}
+      g.strokeStyle=colour;g.lineWidth=dashed?1.3:1.6;g.stroke();
+      if(dashed){g.restore();return}
+      g.lineTo(right,y);g.lineTo(left,y);g.closePath();
+      g.globalAlpha=.14;g.fillStyle=colour;g.fill();g.restore();
+    }
+    if(gt)curve(gt,blue);
+    if(base.length)curve(base,sub,true);
+    curve(pred,violet);
+    g.save();g.setLineDash([3,3]);
+    if(gt)line(g,[x(avg.target),1],[x(avg.target),y+2],blue,1.3);
+    line(g,[x(avg[key]),1],[x(avg[key]),y+2],violet,1.4);
+    g.restore();
+    for(const [i,v] of [0,xmax/2,xmax].entries()){
+      label(g,i===0?0:i===2?w:w/2,h-3,v+(degrees?'°':''),sub,12,['left','center','right'][i],mono);
+    }
+    const selected=locked<0?hover:locked;
+    if(selected>=0){
+      const px=x(points[selected][key]);
+      dot(g,px,y,3.5,palette.ink);
+    }
+  }
+
+  function draw(previous=null,t=1) {
+    if(!unit || !points.length)return;
+    const avg=average(points);
+    drawMap(avg,previous,t);
+    marginal(angular,'angle',avg);
+    marginal(lengths,'length',avg);
+    const labels=[number(avg.angle,1)+'°',number(avg.length,2)];
+    controls.forEach((el,i)=>{if(el.textContent!==labels[i])el.textContent=labels[i]});
+    const n=locked<0?hover:locked;
+    tooltip.hidden=n<0;
+    if(n>=0) {
+      const p=points[n];
+      const value='Pair '+String(n+1).padStart(2,'0')+' / '+points.length;
+      const outcome=names[data[emotion][n][stage][2]];
+      const tip='<b>'+value+'</b><br>'+number(p.angle,1)+'° · '+number(p.length,2)+'<br>Video label · '+outcome;
+      if(tooltip.innerHTML!==tip)tooltip.innerHTML=tip;
+      tooltip.classList.toggle('is-right',positions[n][0]<W*.37);
+    }
+  }
+
+  function resize(){
+    if(!canvas.clientWidth){unit=0;return}
+    const ratio=min(2.5,max(1.75,devicePixelRatio || 1));
+    compact=canvas.clientWidth<455;
+    for(const el of [canvas,angular,lengths]){
+      const w=el.clientWidth,h=el.clientHeight;
+      el.width=round(w*ratio);el.height=round(h*ratio);
+      const a=el===canvas?W:w,b=el===canvas?H:h;
+      el.getContext('2d').setTransform(el.width/a,0,0,el.height/b,0,0);
+    }
+    unit=canvas.clientWidth/W;
+    draw();
+  }
+
+  const insights = {
+    ANG:[
+      ['Nearly a right angle','The mean edit is 2.19 times the target length. Its average angular error is 86.1°, nearly a right angle.'],
+      ['Less motion, same recall','49 of 60 edits get shorter. The mean angle drops by only 2.1°. Anger recognition stays at 5 out of 60.'],
+      ['A partial correction','With a fine-tuned connector, ESP and higher intensity, mean error falls to 67.1°. The classifier recognizes 17 angry clips.']
+    ],
+    DIS:[
+      ['A large overshoot','The mean edit length is 5.10, more than twice the target of 2.41. Only 9 clips register as disgust.'],
+      ['Little change in direction','Mean length falls from 5.10 to 4.07. Angular error drops by about one degree. The classifier recognizes 4 clips.'],
+      ['More clips recognized','The full model brings the mean angle down to 56.7°. The classifier now recognizes 22 of the 60 clips.']
+    ],
+    FEA:[
+      ['Weak alignment','The mean prediction is 2.33 times the target length. The mean angular error is 76.4°.'],
+      ['A small shift','Motion controls lower the average length from 4.32 to 3.82. Recognition falls from 21 to 20 clips.'],
+      ['Fear remains difficult','The full system reduces the mean length, but the angle stays near 76°. Only 13 clips register as fear.']
+    ],
+    HAP:[
+      ['The closest alignment','Among the five emotions, happiness starts with the smallest angular error. The classifier recognizes 46 clips.'],
+      ['A loss of intensity','The mean length falls from 5.02 to 3.92, with almost no change in angle. Recognition falls to 31 clips.'],
+      ['All 60 recognized','The full model reduces the mean angle to 36.6°. Even with its remaining length error, all 60 clips register as happiness.']
+    ],
+    SAD:[
+      ['Recognition and direction','The classifier recognizes 51 clips despite a mean angular error of 80°. These metrics measure different things.'],
+      ['Shorter edits','The mean length falls to 3.34 while the mean angle increases slightly. The classifier recognizes 52 clips.'],
+      ['Closer in length','The mean edit length is now 2.09, closer to the target of 1.58. The direction still differs by 78.1° on average.']
+    ]
+  };
+  function setStage(n,replay=false){
+    if(!methods[n-1])return;
+    cancelAnimationFrame(animation);
+    hover=-1;
+    baseline=series(1);
+    baselineMean=average(baseline);
+    const target=n===1?baseline:series(n);
+    const from=replay||!points.length
+      ? (n===1?target:series(n-1))
+      : points;
+    stage=n;
+    root.dataset.stage=n;
+    const result=average(target);
+    buttons.forEach((el,i)=>el.setAttribute('aria-pressed',i+1===n));
+    rows.forEach((row,i)=>{
+      row.classList.toggle('is-current',i+1===n);
+      row.cells[1].textContent=hits(data[emotion],emotion,i+1)+' / '+target.length;
+    });
+    $('emotion').textContent=names[emotion];
+    $('title').textContent=insights[emotion][n-1][0];
+    $('copy').textContent=insights[emotion][n-1][1];
+    canvas.setAttribute('aria-label',methods[n-1]+', '+names[emotion]+'. Mean angle '+number(result.angle,1)+
+      ' degrees. Mean edit length '+number(result.length,2)+'. Mean target length '+number(result.target,2)+'.');
+    $('reference').textContent=number(result.target,2);
+    const duration=n===1?950:1600;
+    const start=performance.now();
+    function tick(time){
+      const f=min(1,max(0,(time-start)/duration));
+      // Interpolate the same pair between configurations, in polar space.
+      // Easing has zero velocity at both ends, with no overshoot or spring.
+      const t=f*f*(3-2*f);
+      points=f===1?target:target.map((p,i)=>({
+        length:mix(from[i].length,p.length,t),
+        angle:mix(from[i].angle,p.angle,t),
+        target:p.target
+      }));
+      draw(n===1&&replay?null:from,t);
+      if(f<1)animation=requestAnimationFrame(tick);
+      else animation=0;
+    }
+    if(reduced.matches||!unit||!hasEntered){
+      points=target; animation=0; draw();
+    }else tick(start);
+  }
+
+  function nearest(e){
+    const box=canvas.getBoundingClientRect();
+    const x=(e.clientX-box.left)*W/box.width, y=(e.clientY-box.top)*H/box.height;
+    let best=-1, distance=(e.pointerType==='touch'?20:12)/unit;
+    positions.forEach(([X,Y],i)=>{
+      const r=hypot(X-x,Y-y);
+      if(r<distance){best=i; distance=r}
+    });
+    return best;
+  }
+  function clearFocus(){
+    hover=locked=-1;
+    draw();
+  }
+  canvas.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch'||locked>=0||animation)return;
+    const n=nearest(e);
+    if(n!==hover){hover=n;draw()}
   });
-  setStage(1,true);
+  canvas.addEventListener('pointerleave',()=>{if(hover!==-1){hover=-1;draw()}});
+  canvas.addEventListener('click',e=>{
+    const n=nearest(e);
+    hover=-1;locked=n===locked?-1:n;
+    draw();
+  });
+  canvas.addEventListener('keydown',e=>{
+    if(!['ArrowUp','ArrowDown','Escape'].includes(e.key))return;
+    e.preventDefault();
+    if(e.key==='Escape'){clearFocus();return}
+    const dir=e.key==='ArrowDown'?1:-1;
+    locked=locked<0?0:(locked+points.length+dir)%points.length;
+    hover=-1;draw();
+  });
+  buttons.forEach((btn,i)=>btn.addEventListener('click',()=>setStage(i+1,stage===i+1)));
+  $('replay').addEventListener('click',()=>setStage(stage,true));
+  select.addEventListener('change',()=>{
+    emotion=select.value;
+    hover=locked=-1;
+    setStage(stage,true);
+    if(document.body.classList.contains('presenting'))select.blur();
+  });
+  root.setStage=n=>setStage(n);
+  document.addEventListener('scenechange',e=>{
+    if(e.detail.index!==5)return;
+    resize();
+    if(!hasEntered){hasEntered=true;setStage(stage,true)}
+  });
+  document.addEventListener('themechange',()=>{readStyle();draw()});
+  reduced.addEventListener('change',()=>{if(reduced.matches)setStage(stage)});
+  readStyle();
+  setStage(1);
+  const observer=new ResizeObserver(resize);
+  for(const el of [canvas,angular])observer.observe(el);
+  document.fonts.ready.then(resize);
 })();

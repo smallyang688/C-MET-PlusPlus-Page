@@ -41,7 +41,7 @@
   const hints=[
     'Space to listen  ·  A–D to answer','Space to listen, then play the baseline',
     'Space for next step  ·  Drag to inspect','Space to toggle ESP  ·  Select a point to track it','Space to play or pause  ·  Drag to scrub',
-    'Space to shrink, then realign','Space to switch views','Space to compare both videos','Space to play A, then B, then reveal'
+    'Space to compare systems  ·  Select a dot to track it','Space to switch views','Space to compare both videos','Space to play A, then B, then reveal'
   ];
   const steps=scenes.map((s,i)=>{
     const link=document.createElement('a');
@@ -121,11 +121,22 @@
   $('.step-title').onclick=()=>$('#overview').click();
   $('#overview').onclick=()=>{
     modal('Presentation outline',scenes.map((s,i)=>'<button class="jump '+(i===index?'current':'')+'" data-jump="'+i+'">0'+i+' '+s.dataset.name+'<span>'+s.dataset.time+'</span></button>').join('')+
-    '<p>← → Navigate &nbsp; · &nbsp; 0–8 Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=8" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
+    '<p>← → Navigate &nbsp; · &nbsp; 0–8 Jump to section &nbsp; · &nbsp; Space Interact<br>P Presentation mode &nbsp; · &nbsp; F Full screen &nbsp; · &nbsp; Esc Close</p><a href="appendix.html?v=10" target="_blank" rel="noopener">Supplementary experiments and character gallery ↗</a>');
     all('[data-jump]').forEach(b=>b.onclick=()=>go(+b.dataset.jump));
   };
   $('.pm-inputs')?.addEventListener('click',()=>{
     modal('Fig. 2 · C-MET input details',$('#pipeline-inputs').innerHTML,'pm-spec-panel');
+    panel.scrollTop=0;
+  });
+  document.querySelector('.geo-info')?.addEventListener('click',()=>{
+    modal('Fig. 5 · Reading the plot',`
+      <p><b>One dot per pair.</b> Each pair has a neutral clip and an emotional take. We subtract the mean neutral expression from the mean expression of the actor and of the generated sequence. This gives a target and a predicted change, each with ten coefficients.</p>
+      <p><b>One shared reference.</b> Each target points to the right, at 0°. A dot’s distance from neutral is the length of the predicted change. Its angle is the error relative to that pair’s target. This preserves length and angular error within a pair. Distances between dots do not measure similarity in ten dimensions.</p>
+      <p><b>Reading the lines.</b> The purple ray shows mean angle and mean length. We average the individual angles, in degrees. The blue ray shows mean target length. Select a dot to see that pair’s rays and video classification. Select it again to return to the means.</p>
+      <p><b>Reading the distributions.</b> Contours show where predictions cluster. The small plots show the distribution of angles and lengths. Blue marks the target lengths. Vertical ticks mark the means. The open circle and gray dashed curves keep the C-MET baseline visible. Motion between systems links the same pairs.</p>
+      <p><b>Evaluation.</b> We recomputed expression changes on CPU for 300 CREMA-D development pairs, 60 per emotion, with ten target and ten neutral references per pair. Counts come from the original Emotion-FAN classifications of EDTalk videos.</p>
+      <p>Motion controls add smoothing, prosody gating and constraints to the original connector. C-MET++ also uses the fine-tuned connector, ESP and a higher intensity. The comparison measures the combined effect.</p>
+      <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page/blob/main/js/direction-data.js" target="_blank" rel="noopener">Pair data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus/blob/main/cmet_pp/eval_cmetpp.py" target="_blank" rel="noopener">Evaluation code ↗</a>`);
     panel.scrollTop=0;
   });
   $('#method').onclick=()=>modal('Evaluation methods',`

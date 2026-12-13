@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="css/experiments.css?v=8">
 <link rel="stylesheet" href="css/pipeline.css?v=8">
 <link rel="stylesheet" href="css/signals.css?v=8">
-<link rel="stylesheet" href="css/geometry.css?v=8">
+<link rel="stylesheet" href="css/geometry.css?v=10">
 <link rel="stylesheet" href="css/results.css?v=8">
 </head>
 <body>
@@ -33,7 +33,7 @@
 <a href="#fig-act0-exam" class="brand" aria-label="C-MET++ home">C-MET<span>++</span></a>
 <nav class="tools" aria-label="Site controls">
 <a href="https://github.com/smallyang688/C-MET-PlusPlus" rel="noopener" target="_blank" class="offsite">Code <svg class="ic"><use href="#i-ext"/></svg></a>
-<a href="appendix.html?v=8" rel="noopener" target="_blank" class="offsite">Appendix <svg class="ic"><use href="#i-ext"/></svg></a>
+<a href="appendix.html?v=10" rel="noopener" target="_blank" class="offsite">Appendix <svg class="ic"><use href="#i-ext"/></svg></a>
 <button id="theme" title="Toggle light and dark mode" aria-label="Toggle light and dark mode" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 3.2a8.8 8.8 0 0 0 0 17.6Z" fill="currentColor"/></svg></button>
 <button id="fullscreen" aria-label="Full screen" title="Full screen · F"><svg class="ic"><use href="#i-expand"/></svg></button>
 <button id="overview" aria-label="Contents" title="Contents · M"><svg class="ic"><use href="#i-menu"/></svg></button>
@@ -217,16 +217,16 @@
 </section>
 
 <section class="scene" id="fig-autopsy" data-name="Direction" data-time="05:25">
-<h2>Why does smoothing wash out the emotion?</h2>
+<h2>What if the direction is wrong?</h2>
 <div class="copy">
-<p>Take anger. Starting from a neutral face, we drew one arrow for the actor’s change in expression and another for the model’s prediction. We expected the model to overshoot. The two arrows were almost perpendicular.</p>
-<aside>Length measures the size of a change. The angle measures the error in direction. The baseline predicted a magnitude of 4.58 versus 2.12 for the actor, about 2.2 times as large.</aside>
+<p>Take anger. For each actor, we measured how the face changed from neutral to angry. Then we compared that change with the one C-MET predicted. We expected the model to overshoot. What surprised us was the direction. The two changes were nearly perpendicular on average.</p>
+<aside>Each dot represents one pair of clips. Distance from neutral measures the size of the edit. The angle to the blue line measures how far the model missed the actor’s direction. Zero degrees means perfect alignment.</aside>
 </div>
 <figure>
 <div class="viz" id="geometry-viz"></div>
-<figcaption><b>Fig. 5</b>The initial angle and lengths come from anger samples. The next two steps illustrate possible corrections. Scores use 300 development pairs with ten references.</figcaption>
+<figcaption><b>Fig. 5</b>One dot per clip pair. Distance from neutral shows edit strength. At 0°, the direction matches the actor’s.</figcaption>
 </figure>
-<p>Shorten an arrow that points the wrong way and the face just moves closer to neutral. We fine-tuned only the connector, using the most expressive 35% of the actors’ frames to teach it both direction and magnitude.</p>
+<p>A shorter edit brings the face closer to neutral. It can still miss the expression we want. We fine-tuned the connector on the most expressive 35% of the actors’ frames to teach it both direction and magnitude.</p>
 <p>Our training examples covered only basic emotions. Would the model forget how to tease? We froze the original model as a teacher. For references such as sarcasm and empathy, we trained the new connector to preserve the teacher’s expression direction. This is <strong>knowledge distillation</strong>.</p>
 <figure class="extra">
 <div class="viz" id="retention"></div>
@@ -285,7 +285,7 @@
 </section>
 <footer class="endnotes">
 <h3>Resources and credits</h3>
-<p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=8">More experiments and character gallery ↗</a></p>
+<p><a href="https://github.com/smallyang688/C-MET-PlusPlus">Research code and data ↗</a> &nbsp; <a href="https://github.com/smallyang688/C-MET-PlusPlus-Page">Website source ↗</a> &nbsp; <a href="appendix.html?v=10">More experiments and character gallery ↗</a></p>
 <p>Built on <a href="https://github.com/ChanHyeok-Choi/C-MET">C-MET</a>. The interactive article draws inspiration from <a href="https://wang-yinxi.github.io/genai/">How Many Bits Does Each Layer Need?</a></p>
 <p>This class project uses synthetic speech, scripted dialogue and edited video. The lines were written for this demonstration and do not represent the speakers’ actual statements or views.</p>
 </footer>
@@ -361,9 +361,10 @@
 <script src="js/listening.js?v=8"></script>
 <script src="js/pipeline.js?v=8"></script>
 <script src="js/signals.js?v=8"></script>
-<script src="js/geometry.js?v=8"></script>
+<script src="js/direction-data.js?v=10"></script>
+<script src="js/geometry.js?v=10"></script>
 <script src="js/results.js?v=8"></script>
 <script src="js/experiments.js?v=8"></script>
-<script src="js/deck.js?v=8"></script>
+<script src="js/deck.js?v=10"></script>
 </body>
 </html>
