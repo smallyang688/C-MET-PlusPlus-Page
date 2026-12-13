@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/signals.css?v=19">
 <link rel="stylesheet" href="css/geometry.css?v=10">
 <link rel="stylesheet" href="css/results.css?v=8">
-<link rel="stylesheet" href="css/methods.css?v=23">
+<link rel="stylesheet" href="css/methods.css?v=25">
 <link rel="stylesheet" href="css/mascots.css?v=22">
 </head>
 <body>
@@ -135,8 +135,22 @@
 <section class="scene" id="fig-esp" data-name="Speech filtering" data-time="03:00">
 <div class="mx-head"><h2>How does ESP recover a tone from one pair?</h2>
 <div class="seg mx-switch" role="group" aria-label="Choose a figure"><button data-view="method">Method</button><button data-view="result">3D UMAP</button></div></div>
+<div class="esp-equations" role="group" aria-label="Why C-MET averages ten speech pairs">
+  <div>
+    <div class="esp-math" role="math" aria-label="One speech shift is approximately the sum of changes in emotion, speaker, wording and other variation.">Δ<i>a</i><sub>i</sub> ≈ <strong>Δemotion</strong> + Δspeaker<sub>i</sub> + Δwords<sub>i</sub> + ε<sub>i</sub></div>
+    <p><b>One pair.</b> Speaker and wording also affect the shift.</p>
+  </div>
+  <div>
+    <div class="esp-math" role="math" aria-label="The average of ten speech shifts approximates the shared emotion shift.">(Δ<i>a</i><sub>1</sub> + ⋯ + Δ<i>a</i><sub>10</sub>) / 10 ≈ <strong>Δemotion</strong></div>
+    <p><b>Ten pairs.</b> Averaging can reduce those effects.</p>
+  </div>
+</div>
 <div class="copy">
-<p>With one pair, there are no other shifts to average away the effects of speaker and wording. On 1,546 video pairs, cutting C-MET from ten reference pairs to one lowered accuracy from 44.89% to 36.55%, a drop of 8.34 percentage points.</p>
+<p>C-MET subtracts a neutral speech embedding from an emotional one to get Δ<i>a</i><sub>i</sub>. Think of this shift as a mix of changes in emotion, speaker, wording and other factors (ε<sub>i</sub>). The emotion is shared across pairs. The other changes can point in different directions and partly cancel when averaged. <a href="https://arxiv.org/html/2604.07786v1#S3.F8" target="_blank" rel="noopener">The authors found that accuracy leveled off at ten pairs.</a></p>
+<aside>The original <a href="https://arxiv.org/html/2604.07786v1#S4.SS1" target="_blank" rel="noopener">C-MET setup</a> samples ten emotional clips and ten neutral clips. The two clips in a pair can come from different speakers reading different lines.</aside>
+</div>
+<div class="copy" style="margin-top:1em">
+<p>With only one pair, we lose that averaging effect. On 1,546 video pairs, cutting C-MET from ten reference pairs to one lowered accuracy from 44.89% to 36.55%, a drop of 8.34 percentage points.</p>
 <aside>In the one-shot evaluation, we sample one target clip and one neutral clip. The baseline in Fig. 1 uses a neutral MEAD recording. Our Mandarin ESP demo uses a precomputed neutral reference.</aside>
 </div>
 <p style="margin-top:1em">Could one reference pair match ten? We built a filter called <strong>Emotion Subspace Purification (ESP)</strong>. Imagine two people reading the same line angrily. Their voices differ even when their emotion stays the same. Which parts of that difference should reach the face?</p>
